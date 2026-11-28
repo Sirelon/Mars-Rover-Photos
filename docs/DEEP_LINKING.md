@@ -25,8 +25,8 @@ Examples:
 - `marsrover://rover/3` — open Perseverance photos
 - `marsrover://whatsnew` — open the full version history
 - `marsrover://whatsnew/4.2.0` — open the story view for 4.2.0. The notes come from Firestore, so
-  the installed version does not matter. When no active notes exist for that version, the story
-  shows a spinner and then closes, which leaves the user on the screen under it
+  the installed version does not matter. When no active notes exist for that version, the link
+  opens the version history instead
 
 ### HTTPS app links
 

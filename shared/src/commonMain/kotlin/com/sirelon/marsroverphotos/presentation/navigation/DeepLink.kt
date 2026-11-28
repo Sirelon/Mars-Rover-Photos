@@ -14,7 +14,7 @@ sealed class DeepLink {
 
     /**
      * Open the release notes: the story view for [version], or the full version list when
-     * [version] is null or this build ships no notes for it.
+     * [version] is null or no active notes exist for it.
      */
     data class WhatsNew(val version: String? = null) : DeepLink()
 }

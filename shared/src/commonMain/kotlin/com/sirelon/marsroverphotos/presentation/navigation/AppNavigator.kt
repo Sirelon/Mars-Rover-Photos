@@ -32,6 +32,23 @@ class AppNavigator(
         }
     }
 
+    /**
+     * Sends the top entry on to [destination]: the exit for a screen that found nothing to show.
+     * When [destination] is already in the stack, the entries above it are removed instead, so the
+     * user lands on the copy that is there. A second equal entry would crash NavDisplay (see
+     * [navigate]).
+     */
+    fun redirectTop(destination: AppDestination) {
+        val existing = backStack.indexOf(destination)
+        if (existing < 0) {
+            replaceTop(destination)
+        } else {
+            while (backStack.lastIndex > existing) {
+                backStack.removeLastOrNull()
+            }
+        }
+    }
+
     fun selectTopLevel(destination: AppDestination) {
         while (backStack.size > 1) {
             backStack.removeLastOrNull()
