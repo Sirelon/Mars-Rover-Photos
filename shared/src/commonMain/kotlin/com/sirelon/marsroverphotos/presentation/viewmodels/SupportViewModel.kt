@@ -2,9 +2,8 @@ package com.sirelon.marsroverphotos.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sirelon.marsroverphotos.domain.featureflags.FeatureFlag
-import com.sirelon.marsroverphotos.domain.featureflags.FeatureFlags
 import com.sirelon.marsroverphotos.domain.repositories.SupportRepository
+import com.sirelon.marsroverphotos.domain.support.RestoreResult
 import com.sirelon.marsroverphotos.domain.support.SupportPurchaseResult
 import com.sirelon.marsroverphotos.domain.support.SupportTier
 import com.sirelon.marsroverphotos.domain.support.SupportTierKind
@@ -44,19 +43,20 @@ sealed interface SupportUiEvent {
     data object TipThanks : SupportUiEvent
     data object Restored : SupportUiEvent
     data object NothingToRestore : SupportUiEvent
+
+    /** The store could not be reached, so the account was not checked. */
+    data object RestoreFailed : SupportUiEvent
     data class Failed(val message: String) : SupportUiEvent
 }
 
 /**
- * Drives the Support screen and answers two questions for the rest of the app: is the feature
- * switched on ([isFeatureEnabled], Remote Config) and does this user own a tier ([isAdFree]).
+ * Drives the Support screen and tells it whether this user owns a tier ([isAdFree]).
  *
- * Nav3 gives the navigation root, the About entry and the Support entry each their own instance;
- * that is fine because everything they share lives in the `single` [SupportRepository].
+ * Everything it shares with other ViewModels (`AdGateViewModel`, About) lives in the `single`
+ * [SupportRepository], so each Nav3 entry may hold its own instance.
  */
 class SupportViewModel(
     private val repository: SupportRepository,
-    featureFlags: FeatureFlags,
     private val tracker: Tracker,
 ) : ViewModel() {
 
@@ -65,9 +65,7 @@ class SupportViewModel(
         const val EVENT_RESTORE = "support_restore"
     }
 
-    val isFeatureEnabled: StateFlow<Boolean> = featureFlags.isEnabled(FeatureFlag.SUPPORT_TIERS)
-
-    /** Owns a tier — the ad gate reads this. Unknown (cache not read yet) counts as not ad-free. */
+    /** Owns a tier. Unknown (cache not read yet) counts as not ad-free. */
     val isAdFree: StateFlow<Boolean> = repository.isAdFree
         .map { it == true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, repository.isAdFree.value == true)
@@ -88,8 +86,7 @@ class SupportViewModel(
 
     /**
      * Fetches the tiers once per instance. Called by the Support screen on entry rather than in
-     * `init`: the navigation root and About also hold an instance for [isAdFree] / [isFeatureEnabled],
-     * and those must not cost every launch a store round-trip.
+     * `init`, so that building the ViewModel never costs a launch a store round-trip.
      */
     fun load() {
         if (tiersRequested) return
@@ -121,10 +118,25 @@ class SupportViewModel(
         if (_state.value.isBusy) return
         _state.update { it.copy(isRestoring = true) }
         viewModelScope.launch {
-            val restored = repository.restore()
+            val result = repository.restore()
             _state.update { it.copy(isRestoring = false) }
-            tracker.trackEvent(EVENT_RESTORE, mapOf("result" to if (restored) "restored" else "nothing"))
-            _events.send(if (restored) SupportUiEvent.Restored else SupportUiEvent.NothingToRestore)
+            tracker.trackEvent(
+                EVENT_RESTORE,
+                mapOf(
+                    "result" to when (result) {
+                        RestoreResult.Restored -> "restored"
+                        RestoreResult.NothingToRestore -> "nothing"
+                        RestoreResult.Failed -> "failed"
+                    },
+                ),
+            )
+            _events.send(
+                when (result) {
+                    RestoreResult.Restored -> SupportUiEvent.Restored
+                    RestoreResult.NothingToRestore -> SupportUiEvent.NothingToRestore
+                    RestoreResult.Failed -> SupportUiEvent.RestoreFailed
+                },
+            )
         }
     }
 

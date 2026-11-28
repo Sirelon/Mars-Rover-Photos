@@ -174,6 +174,7 @@ class ImageViewModel(
     val favoriteOverrides get() = roverFeedPager.favoriteOverrides
 
     fun setFavorite(image: MarsImage, favorite: Boolean) {
+        val previous = roverFeedPager.favoriteOverrides[image.id]
         roverFeedPager.favoriteOverrides[image.id] = favorite
         viewModelScope.launch {
             try {
@@ -181,6 +182,9 @@ class ImageViewModel(
                 tracker.trackFavorite(image, from = ScreenNames.PHOTO_DETAIL, fav = favorite)
                 if (favorite) reviewPrompter.onDelightAction()
             } catch (e: Exception) {
+                // The write failed, so the heart must not keep showing the state that was never saved.
+                if (previous == null) roverFeedPager.favoriteOverrides.remove(image.id)
+                else roverFeedPager.favoriteOverrides[image.id] = previous
                 Logger.e("ImageViewModel", e) { "Error setting favorite for image ${image.id}" }
             }
         }

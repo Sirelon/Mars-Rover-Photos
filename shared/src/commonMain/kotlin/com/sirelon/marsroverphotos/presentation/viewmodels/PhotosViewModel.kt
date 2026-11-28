@@ -172,7 +172,7 @@ class PhotosViewModel(
         }
     }.cachedIn(viewModelScope)
 
-    /** Current sol — reflects the top-visible day. Consumed by [SolPickerScreen]. */
+    /** Current sol — reflects the top-visible day. Consumed by the date-jump picker. */
     val solFlow: Flow<Long> = visibleSolEmitter.filterNotNull()
 
     /**
@@ -272,6 +272,23 @@ class PhotosViewModel(
         }
     }
 
+    private var navCameraSeen = false
+    private var lastNavCamera: String? = null
+
+    /**
+     * Applies the camera carried by the Photos nav key. The screen's `LaunchedEffect(cameraFilter)`
+     * re-fires on every re-entry into composition (back from the fullscreen viewer), and the
+     * Filters sheet writes its choice into this ViewModel only — never into the nav key — so
+     * re-applying an unchanged nav camera would wipe the user's filter. Only a camera that differs
+     * from the one last seen (the first call included) is applied.
+     */
+    fun applyNavCameraFilter(camera: String?) {
+        if (navCameraSeen && lastNavCamera == camera) return
+        navCameraSeen = true
+        lastNavCamera = camera
+        setCameraFilters(if (camera != null) setOf(camera) else emptySet())
+    }
+
     fun setCameraFilters(cameras: Set<String>) {
         if (roverIdEmitter.value?.usesPageFeed() == true) return
         if (cameraFilterEmitter.value == cameras) return
@@ -347,8 +364,12 @@ class PhotosViewModel(
         val desired = !(roverFeedPager.favoriteOverrides[image.id] ?: image.favorite)
         roverFeedPager.favoriteOverrides[image.id] = desired
         viewModelScope.launch {
-            imagesRepository.setFavorite(image, desired)
-            tracker.trackFavorite(image, from = ScreenNames.PHOTOS, fav = desired)
+            try {
+                imagesRepository.setFavorite(image, desired)
+                tracker.trackFavorite(image, from = ScreenNames.PHOTOS, fav = desired)
+            } catch (e: Exception) {
+                Logger.e("PhotosViewModel", e) { "Error setting favorite for image ${image.id}" }
+            }
         }
     }
 
@@ -406,16 +427,6 @@ class PhotosViewModel(
             0L
         }
 
-    /** No-op in page mode. */
-    fun setEarthTime(time: Long) {
-        if (roverIdEmitter.value?.usesPageFeed() == true) return
-        val sol = dateUtil?.solFromDate(time) ?: run {
-            Logger.w("PhotosViewModel") { "DateUtil not initialized, defaulting to sol 1" }
-            1L
-        }
-        loadBySol(sol)
-    }
-
     fun earthDateStr(sol: Long): String {
         val time = earthTime(sol)
         val isoDate = dateUtil?.parseTime(time) ?: run {
@@ -451,11 +462,6 @@ class PhotosViewModel(
         }
         val roverId = roverIdEmitter.value ?: return util.roverLandingDate
         return util.dateFromSol(RoverMissionData.getMinSol(roverId))
-    }
-
-    fun dateFromSol() = dateUtil?.dateFromSol(getSol()) ?: run {
-        Logger.w("PhotosViewModel") { "DateUtil not initialized, returning current time" }
-        Clock.System.now().toEpochMilliseconds()
     }
 
     /** [anchorPage] = explicit 1-based page to open at; null lets the source pick a random one. */

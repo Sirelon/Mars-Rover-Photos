@@ -94,10 +94,14 @@ class DigViewModel(
         val swipe = Swipe(card, kept = true)
         lastSwipe = swipe
         swipe.favoriteJob = viewModelScope.launch {
-            val stored = storedPhoto(card.photo.id)
-            if (stored?.favorite == true) return@launch
-            imagesRepository.setFavorite(stored ?: card.photo, true)
-            swipe.favorited = true
+            try {
+                val stored = storedPhoto(card.photo.id)
+                if (stored?.favorite == true) return@launch
+                imagesRepository.setFavorite(stored ?: card.photo, true)
+                swipe.favorited = true
+            } catch (e: Exception) {
+                Logger.e("DigViewModel", e) { "Keeping photo ${card.photo.id} failed" }
+            }
         }
         tracker.trackFavorite(card.photo, from = ScreenNames.DIG, fav = true)
         trackSwipe(card, ACTION_KEEP)
@@ -127,8 +131,12 @@ class DigViewModel(
             viewModelScope.launch {
                 swipe.favoriteJob?.join()
                 if (!swipe.favorited) return@launch
-                // The Room row carries the counter the Keep raised, which setFavorite counts down from.
-                imagesRepository.setFavorite(storedPhoto(photo.id) ?: photo, false)
+                try {
+                    // The Room row carries the counter the Keep raised, which setFavorite counts down from.
+                    imagesRepository.setFavorite(storedPhoto(photo.id) ?: photo, false)
+                } catch (e: Exception) {
+                    Logger.e("DigViewModel", e) { "Undoing keep of photo ${photo.id} failed" }
+                }
             }
             tracker.trackFavorite(photo, from = ScreenNames.DIG, fav = false)
         }

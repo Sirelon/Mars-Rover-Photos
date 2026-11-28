@@ -1,9 +1,8 @@
 package com.sirelon.marsroverphotos.presentation.viewmodels
 
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
-import com.sirelon.marsroverphotos.domain.featureflags.FeatureFlag
-import com.sirelon.marsroverphotos.domain.featureflags.FeatureFlags
 import com.sirelon.marsroverphotos.domain.repositories.SupportRepository
+import com.sirelon.marsroverphotos.domain.support.RestoreResult
 import com.sirelon.marsroverphotos.domain.support.SupportPurchaseResult
 import com.sirelon.marsroverphotos.domain.support.SupportTier
 import com.sirelon.marsroverphotos.domain.support.SupportTierKind
@@ -32,7 +31,7 @@ private val COFFEE = SupportTier("tip_coffee", "support_small", SupportTierKind.
 private class FakeSupportRepository(
     private val tiers: List<SupportTier> = listOf(LUNCH),
     var purchaseResult: SupportPurchaseResult = SupportPurchaseResult.Success,
-    var restoreResult: Boolean = false,
+    var restoreResult: RestoreResult = RestoreResult.NothingToRestore,
     initialAdFree: Boolean? = false,
 ) : SupportRepository {
     private val _isAdFree = MutableStateFlow(initialAdFree)
@@ -50,8 +49,8 @@ private class FakeSupportRepository(
         return purchaseResult
     }
 
-    override suspend fun restore(): Boolean {
-        if (restoreResult) _isAdFree.value = true
+    override suspend fun restore(): RestoreResult {
+        if (restoreResult == RestoreResult.Restored) _isAdFree.value = true
         return restoreResult
     }
 }
@@ -61,12 +60,7 @@ private class CountingSupportRepository : SupportRepository {
     override val isAdFree: StateFlow<Boolean?> = MutableStateFlow(false)
     override suspend fun tiers(): List<SupportTier> { tierCalls++; return emptyList() }
     override suspend fun purchase(tierId: String): SupportPurchaseResult = SupportPurchaseResult.Cancelled
-    override suspend fun restore(): Boolean = false
-}
-
-private class FakeFeatureFlags(enabled: Boolean) : FeatureFlags {
-    private val flow = MutableStateFlow(enabled)
-    override fun isEnabled(flag: FeatureFlag): StateFlow<Boolean> = flow
+    override suspend fun restore(): RestoreResult = RestoreResult.NothingToRestore
 }
 
 /** Records [trackEvent] calls; every other [Tracker] method is an unused no-op stub. */
@@ -99,8 +93,8 @@ class SupportViewModelTest {
 
     private val tracker = EventRecordingTracker()
 
-    private fun viewModel(repository: SupportRepository, flagEnabled: Boolean = true) =
-        SupportViewModel(repository, FakeFeatureFlags(flagEnabled), tracker).also { it.load() }
+    private fun viewModel(repository: SupportRepository) =
+        SupportViewModel(repository, tracker).also { it.load() }
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
@@ -113,7 +107,6 @@ class SupportViewModelTest {
 
         assertFalse(vm.state.value.isLoading)
         assertEquals(listOf("support_medium"), vm.state.value.tiers.map { it.id })
-        assertTrue(vm.isFeatureEnabled.value)
     }
 
     @Test
@@ -195,28 +188,36 @@ class SupportViewModelTest {
     }
 
     @Test
-    fun restoreReportsRestoredOrNothing() = runTest {
+    fun restoreReportsRestoredNothingOrFailed() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val nothing = viewModel(FakeSupportRepository(restoreResult = false))
+        val nothing = viewModel(FakeSupportRepository(restoreResult = RestoreResult.NothingToRestore))
         advanceUntilIdle()
         nothing.restore()
         advanceUntilIdle()
         assertEquals(SupportUiEvent.NothingToRestore, nothing.collectOne())
         assertFalse(nothing.isAdFree.value)
 
-        val restored = viewModel(FakeSupportRepository(restoreResult = true))
+        val restored = viewModel(FakeSupportRepository(restoreResult = RestoreResult.Restored))
         advanceUntilIdle()
         restored.restore()
         advanceUntilIdle()
         assertEquals(SupportUiEvent.Restored, restored.collectOne())
         assertTrue(restored.isAdFree.value)
+
+        val failed = viewModel(FakeSupportRepository(restoreResult = RestoreResult.Failed))
+        advanceUntilIdle()
+        failed.restore()
+        advanceUntilIdle()
+        assertEquals(SupportUiEvent.RestoreFailed, failed.collectOne())
+        assertFalse(failed.isAdFree.value)
+        assertEquals(listOf("nothing", "restored", "failed"), tracker.events.map { it.second["result"] })
     }
 
     @Test
     fun tiersAreNotFetchedUntilTheScreenAsks() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val repo = CountingSupportRepository()
-        val vm = SupportViewModel(repo, FakeFeatureFlags(true), tracker)
+        val vm = SupportViewModel(repo, tracker)
         advanceUntilIdle()
         assertEquals(0, repo.tierCalls)
 
@@ -253,7 +254,7 @@ class SupportViewModelTest {
     @Test
     fun restoreIsIgnoredWhileAPurchaseIsInFlight() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val repo = FakeSupportRepository(restoreResult = true)
+        val repo = FakeSupportRepository(restoreResult = RestoreResult.Restored)
         val vm = viewModel(repo)
         advanceUntilIdle()
 

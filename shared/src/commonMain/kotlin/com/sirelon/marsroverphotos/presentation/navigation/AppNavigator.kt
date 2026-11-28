@@ -14,7 +14,13 @@ import androidx.navigation3.runtime.NavKey
 class AppNavigator(
     val backStack: NavBackStack<NavKey>
 ) {
+    /**
+     * Pushes [destination] unless it is already on top: two equal entries share a contentKey and
+     * crash NavDisplay's SaveableStateHolder ("Key used multiple times"). A warm app receiving the
+     * deep link for the screen it shows, or a fast double-tap, would otherwise push one.
+     */
     fun navigate(destination: AppDestination) {
+        if (backStack.lastOrNull() == destination) return
         backStack.add(destination)
     }
 

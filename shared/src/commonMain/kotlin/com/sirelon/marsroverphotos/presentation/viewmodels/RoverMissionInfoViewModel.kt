@@ -9,7 +9,7 @@ import com.sirelon.marsroverphotos.domain.models.mission.RoverMissionData
 import com.sirelon.marsroverphotos.domain.models.mission.RoverMissionFacts
 import com.sirelon.marsroverphotos.domain.repositories.MissionRepository
 import com.sirelon.marsroverphotos.domain.repositories.RoversRepository
-import com.sirelon.marsroverphotos.platform.FirebaseAnalytics
+import com.sirelon.marsroverphotos.platform.Tracker
 import com.sirelon.marsroverphotos.utils.Logger
 import com.sirelon.marsroverphotos.utils.buildTimelineMilestones
 import com.sirelon.marsroverphotos.utils.calculateEarthDaysActive
@@ -17,80 +17,81 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel for the Rover Mission Info screen.
+ * ViewModel for the Rover Mission Info screen. One instance serves one rover: the screen hands over
+ * its id through [setRoverId] and the mission facts are fetched once for it.
  */
 class RoverMissionInfoViewModel(
     private val roversRepository: RoversRepository,
     private val missionRepository: MissionRepository,
-    private val analytics: FirebaseAnalytics
+    private val tracker: Tracker,
 ) : ViewModel() {
 
     private val roverIdFlow = MutableStateFlow<Long?>(null)
-    private val _stateFlow = MutableStateFlow<MissionInfoState?>(null)
-    val stateFlow: StateFlow<MissionInfoState?> = _stateFlow.asStateFlow()
-    private val missionFactsStatus = MutableStateFlow<Map<Long, MissionFactsStatus>>(emptyMap())
+    private val missionFactsStatus = MutableStateFlow<MissionFactsStatus>(MissionFactsStatus.Loading)
+
+    val stateFlow: StateFlow<MissionInfoState?> = combine(
+        roverIdFlow,
+        roversRepository.getRovers(),
+        missionFactsStatus,
+    ) { roverId, rovers, factsStatus ->
+        if (roverId == null) return@combine null
+
+        val rover = rovers.find { it.id == roverId } ?: return@combine null
+
+        // Calculate statistics
+        val daysActive = rover.maxSol + 1
+        val earthDaysActive = calculateEarthDaysActive(
+            landingDate = rover.landingDate,
+            maxDate = rover.maxDate
+        )
+
+        // Get cameras + static mission metadata
+        val cameras = RoverMissionData.getCamerasForRover(roverId)
+        val landingLocation = RoverMissionData.getLandingLocation(roverId)
+        val missionDescription = RoverMissionData.getMissionDescription(roverId)
+
+        // Build timeline milestones
+        val milestones = buildTimelineMilestones(rover, landingLocation)
+
+        val factsUiState = MissionFactsUiState.fromStatus(factsStatus)
+
+        MissionInfoState(
+            rover = rover,
+            daysActive = daysActive,
+            earthDaysActive = earthDaysActive,
+            cameras = cameras.toImmutableList(),
+            missionFacts = factsUiState.facts,
+            factsLoading = factsUiState.loading,
+            factsError = factsUiState.error,
+            timelineMilestones = milestones.toImmutableList(),
+            landingLocation = landingLocation,
+            missionDescription = missionDescription,
+        )
+    }
+        .catch { e -> Logger.e("RoverMissionInfoViewModel", e) { "Error building mission info" } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
 
     init {
-        viewModelScope.launch {
-            combine(
-                roverIdFlow,
-                roversRepository.getRovers(),
-                missionFactsStatus
-            ) { roverId, rovers, factsStatus ->
-                if (roverId == null) return@combine null
-
-                val rover = rovers.find { it.id == roverId } ?: return@combine null
-
-                // Calculate statistics
-                val daysActive = rover.maxSol + 1
-                val earthDaysActive = calculateEarthDaysActive(
-                    landingDate = rover.landingDate,
-                    maxDate = rover.maxDate
-                )
-
-                // Get cameras + static mission metadata
-                val cameras = RoverMissionData.getCamerasForRover(roverId)
-                val landingLocation = RoverMissionData.getLandingLocation(roverId)
-                val missionDescription = RoverMissionData.getMissionDescription(roverId)
-
-                // Build timeline milestones
-                val milestones = buildTimelineMilestones(rover, landingLocation)
-
-                val factsUiState = MissionFactsUiState.fromStatus(factsStatus[roverId])
-
-                // Create state
-                MissionInfoState(
-                    rover = rover,
-                    daysActive = daysActive,
-                    earthDaysActive = earthDaysActive,
-                    cameras = cameras.toImmutableList(),
-                    missionFacts = factsUiState.facts,
-                    factsLoading = factsUiState.loading,
-                    factsError = factsUiState.error,
-                    timelineMilestones = milestones.toImmutableList(),
-                    landingLocation = landingLocation,
-                    missionDescription = missionDescription,
-                )
-            }.collect { state ->
-                _stateFlow.value = state
-            }
-        }
-
         viewModelScope.launch {
             roverIdFlow
                 .filterNotNull()
                 .distinctUntilChanged()
                 .collectLatest { roverId ->
-                    ensureMissionFacts(roverId)
+                    loadMissionFacts(roverId)
                 }
         }
     }
@@ -99,20 +100,9 @@ class RoverMissionInfoViewModel(
         roverIdFlow.value = id
     }
 
-    private suspend fun ensureMissionFacts(roverId: Long) {
-        val existing = missionFactsStatus.value[roverId]
-        if (existing is MissionFactsStatus.Success ||
-            existing is MissionFactsStatus.Empty ||
-            existing is MissionFactsStatus.Loading
-        ) {
-            return
-        }
-
-        missionFactsStatus.update { current ->
-            current + (roverId to MissionFactsStatus.Loading)
-        }
-
-        val status = try {
+    private suspend fun loadMissionFacts(roverId: Long) {
+        missionFactsStatus.value = MissionFactsStatus.Loading
+        missionFactsStatus.value = try {
             val facts = missionRepository.getRoverMissionFacts(roverId)
             if (facts == null) {
                 MissionFactsStatus.Empty
@@ -123,14 +113,10 @@ class RoverMissionInfoViewModel(
             Logger.e("RoverMissionInfoViewModel", e) { "Error fetching mission facts" }
             MissionFactsStatus.Error("Failed to load mission facts")
         }
-
-        missionFactsStatus.update { current ->
-            current + (roverId to status)
-        }
     }
 
     fun trackEvent(event: String, params: Map<String, String> = emptyMap()) {
-        analytics.logEvent(event, params)
+        tracker.trackEvent(event, params)
     }
 }
 
@@ -140,7 +126,7 @@ private data class MissionFactsUiState(
     val error: String?
 ) {
     companion object {
-        fun fromStatus(status: MissionFactsStatus?): MissionFactsUiState {
+        fun fromStatus(status: MissionFactsStatus): MissionFactsUiState {
             return when (status) {
                 is MissionFactsStatus.Success -> MissionFactsUiState(
                     facts = status.facts,
@@ -157,7 +143,7 @@ private data class MissionFactsUiState(
                     loading = false,
                     error = status.message
                 )
-                MissionFactsStatus.Loading, null -> MissionFactsUiState(
+                MissionFactsStatus.Loading -> MissionFactsUiState(
                     facts = null,
                     loading = true,
                     error = null

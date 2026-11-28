@@ -18,6 +18,7 @@ import com.revenuecat.purchases.kmp.models.PurchasesTransactionException
 import com.revenuecat.purchases.kmp.models.StoreProduct
 import com.revenuecat.purchases.kmp.models.StoreTransaction
 import com.sirelon.marsroverphotos.domain.repositories.SupportRepository
+import com.sirelon.marsroverphotos.domain.support.RestoreResult
 import com.sirelon.marsroverphotos.domain.support.StorePurchase
 import com.sirelon.marsroverphotos.domain.support.SupportPurchaseResult
 import com.sirelon.marsroverphotos.domain.support.SupportTier
@@ -42,7 +43,7 @@ import kotlin.time.Clock
  * [SupportRepository] over the RevenueCat SDK (Play Billing on Android, StoreKit on iOS).
  *
  * Configures the SDK on construction, so the Koin `single` must be created early (the navigation
- * root injects it through `SupportViewModel` on the first frame). [isAdFree] is seeded from the
+ * root injects it through `AdGateViewModel` on the first frame). [isAdFree] is seeded from the
  * SDK's on-disk customer cache — instant, no network — and then kept current by the SDK delegate,
  * which fires after every purchase, restore and background refresh.
  *
@@ -204,11 +205,15 @@ class RevenueCatSupportRepository(
         else -> "The purchase didn't go through — nothing was charged."
     }
 
-    override suspend fun restore(): Boolean {
-        runCatching { Purchases.sharedInstance.awaitRestore() }
-            .onSuccess(::apply)
-            .onFailure { Logger.w(TAG) { "Restore failed: ${it.message}" } }
-        return _isAdFree.value == true
+    override suspend fun restore(): RestoreResult {
+        val info = try {
+            Purchases.sharedInstance.awaitRestore()
+        } catch (e: PurchasesException) {
+            Logger.w(TAG) { "Restore failed: ${e.message}" }
+            return RestoreResult.Failed
+        }
+        apply(info)
+        return if (_isAdFree.value == true) RestoreResult.Restored else RestoreResult.NothingToRestore
     }
 
     /**

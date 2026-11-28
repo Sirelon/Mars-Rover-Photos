@@ -1,6 +1,7 @@
 package com.sirelon.marsroverphotos.data.support
 
 import com.sirelon.marsroverphotos.domain.repositories.SupportRepository
+import com.sirelon.marsroverphotos.domain.support.RestoreResult
 import com.sirelon.marsroverphotos.domain.support.SupportPurchaseResult
 import com.sirelon.marsroverphotos.domain.support.SupportTier
 import com.sirelon.marsroverphotos.domain.support.SupportTierKind
@@ -40,5 +41,6 @@ class FakeSupportRepository : SupportRepository {
         return SupportPurchaseResult.Success
     }
 
-    override suspend fun restore(): Boolean = _isAdFree.value == true
+    override suspend fun restore(): RestoreResult =
+        if (_isAdFree.value == true) RestoreResult.Restored else RestoreResult.NothingToRestore
 }

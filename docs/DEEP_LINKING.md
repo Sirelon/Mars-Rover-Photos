@@ -64,7 +64,8 @@ Photo links (`photo/{id}`) resolve numeric NASA photo ids only. The Viking and P
 Perseverance, Ingenuity and the two MER rovers use alphanumeric archive ids (`12A001-BB1`,
 `SS012EFF897271925_11C60L1M1`,
 `HNM_1069_0761837420_372ECM`, `PIA00565`), so their individual photos are not addressable this
-way — link to the mission instead.
+way — link to the mission instead. `marsrover://photo/{id}` and `image/{id}` open only photos already
+cached in Room; there is no network fetch for an unknown id.
 
 ## Platform behavior
 

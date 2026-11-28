@@ -12,7 +12,7 @@ $4.99, `support_huge` $9.99) are non-consumables that activate the `ad_free` ent
 restore on a new device. `tip_coffee` stays off that entitlement: RevenueCat would report it as
 permanent, and App Review expects a permanent unlock to be a restorable non-consumable. The repository
 derives the Coffee window from `CustomerInfo.nonSubscriptionTransactions`. `SupportRepository.isAdFree`
-combines both, and the navigation root reads it to drop the ad slot. The UI keys icons and wording on the package id, not the
+combines both, and `AdGateViewModel` turns it (with the persisted rover-open count and `BuildInfo.hideAds`) into the `showAds` flag the navigation root reads to draw or drop the ad slot. Restore reports one of three outcomes (`RestoreResult`): `Restored`, `NothingToRestore` (the store answered, no ad-free purchase owned) and `Failed` (the store could not be reached); the Support screen shows a different snackbar for each. The UI keys icons and wording on the package id, not the
 store product id, so a store-side rename never reaches the screen. Price, type and tier changes are
 the owner's decision — propose, do not implement. The
 Android and iOS entry points also skip the consent (UMP) and ATT prompts for supporters. Public SDK

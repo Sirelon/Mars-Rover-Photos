@@ -1,5 +1,6 @@
 package com.sirelon.marsroverphotos.domain.repositories
 
+import com.sirelon.marsroverphotos.domain.support.RestoreResult
 import com.sirelon.marsroverphotos.domain.support.SupportPurchaseResult
 import com.sirelon.marsroverphotos.domain.support.SupportTier
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,6 @@ interface SupportRepository {
 
     suspend fun purchase(tierId: String): SupportPurchaseResult
 
-    /** Re-checks the store account for earlier purchases; true when ad-free is active afterwards. */
-    suspend fun restore(): Boolean
+    /** Re-checks the store account for earlier purchases. */
+    suspend fun restore(): RestoreResult
 }

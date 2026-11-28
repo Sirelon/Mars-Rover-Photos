@@ -74,6 +74,7 @@ import com.sirelon.marsroverphotos.presentation.ui.AppEmptyState
 import com.sirelon.marsroverphotos.presentation.ui.AppFactCard
 import com.sirelon.marsroverphotos.presentation.ui.AppFloatingActionButton
 import com.sirelon.marsroverphotos.presentation.ui.AppOutlinedButton
+import com.sirelon.marsroverphotos.presentation.ui.AppPagingEdgeError
 import com.sirelon.marsroverphotos.presentation.ui.AppTopBar
 import com.sirelon.marsroverphotos.presentation.ui.CenteredProgress
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
@@ -140,7 +141,7 @@ fun PhotosScreen(
     }
 
     LaunchedEffect(cameraFilter) {
-        viewModel.setCameraFilters(if (cameraFilter != null) setOf(cameraFilter) else emptySet())
+        viewModel.applyNavCameraFilter(cameraFilter)
     }
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -406,6 +407,20 @@ private fun PhotosScreen(
                         }
                         if (pagingItems.loadState.append is LoadState.Loading) {
                             EdgeProgress(modifier = Modifier.align(Alignment.BottomCenter))
+                        }
+                        // A failed prepend/append stops Paging until retry(); the loaded sols stay
+                        // scrollable, so say so at the edge instead of letting the grid just end.
+                        if (pagingItems.loadState.prepend is LoadState.Error) {
+                            AppPagingEdgeError(
+                                onRetry = pagingItems::retry,
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = AppSpacing.sm),
+                            )
+                        }
+                        if (pagingItems.loadState.append is LoadState.Error) {
+                            AppPagingEdgeError(
+                                onRetry = pagingItems::retry,
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = AppSpacing.sm),
+                            )
                         }
                     }
                 }
