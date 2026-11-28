@@ -74,7 +74,7 @@ class FakeImagesDao(
 
     // --- minimal stubs below (never invoked by SolPagingSource) ---
     override fun getImagesByIds(ids: List<String>): Flow<List<MarsImage>> = emptyFlow()
-    override suspend fun updateFavorite(id: String, favorite: Boolean, counter: Long) = Unit
+    override suspend fun updateFavorite(id: String, favorite: Boolean, counter: Long, favoritedAt: Long?) = Unit
     override suspend fun updatePopular(update: PopularUpdate) = Unit
     override fun loadFavoriteImages(): Flow<List<MarsImage>> = emptyFlow()
     override fun loadPopularImages(): Flow<List<MarsImage>> = emptyFlow()

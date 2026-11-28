@@ -16,6 +16,7 @@ import com.sirelon.marsroverphotos.utils.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 /**
  * Implementation of ImagesRepository.
@@ -73,7 +74,12 @@ class ImagesRepositoryImpl(
         // Ensure the row exists (feed photos may not be cached yet); IGNORE keeps any
         // existing row untouched so the explicit UPDATE below is the single source of truth.
         imagesDao.insertImages(listOf(item))
-        imagesDao.updateFavorite(item.id, favorite, counter)
+        imagesDao.updateFavorite(
+            id = item.id,
+            favorite = favorite,
+            counter = counter,
+            favoritedAt = if (favorite) Clock.System.now().toEpochMilliseconds() else null,
+        )
 
         // Update the Firebase counter as a genuine fire-and-forget background task on the
         // app scope, so it outlives this call and never blocks the favorite toggle (best-effort).

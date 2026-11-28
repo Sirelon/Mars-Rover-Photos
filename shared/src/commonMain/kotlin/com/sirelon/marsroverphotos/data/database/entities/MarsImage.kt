@@ -24,6 +24,8 @@ data class MarsImage(
     val camera: RoverCamera?,
 
     val favorite: Boolean = false,
+    /** Epoch millis of the last favorite tap; null for a row that was never (or no longer) favorited. */
+    val favoritedAt: Long? = null,
     val popular: Boolean = false,
     @Embedded(prefix = "counter_")
     val stats: Stats,

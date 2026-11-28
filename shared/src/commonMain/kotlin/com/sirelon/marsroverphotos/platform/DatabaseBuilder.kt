@@ -23,4 +23,5 @@ fun RoomDatabase.Builder<AppDataBase>.configureCommon(): RoomDatabase.Builder<Ap
         AppDataBase.migration7To8,
         AppDataBase.migration8To9,
         AppDataBase.migration9To10,
+        AppDataBase.migration10To11,
     )
