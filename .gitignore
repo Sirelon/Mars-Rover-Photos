@@ -2,7 +2,7 @@
 *.apk
 *.ap_
 
-# Generated store screenshots (the Maestro flow + scripts are tracked; the PNGs are not)
+# Screenshots from Maestro runs
 .maestro/screenshots/
 
 # Files for the Dalvik VM

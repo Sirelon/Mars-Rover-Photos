@@ -8,7 +8,7 @@ object BuildInfo {
     var packageName: String = "com.sirelon.marsroverphotos"
         private set
 
-    // Set at launch (via a launch argument) only for automated screenshot capture, to hide all ads.
+    // Set at launch (via a launch argument) only for an automated Maestro run, to hide all ads.
     // Always false in normal use, so production behavior is unchanged.
     var hideAds: Boolean = false
 

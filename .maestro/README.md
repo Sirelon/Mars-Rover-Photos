@@ -5,8 +5,7 @@ it for what the desktop app cannot show: Android-only or iOS-only code, ads, a f
 Shared UI is faster to check on the desktop app ([docs/DESKTOP_HOT_RELOAD.md](../docs/DESKTOP_HOT_RELOAD.md)).
 
 Store listing screenshots come from the `mars-store-screenshots` skill, which renders the app
-headless with no device. The capture flow in this folder takes raw frames from a device; see
-[Device capture flow](#device-capture-flow).
+headless with no device. This folder holds no flow files: a run is written inline for the task.
 
 ## Device rules
 
@@ -37,66 +36,11 @@ screenshot.
   OEM overlays (Samsung's Edge-panel handle on the right edge) can intercept a tap near the edge.
 - **Prefer `scroll` over `swipe`** for scanning content: it stops at the end of the list.
 
-## Device capture flow
+## Hiding ads
 
-`store-screenshots.yaml` drives the app through 7 screens and takes one frame of each;
-`capture.sh` runs it in the light and the dark theme. Ads are suppressed. The flow does not clear
-app data and does not favorite anything: it shows the favorites already on the device.
-
-**The flow stops at its first step.** It asserts the text `Mars Rovers`, and the title of that
-screen is `Missions`. Correct that assertion, then check each later selector on a simulator, before
-you rely on a run.
-
-### Prerequisites
-
-- Maestro installed: `curl -Ls "https://get.maestro.mobile.dev" | bash`
-- A device or simulator **booted**, with the app **installed** and **online** (photos load over the
-  network).
-  - Android: `./gradlew :androidApp:installDebug`
-  - iOS: build and run the `iosApp` scheme once onto a booted simulator.
-- At least one photo **favorited by hand**, so the Favorites frame is not empty.
-
-### Run
-
-```bash
-./.maestro/capture.sh android   # connected Android device/emulator
-./.maestro/capture.sh ios       # booted iPhone simulator
-./.maestro/capture.sh ipad      # booted iPad simulator (landscape) → screenshots/ipad/
-```
-
-The wrapper pins the target device, runs the flow twice (light + dark), and restores the device
-theme afterwards. To target a specific device:
-
-```bash
-ANDROID_SERIAL=<serial> ./.maestro/capture.sh android
-IOS_TARGET=<sim-udid>   ./.maestro/capture.sh ios
-```
-
-Output lands in `.maestro/screenshots/<platform>/` as `NN-<screen>-light.png` / `-dark.png`
-(14 frames per platform, gitignored). Android and iOS sets stay in separate folders.
-
-Single pass:
-
-```bash
-maestro --device <id> test -e THEME=light -e PLATFORM=android .maestro/store-screenshots.yaml
-```
-
-`THEME` and `PLATFORM` come from the command line only. An in-file `env:` default wins over `-e`,
-so with one in the YAML both passes write the same file names.
-
-`ipad` captures in landscape. The simulator saves the native portrait framebuffer (2064×2752) **plus
-an EXIF Orientation tag**, which makes Finder, Preview and the App Store render frames sideways. The
-wrapper fixes this with Pillow: it rotates 90° CW and **strips all metadata**, producing true upright
-landscape images (2752×2064) that every viewer agrees on. (Needs `python3 -m pip install pillow`;
-without it, it falls back to `sips` and warns that the orientation tag, and the sideways look, will
-remain.) Boot the iPad simulator first and install the same build
-(`xcrun simctl install <udid> <iosApp.app>`).
-
-### How ads are hidden
-
-The flow launches with `arguments: { hideAds: true }`. The app reads this at launch and sets
-`BuildInfo.hideAds`, which the single `AdSlot` in `AppNavigation` honors, so no banner appears in
-any frame. The flag is `false` in normal use.
+Launch with `arguments: { hideAds: true }` to run without ads and without the consent prompts. The
+app reads the argument at launch and sets `BuildInfo.hideAds`, which the single `AdSlot` in
+`AppNavigation` honors. The flag is `false` in normal use.
 
 Maestro forwards the argument in a different form on each platform, and each shell accepts that
 form:
@@ -107,11 +51,3 @@ form:
 
 A clean Android frame does not prove the flag works: a fresh launch has no consent on record and
 shows no ads either way. Check on iOS, where test ads render.
-
-### Troubleshooting
-
-- **A wait times out** (slow network): raise the `timeout` values in `store-screenshots.yaml`.
-- **`Curiosity` not found**: the rover list label changed. Update the `tapOn: "Curiosity"` step.
-- **Favorites step times out**: the device has no favorites. Favorite at least one photo first.
-- **Ran on the wrong device**: the wrapper pins `--device`; for a direct `maestro` run, always pass
-  `--device <id>`.

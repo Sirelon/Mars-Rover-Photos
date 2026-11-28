@@ -46,7 +46,7 @@ second rover the user opens, counted across sessions in `AppSettings` (`platform
 opened by `RoversViewModel` on that tap and never at launch), so a first launch shows the rover
 list and a whole first visit before any sheet. The iOS order is fixed: UMP before ATT before
 `MobileAds.start`, and both prompts need the app foreground-active. Debug builds force EEA geography
-so the form is always testable; the `hideAds` launch argument (store screenshots) skips the ads and
+so the form is always testable; the `hideAds` launch argument (a Maestro run, see `.maestro/README.md`) skips the ads and
 both prompts entirely.
 
 On Android the Mobile Ads SDK starts lazily: `AdSlot` calls `AdMobSdk.initialize()` once consent

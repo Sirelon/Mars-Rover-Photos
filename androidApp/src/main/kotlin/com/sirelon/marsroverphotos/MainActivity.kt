@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Register early too: a restored screen composes (and sets the status bar) before onResume.
         ActivityProvider.set(this)
-        // Screenshot capture passes `hideAds` (Maestro launch argument → intent extra) to hide all ads.
+        // A Maestro run can pass `hideAds` (launch argument → intent extra) to hide all ads.
         // Maestro forwards it as a string extra, so accept either a boolean or "true".
         val hideAds = intent?.getBooleanExtra("hideAds", false) == true ||
             intent?.getStringExtra("hideAds")?.equals("true", ignoreCase = true) == true
