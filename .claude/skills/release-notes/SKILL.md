@@ -41,7 +41,7 @@ validating rather than trusting.
 
 **Throwaway** — `.claude/tmp/release-notes/` (gitignored, see `.gitignore`):
 - `raw/<version>.json` — one release-archaeologist's findings per file
-- `release-notes.json.proposed` — staging copy, deleted once merged into `scripts/release-notes.json`
+- `release-notes.json.proposed` — staging copy, obsolete once merged into `scripts/release-notes.json`
 
 **Never commit the raw JSON.** It is intermediate scratch: bulky, one file per release, superseded
 the moment the editorial pass runs, and it goes stale the instant anyone re-runs the pipeline. The
@@ -218,21 +218,22 @@ One agent, **model: opus**, reads all `raw/*.json` and produces user-facing copy
    Editing an existing entry is a legitimate fix; the app reads Firestore, so corrections reach users
    who already updated.
 2. Add any icon ligature the notes use that `MaterialSymbol` lacks
-   (`presentation/ui/MaterialSymbolIcon.kt`). Nothing forces this at compile time any more — an
-   unknown name renders the default symbol — so the publish script's warnings are the check.
+   (`presentation/ui/MaterialSymbolIcon.kt`). Nothing forces this at compile time — an unknown name
+   renders the default symbol — so the publish script's warnings are the check.
 
 Verify, then publish:
 
 ```bash
 node scripts/publish-release-notes.mjs --dry-run   # counts + icon warnings, writes nothing
-./gradlew detekt :shared:desktopTest               # only needed if you touched Kotlin
+./gradlew detekt :shared:desktopTest :shared:compileAndroidMain   # only if you touched Kotlin
 node scripts/publish-release-notes.mjs            # one atomic commit of every release
 ```
 
 Publishing is what ships the notes. A release left unpublished shows no What's New card at all.
 
-Then delete the scratch — `.claude/tmp/release-notes/`.
-Keep only the three committed docs. Re-running the pipeline regenerates everything else.
+The scratch in `.claude/tmp/release-notes/` is gitignored and has no use after this step. Leave it, or ask
+the owner before deleting it: he does not want an agent to run `rm` unasked. Only the three
+committed docs are durable. Re-running the pipeline regenerates everything else.
 
 ## Hard rules
 

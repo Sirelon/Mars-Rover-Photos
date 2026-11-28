@@ -15,8 +15,9 @@ All shared code lives in `shared/src/commonMain/kotlin/com/sirelon/marsroverphot
 |---|---|---|
 | `domain/` | models, repository *interfaces*, `AppSettings` | nothing in this app — pure Kotlin + kotlinx |
 | `data/` | network, database, paging, repository implementations | `domain` |
-| `presentation/` | `screens/`, `viewmodels/`, `ui/` (the design system), `navigation/`, `theme/` | `domain` |
+| `presentation/` | `screens/`, `viewmodels/`, `ui/` (the design system), `navigation/`, `theme/`, `review/` (the store-review prompt policy) | `domain` |
 | `platform/` | platform services and adapters: `Tracker`, `AppReview`, `AppUpdate`, `BuildInfo`, `PushNotifications`, storage, networking | — |
+| `utils/` | pure helpers: date and number formatting, NASA image URL variants, logging | — |
 | `di/` | Koin modules — the only place that wires the layers together | everything |
 
 Imports point **inward**: `presentation` → `domain`, never the reverse.
@@ -48,7 +49,7 @@ Imports point **inward**: `presentation` → `domain`, never the reverse.
 ### ViewModel state is observable — always
 - Expose `StateFlow` for state, `Flow` for paging streams. **Never a plain `val`.** A `val` on a
   ViewModel is a constant with extra steps: the UI can't observe it, and the day the source becomes
-  async the ViewModel's public API has to be rewritten. All ten ViewModels follow this today.
+  async the ViewModel's public API has to be rewritten. Every ViewModel follows this today.
 - One screen's state → one `data class XUiState` exposed as `StateFlow<XUiState>` and collected with
   `collectAsStateWithLifecycle()`. See `PhotosUiState`, `WhatsNewUiState`.
 - Genuinely independent streams may stay separate flows when they change independently —
@@ -88,7 +89,7 @@ Imports point **inward**: `presentation` → `domain`, never the reverse.
   `ViewModelStore`, so one screen's ViewModel is constructed once per entry that asks for it —
   `WhatsNewViewModel` exists up to three times over (Rovers list, story pager, version list).
   `ReleaseNotesRepositoryImpl` holds the fetched list behind a `Mutex` so that costs one query, not
-  four. Anything a ViewModel fetches in `init` needs the same treatment.
+  one per instance. Anything a ViewModel fetches in `init` needs the same treatment.
 - A fetch that fails returns empty rather than throwing, and the screen renders `CenteredProgress` /
   `AppEmptyState` off `isLoading`. Remote content that has not arrived is a normal state, not an error.
 

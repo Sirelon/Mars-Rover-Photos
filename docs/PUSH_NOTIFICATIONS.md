@@ -30,13 +30,12 @@ Valid `link` values:
 | `marsrover://whatsnew/{version}` | the story view for that release, e.g. `marsrover://whatsnew/4.2.0` |
 | `marsrover://rover/{roverId}` | that rover's photo feed |
 
-A `whatsnew` link naming a version the installed build has no notes for falls back to the version
-list, so it is safe to announce a release to users who haven't updated yet.
+The notes come from Firestore, so a `whatsnew` link works for users who have not updated yet. It
+needs active notes for that version: without them the story shows a spinner and then closes. Send a
+release push after the release is active (see [RELEASE.md](RELEASE.md) § Release notes).
 
-Rover IDs: Perseverance 3, InSight 4, Curiosity 5, Opportunity 6, Spirit 7, Viking 1 8, Viking 2 9,
-Ingenuity 10, Phoenix 11.
-
-Taps route through the same path as any other deep link — see [DEEP_LINKING.md](DEEP_LINKING.md).
+Taps route through the same path as any other deep link. [DEEP_LINKING.md](DEEP_LINKING.md) has
+the rover ID table.
 
 ## Opt-in
 

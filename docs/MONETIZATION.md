@@ -1,7 +1,10 @@
 # Monetization: support tiers, ads and consent
 
 Read before touching the Support screen, RevenueCat, feature flags, the ad slot, or the UMP / ATT
-prompts.
+prompts. A change to when a prompt shows, to what a purchase unlocks or to which SDK collects data
+also changes the App Store answers in
+[iosApp/APP_STORE_PRIVACY_CHECKLIST.md](../iosApp/APP_STORE_PRIVACY_CHECKLIST.md): update it in the
+same commit.
 
 ## Support tiers, ad-free and feature flags
 "Support the developer" sells four tiers through RevenueCat (project `Mars Rover Photos`), one

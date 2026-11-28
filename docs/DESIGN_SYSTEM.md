@@ -2,7 +2,10 @@
 
 **Living document.** Update it whenever you add a reusable UI component, a token, or learn a
 non-obvious UI/UX fact about this codebase. It exists so future sessions don't re-derive the
-conventions or reinvent components under new names. Keep entries short and prescriptive.
+conventions or reinvent components under new names. Keep entries short and prescriptive, and write
+each one as a statement of what exists: a component goes into the **Component index**, a token into
+the section it belongs to, a gotcha under **Insights**. Words like "new", "renamed" or "no longer"
+date an entry the day after it lands.
 
 The app is **Compose Multiplatform** for Android / iOS / Desktop. The repo also contains an
 experimental `webApp/` WASM shell, but the shared `:shared` UI target is still disabled there. All
@@ -96,8 +99,9 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   paid for and costs a fresh request — and an empty slot — every time a photo closes.
 
 ### Process
-- `./gradlew :shared:desktopTest` runs the shared logic tests. There is **no Compose UI-test infra**
-  in `shared` — styling-only changes are verified by compile + visual smoke test, not unit tests.
+- There is **no Compose UI-test infra** in `shared`. A styling-only change is verified by the verify
+  pair (`AGENTS.md` § Commands) plus a visual check on the desktop app
+  ([DESKTOP_HOT_RELOAD.md](DESKTOP_HOT_RELOAD.md)), not by unit tests.
 - **If a UI fix took more than a couple of rounds, write down what you learned** as a short note in
   **Insights / gotchas** below — descriptive, not a new rule. Lead with the symptom as it was
   reported ("laggy", "bounces back", "small pause"), then the cause, so the next reader matches on the
@@ -135,7 +139,7 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
 - **Caveats:** the placeholder only hits while the thumbnail is memory-resident (far-scrolled returns
   may miss → drawable fallback). An explicit `memoryCacheKey` decouples the cache entry from size — watch
   the **adaptive Favorite staggered grid** (variable width) for a re-decode loop. Compose shared
-  transitions don't honor system **reduced-motion** (out of scope, tracked separately).
+  transitions don't honor system **reduced-motion**.
 
 ---
 
@@ -158,8 +162,8 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   `LightColorPalette`, so a brand slot is edited in the palette only. Read `Theme.kt` before touching colors.
 - **`./gradlew detekt` does NOT lint `shared/commonMain`.** It only sources `androidApp` + root, so
   shared-module style violations (raw `.dp`, hardcoded theme colors) are **not** caught automatically.
-  Verify shared UI by reading the diff for those rules + `:shared:compileKotlinDesktop` — a clean
-  detekt run is not evidence the shared code is clean.
+  Verify shared UI by reading the diff for those rules (the `compose-design-system` skill has the
+  greps) — a clean detekt run is not evidence the shared code is clean.
 - **Android in-app review silently no-ops in debug.** `AppReview.requestReview()` returns `true` even
   when nothing renders (Play throttling), so any "rate" flow needs a guaranteed store-listing fallback;
   ensure each platform shell passes a store URL.
@@ -190,9 +194,10 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   visible one. When the sol feed prepends a page, the grid holds its place, the first visible index
   jumps ~100 while the window start stays, every prepended cell composes and reads its item, and
   Paging prepends again until OutOfMemoryError. `App()` sets
-  `ComposeFoundationFlags.isPreferDefaultCacheWindowOverPrefetchStrategy = false` to use the classic
-  prefetcher. The flag is temporary upstream (`TODO: b/536884365`); when a Compose bump removes it,
-  re-test opening Curiosity's feed before reaching for another workaround.
+  `ComposeFoundationFlags.isPreferDefaultCacheWindowOverPrefetchStrategyLazyGrid = false`, and
+  `isPreferDefaultCacheWindowOverPrefetchStrategyLazyList` with it so lists and grids behave alike,
+  to use the classic prefetcher. The flags are temporary upstream (`TODO: b/536884365`); when a
+  Compose bump removes them, re-test opening Curiosity's feed before reaching for another workaround.
 
 **Driven progress / pager timers** — notes from four rounds on the What's New story bar
 (`screens/whatsnew/WhatsNewStoryScreen.kt`), each symptom looked like a different bug:
@@ -224,7 +229,7 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 | --- | --- | --- |
 | `AppCard` | `ui/AppCard.kt` | **Elevated** card (2dp), 16dp radius. Optional `onClick` makes it interactive: the card owns the `clickable` + a desktop **hover-lift** (`cardElevationResting`→`cardElevationHover` via `animateDpAsState`) internally — pass `onClick` rather than wrapping the card in your own `clickable`/elevation. Null `onClick` ⇒ non-interactive and honors the caller's `elevation` param (default resting; e.g. a 4dp header card). `AppFactCard` = secondaryContainer fact card. |
 | `AppOutlinedCard` | `ui/AppOutlinedCard.kt` | **Non-elevated** grouped card: `surfaceContainerHigh` fill + hairline outline + 16dp radius. Exports `CardShape`. Use for grouped lists/surfaces; not a flag on `AppCard`. |
-| `AppRow` / `AppRowDivider` / `AppSection` | `ui/AppRow.kt` | The list-row family (renamed from `Settings*`; they long outgrew settings). `AppRow` = leading `AppIconBox` + label + optional `sub`, with a trailing region that is either a custom `trailing` slot or — for a link row (non-null `onClick`, no `trailing`) — the app-wide chevron. **Don't hand-build that chevron**; pass `onClick` and let the row draw it. `AppRowDivider` = hairline inset past the icon-box. `AppSection` = optional `label` + an `AppOutlinedCard` of rows, with `header`/`footer` slots (a divider is inserted before `footer`) and an optional `onClick` that makes the whole card tappable (clipped to `CardShape` first, so the ripple follows the corners). Exports `AppRowIndent` for aligning content under a row's label. |
+| `AppRow` / `AppRowDivider` / `AppSection` | `ui/AppRow.kt` | The list-row family. `AppRow` = leading `AppIconBox` + label + optional `sub`, with a trailing region that is either a custom `trailing` slot or — for a link row (non-null `onClick`, no `trailing`) — the app-wide chevron. **Don't hand-build that chevron**; pass `onClick` and let the row draw it. `AppRowDivider` = hairline inset past the icon-box. `AppSection` = optional `label` + an `AppOutlinedCard` of rows, with `header`/`footer` slots (a divider is inserted before `footer`) and an optional `onClick` that makes the whole card tappable (clipped to `CardShape` first, so the ripple follows the corners). Exports `AppRowIndent` for aligning content under a row's label. |
 | `AppNoticeCard` | `ui/AppNoticeCard.kt` | Dismissible notice: one `AppRow` (secondaryContainer icon-box) on an `AppSection` card, the whole card tappable via `onClick`, a close action in the trailing slot via `onDismiss`. For a nudge that takes a slot at the top of a list and goes away for good — the release card on Rovers. Never modal. |
 | `AppSectionHeader` / `AppSectionLabel` | `ui/AppSectionHeader.kt` | Accent title and all-caps label pair for screen sections, cards, and timeline milestones. |
 | `AppIconBox` | `ui/AppIconBox.kt` | Tinted rounded container holding a `MaterialSymbol` (tinted container + icon). General — use anywhere a colored icon tile is needed. `size` / `iconSize` default to the row tile (`iconBox` / `icon`); a screen header passes `iconBoxHero` / `iconDefault` instead of wrapping the box in its own `size` modifier. |
@@ -249,6 +254,10 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 | `AppViewCount` | `ui/AppPhotoTile.kt` | Eye + compact view count (`formatCompact`) for a tile's bottom edge; `pill` toggles the scrim background, `large` is the hero size. |
 | `AppPagingEdgeError` | `ui/AppPagingEdgeError.kt` | Wrap-content `errorContainer` pill, "Couldn't load more" + Retry, for the top/bottom edge of a paged grid or pager whose `append`/`prepend` load failed (`pagingItems.retry()`). The caller positions it; a failed `refresh` is an `AppEmptyState` instead. Used by the photo viewer (`ImagesScreen`). |
 | `appContentWidth()` | `ui/AppContentWidth.kt` | `@Composable Modifier` that fills the width until the EXPANDED width class, then caps at `AppSize.contentMaxWidth`. Put it on the content container inside a centering parent. Used by About, Rovers, Dig, Version History. |
+| `LikeHeartOverlay` / `rememberLikeHeartState()` | `ui/LikeHeart.kt` | The large heart that pops over a photo when the user favorites it; `LikeHeartState.trigger()` fires the haptic and replays the animation. Used by the Photos grid and the viewer. |
+| `Rover.painter()` / `Rover.blurb()` | `ui/RoverPainter.kt`, `ui/RoverBlurb.kt` | The bundled artwork and the mission blurb for a rover, both keyed on the rover id. Presentation-only: neither is a field of the domain `Rover`. |
+| `setStatusBarAppearance(lightIcons)` | `ui/StatusBarAppearance.kt` | `expect` function: status-bar icon colour for a forced-dark fullscreen screen (see **Color** above). Android and iOS; a no-op on desktop. |
+| `AdSlot` | `ui/AdSlot.kt` | `expect` banner slot, placed once by the nav shell as `bottomChrome`. Screens never place or pad for it (see **Adaptive layout & navigation**). |
 | `MarsNavigationSuite` | `navigation/MarsBottomBar.kt` | Adaptive bottom bar ↔ nav rail (compact ↔ medium/expanded). |
 | `AppSpacing` | `theme/AppSpacing.kt` | 8dp-grid **spacing** tokens. |
 | `AppSize` | `theme/AppSize.kt` | Component **dimension/radius** tokens (icon/card/hero/content-width, etc.). |
@@ -256,7 +265,7 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 | `AppMotion` | `theme/AppMotion.kt` | Motion **tokens**: durations (screen slide, shared container, story page/catch-up/enter), `Emphasized` easing, `Photo`/`FavoriteBoundsTransform`. Route all transition timing through here. |
 | `sharedPhoto` / `sharedFavorite` / `navFadeEnter` | `ui/SharedPhotoTransition.kt` | `Modifier` extensions for the photo grid/list ↔ viewer shared-element transition (keys, resize mode, bounds, overlay clip). Null-safe (no-op in previews). See **Motion**. |
 | `MarsRoverPhotosTheme` + palettes | `theme/Theme.kt` | Color schemes, brand overrides, dynamic color. |
-| `activeStatusColor()` | `theme/AppColors.kt` | Theme-aware "active / live / connected" green (`@Composable @ReadOnlyComposable`). Luminance-based: `#5BBF86` dark / `#2E9E63` light. Fills the **no-green-slot** gap (see Insights); use instead of a literal. Generalized out of the old AboutScreen-local `liveColor`. |
+| `activeStatusColor()` | `theme/AppColors.kt` | Theme-aware "active / live / connected" green (`@Composable @ReadOnlyComposable`). Luminance-based: `#5BBF86` dark / `#2E9E63` light. Fills the **no-green-slot** gap (see Insights); use instead of a literal. |
 
 > The row family (`AppRow`, `AppSection`, `AppRowDivider`) composes the general pieces above.
 > Feature-specific rows built on it — `WhatsNewRow` / `ReleaseCard`, which take domain types —
@@ -264,7 +273,7 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 > Domain→UI mappings for those rows (`materialSymbolOrDefault()`, which resolves the icon name a
 > release note carries) stay in `ui/` — see docs/ARCHITECTURE.md › Domain never imports presentation.
 
-**New `MaterialSymbol` glyphs (Rovers):** `Collections`, `Schedule`, `Event`, `Search` — added to the
+**`MaterialSymbol` glyphs (Rovers):** `Collections`, `Schedule`, `Event`, `Search` — entries of the
 enum in `ui/MaterialSymbolIcon.kt` (the bundled full variable font renders them).
 
 **`MaterialSymbol` glyph (photo viewer):** `Wallpaper` — the "Set as wallpaper" action in the
@@ -274,7 +283,7 @@ has no wallpaper route (desktop).
 **`MaterialSymbol` glyphs (Support the developer):** `VolunteerActivism`, `Coffee`, `LunchDining`,
 `DinnerDining`, `Celebration`, `Restore`. The Support screen (`screens/support/SupportScreen.kt`) is
 built entirely from the row family: `AppSection` + `AppRow` with a price in the `trailing` slot for the
-tiers, `AppRow` without `onClick` for the supporter status, `AppOutlinedButton` for Restore. New
+tiers, `AppRow` without `onClick` for the supporter status, `AppOutlinedButton` for Restore. Its
 `AppSize` tokens: `iconBoxHero` (56dp screen-header icon tile) and `inlineProgressStroke` (2dp stroke
 for an icon-sized `CircularProgressIndicator`).
 
@@ -292,10 +301,10 @@ photo carries `sharedPhoto(id)` and the shared `photo_<id>` key, like the photo 
 `DigViewModel.open` saves it to Room first, because the viewer reads photos from Room.
 Glyphs: `Style` (tab icon, a stack of cards), `Undo`.
 
-**New `AppSize` tokens (photo tiles):** `iconMicro` (12dp view-count glyph), `iconSmall` (14dp glyph
+**`AppSize` tokens (photo tiles):** `iconMicro` (12dp view-count glyph), `iconSmall` (14dp glyph
 beside caption text), `favoriteButton` (44dp) / `favoriteButtonCompact` (36dp) for the tile heart.
 
-**New `AppSize` tokens (Rovers):** `roverThumbWidth` (112dp portrait-thumb fixed width),
+**`AppSize` tokens (Rovers):** `roverThumbWidth` (112dp portrait-thumb fixed width),
 `roverInfoReserve` (40dp title-line trailing reserve clearing the overlaid info button),
 `cardElevationResting` (2dp) / `cardElevationHover` (6dp) for the hover-lift, `photoCardHeight`
 (200dp full-width photo card with text over it).
@@ -344,12 +353,12 @@ flips a hoisted `searchActive` flag that swaps the title slot for an inline sing
 
 ---
 
-## Rovers — Variant A "Refined List" row
+## Rovers list row
 
 The rover list row (`screens/RoversScreen.kt` → `RoverItem`). Anatomy, top→bottom / left→right:
 
 - **Base:** `AppCard` (elevated, large radius). The whole card is clickable via `AppCard(onClick = …)`
-  → `onNavigateToPhotos` (the card owns the `clickable` + hover-lift; the row no longer wraps it).
+  → `onNavigateToPhotos` (the card owns the `clickable` + hover-lift; the row does not wrap it).
 - **Thumbnail:** `RoverThumbnail` — full-height portrait box, fixed width `AppSize.roverThumbWidth`,
   `ContentScale.Crop`, clipped to `shapes.large`. The row uses `height(IntrinsicSize.Min)` so the
   thumb fills the text column's height. The static artwork always draws and sizes the box; the
@@ -377,21 +386,21 @@ The rover list row (`screens/RoversScreen.kt` → `RoverItem`). Anatomy, top→b
 - **Hover lift:** owned by `AppCard` itself when `onClick` is passed — `MutableInteractionSource` +
   `collectIsHoveredAsState` drive `animateDpAsState` between `AppSize.cardElevationResting` and
   `cardElevationHover`, with desktop hover + all-platform press feedback via `LocalIndication`. The row
-  just hands `AppCard` an `onClick`; it no longer manages the interaction source/elevation locally.
+  just hands `AppCard` an `onClick`; it keeps no interaction source or elevation of its own.
 
 **Gotchas:**
 - `roverInfoReserve` (40dp) is **hand-tuned** to clear the 48dp info `IconButton` overlay — it is not
-  derived from the icon-button size (deferred to follow-ups). Re-tune if the info button size changes.
-- Rover **mission blurbs are presentation-only** localized string resources, keyed on `RoverConstants`
-  ids in `ui/RoverBlurb.kt` (`Rover.blurb()` / `blurbResource()`) — **NOT** domain data. Never add a
+  derived from the icon-button size. Re-tune if the info button size changes.
+- Rover **mission blurbs are presentation-only** string resources, keyed on the rover ids of
+  `domain/models/RoverConstants.kt` in `ui/RoverBlurb.kt` (`Rover.blurb()` / `blurbResource()`) — **NOT** domain data. Never add a
   blurb field to the `Rover` model or the data/API layer.
 - Rover **search is VM-derived**, not filtered in composition: `RoversViewModel` exposes
   `filteredRovers` as `combine(rovers, searchQuery)`. Screens read the derived `StateFlow`.
 
 ### Handoff design-token → app-token mapping
 
-The design bundle's `colors_and_type.css` is a mirror of the app, not the source — it states
-*"Source of truth: Theme.kt"*. When implementing from the handoff, map design tokens back to app
+A design handoff bundle arrives from outside the repository. Its `colors_and_type.css` is a mirror of
+the app, not the source — it states *"Source of truth: Theme.kt"*. When implementing from the handoff, map design tokens back to app
 tokens rather than re-introducing literals:
 
 | Design token (`colors_and_type.css`) | App token |
@@ -429,9 +438,9 @@ wrapper and no screen-level type scale** here.
   caller's modifier.
 - **Timeline is vertical at every width** (`MissionTimeline`, shared by compact and expanded): an
   `AppSize.iconBox` circular node, a 2dp rail stretched between nodes via `height(IntrinsicSize.Min)`
-  \+ `weight(1f)`, and label / date / sub-line stacked beside it. The old horizontally-scrolling card
-  row clipped on compact — don't reintroduce it. The expanded layout's near-identical
-  `DesktopTimeline` was folded into this one.
+  \+ `weight(1f)`, and label / date / sub-line stacked beside it. A horizontally-scrolling card row clips
+  on compact, so the timeline stays vertical; the expanded layout uses this same composable and has
+  no timeline of its own.
 - **Statistics.** Three equal-height cards (`height(IntrinsicSize.Min)` + `fillMaxHeight`), value on
   one line (`maxLines = 1`, `softWrap = false`, `AppTypography.statValue`). Photos use `formatCompact`
   (`696K`) because the exact count doesn't fit a third of a phone; the expanded `StatsListTable` is a

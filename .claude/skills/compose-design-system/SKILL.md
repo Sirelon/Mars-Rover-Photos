@@ -56,9 +56,8 @@ git grep --untracked -n "fun <ComponentName>" -- '*.kt'
 hit → it already exists. Report 🔴 and name the existing file.
 
 Also check the **name** itself: design-system components are general and `App*`-prefixed. A new
-app-wide reusable named after the screen it first appeared in (`Rovers*`, `About*`, `Photos*`) is a
-finding — generalize it into `presentation/ui/` instead. The documented exception is list-row-shaped
-`Settings*` primitives in `ui/SettingsComponents.kt`.
+app-wide reusable named after the screen it first appeared in (`Rovers*`, `About*`, `Settings*`,
+`Photos*`) is a finding — generalize it into `presentation/ui/` instead.
 
 ## 2. Reimplementation of an existing component
 
@@ -70,6 +69,10 @@ All paths are relative to `shared/src/commonMain/kotlin/com/sirelon/marsroverpho
 | `Card`/`Surface` + elevation + `clickable` wrapper + hover/elevation animation | `AppCard(onClick = …)` — it owns the clickable **and** the hover-lift | `ui/AppCard.kt` |
 | `Card` with a border + `surfaceContainerHigh` fill | `AppOutlinedCard` (a separate component, never a flag on `AppCard`) | `ui/AppOutlinedCard.kt` |
 | `Box(Modifier.background(tint, shape)) { Icon(...) }` | `AppIconBox` | `ui/AppIconBox.kt` |
+| list row: icon tile + label + sub-label + chevron or trailing value, rows grouped on a card | `AppRow` / `AppRowDivider` / `AppSection` — the row draws the chevron itself | `ui/AppRow.kt` |
+| dismissible nudge card at the top of a list | `AppNoticeCard` | `ui/AppNoticeCard.kt` |
+| photo thumbnail: clip + `NetworkImage` + vignette + corner heart, rank or view count | `AppPhotoTile` with `AppPhotoFavoriteButton` / `AppRankBadge` / `AppViewCount` | `ui/AppPhotoTile.kt` |
+| "Couldn't load more" + Retry at the edge of a paged list | `AppPagingEdgeError` | `ui/AppPagingEdgeError.kt` |
 | `Row { Icon; Text(value); Text(label) }` metric trio | `AppMetricItem` | `ui/AppMetricItem.kt` |
 | coloured-dot + label pill, or an outlined pill | `StatusBadge` / `AppBadge` / `BadgeRow` | `ui/Badges.kt` |
 | `Row` of `FilterChip`s or a hand-rolled selector with an indicator | `SegmentedControl<T>` (animated, draggable) | `ui/SegmentedControl.kt` |
@@ -175,7 +178,7 @@ presentation layer — never add such a field to a domain model or the data/API 
 | `verticalScroll` / `LazyColumn` as a **non-weighted** child of a `Column` | infinite height constraint — scroll dies / lazy list crashes |
 | explicit bottom `Spacer` inside a `ModalBottomSheet` | M3 already adds the inset — double gap |
 | `BoxWithConstraints` width threshold or hand-rolled column math | use `currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(...)` — the same source as the nav suite |
-| content stretched edge-to-edge on wide windows | cap at `AppSize.contentMaxWidth` and center |
+| content stretched edge-to-edge on wide windows, or a hand-written `widthIn(max = …)` cap | `Modifier.appContentWidth()` inside a centering parent (`ui/AppContentWidth.kt`) |
 | top bar without `TopAppBarDefaults.enterAlwaysScrollBehavior()` + `nestedScroll` | inconsistent with `FavoriteScreen`/`PopularScreen`/`RoversScreen` |
 
 Breakpoint convention: **columns from MEDIUM** (`WIDTH_DP_MEDIUM_LOWER_BOUND` → `GridCells.Fixed(2)`),
@@ -202,9 +205,10 @@ replacement, and the owning doc section. Review only — do not edit unless aske
 State which of §1–§7 were checked and clean on one line. If a section was skipped, say which and
 why; a silent omission reads as a pass.
 
-Finish by asking whether DESIGN_SYSTEM.md needs an update: a new reusable component, a new
-`AppSize`/`AppSpacing`/`MaterialSymbol` entry, or a newly learned gotcha must be recorded there
-(index entry) — that's a repo rule, not an optional nicety.
+Finish by asking whether DESIGN_SYSTEM.md needs an update: a new reusable component gets a row in
+its component index, a new token a line in the section it belongs to, a newly learned gotcha a note
+under Insights. Each entry states what exists, with no "new" or "renamed" framing. That's a repo
+rule, not an optional nicety.
 
 ## When NOT to apply
 

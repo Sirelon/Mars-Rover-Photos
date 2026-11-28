@@ -46,6 +46,12 @@ bump version                    ── seconds, must be first
                                                             fastlane ios release_notes
                                                 (What's New + Promo text + listing → ASC draft)
                                                                               │
+                                                                 fastlane ios submit
+                                                        (App Store review, automatic release)
+                                                                              │
+                                                               fastlane android galaxy
+                                                          (re-sign, Samsung Galaxy Store review)
+                                                                              │
                                                     commit + local tag ◄──────┘
 ```
 
@@ -81,8 +87,9 @@ git log --oneline HEAD..@{u}                    # must be empty before you bump
 Any remote-only commits → `git pull` and resolve before continuing. Dependency files
 (`build.gradle.kts`, `gradle/libs.versions.toml`) are the usual conflict: take the **higher** version
 on each pin, keep whichever comment stays factually true against the merged values, then re-run
-`./gradlew detekt testDebugUnitTest :shared:desktopTest` before committing the merge — a resolved pin
-that does not build is worse than the conflict.
+`./gradlew detekt :shared:desktopTest :shared:compileAndroidMain` (detekt plus the verify pair from
+`AGENTS.md`) before committing the merge — a resolved pin that does not build is worse than the
+conflict.
 
 A version code is spent the moment it reaches Play, even on a rejected or replaced upload. If a build
 already went up before you noticed the missing work, the fix is a **new code**, not a re-upload.
@@ -108,14 +115,16 @@ git status --short                                    # a release wants a clean 
   this file exists.** Without it `bundleRelease` still succeeds and produces an *unsigned* AAB that
   Play rejects at upload. `ensure_signing` in the Fastfile blocks that, and also resolves `storeFile`
   the way Gradle does (relative paths against `androidApp/`) so a stale path fails here too. The
-  upload key is `upload.jks`; `anyNew2.jks` belongs to a different app and Play rejects it as a wrong
-  signature.
+  Play upload key is `upload.jks`. `anyNew2.jks` is the key the app was first published with; only
+  the Galaxy Store lane uses it, and Play rejects it as a wrong signature.
 - `fastlane/google-play-key.json` — Play service account. Not guarded by a lane; supply reports it
   itself, after the build.
 - `fastlane/AuthKey_G5TTXS7GV3.p8` — App Store Connect API key. `before_all` silently skips
   `app_store_connect_api_key` when it's missing, which is why `ensure_credentials` checks for it
   explicitly rather than letting a finished archive fail at upload.
-- `iosApp/iosApp/GoogleService-Info.plist` — copy from `GoogleService-Info.template.plist`.
+- `iosApp/iosApp/GoogleService-Info.plist` — the real Firebase config, copied from another checkout
+  or downloaded from the Firebase console (`iosApp/README.md` § Firebase setup).
+  `GoogleService-Info.template.plist` holds placeholders and only shows the shape.
 - `fastlane/galaxy-store.env` + `fastlane/galaxy-store-key.pem` — for `android galaxy` (Samsung
   Galaxy Store; see `docs/RELEASE.md`). Add both to the loop above. All four `GALAXY_*` values must
   be set; the two passwords are the same as `storePassword` / `keyPassword` in
@@ -336,10 +345,9 @@ Text) to the App Store Connect version draft, plus the committed listing text in
 `fastlane/listing/ios/en-US/` (`name`, `subtitle`, `keywords`, `description`). Apple locks all four
 to a version, so they go live when this version is approved. The lane refuses any field over
 Apple's limit, measuring keywords in bytes. Confirmed 2026-08-20: that draft already exists and
-already matches the current marketing version right after `ios beta` alone — `ios release` (the
-separate, still-manual App Store binary upload) is **not** a prerequisite, contrary to what an
-earlier version of this doc assumed. If the lane ever reports the version doesn't match, that's a
-real anomaly worth investigating, not the expected case.
+already matches the current marketing version right after `ios beta` alone, so the unused
+`ios release` binary upload is **not** a prerequisite. If the lane ever reports the version doesn't
+match, that's a real anomaly worth investigating, not the expected case.
 
 Then submit the version for review:
 
@@ -371,7 +379,7 @@ Now the tree holds the bump, the notes JSON, and any icon addition. Verify, then
 together and tag that commit:
 
 ```bash
-./gradlew detekt testDebugUnitTest :shared:desktopTest
+./gradlew detekt :shared:desktopTest :shared:compileAndroidMain
 git commit -am "Release <version>"
 git tag <version>
 ```
@@ -387,9 +395,9 @@ permission, and the user verifies a release on-device first.
   Firestore, App Store Connect metadata (What's New, Promotional Text and the listing text on the
   version draft), App Store review submission, Galaxy Store review submission.
 - That the release commit and tag are **local and unpushed**.
-- Anything still manual: Play production promotion and the outstanding items below. The scheduled
-  workflow sets `active: true` once both stores serve the version (see "Marking a release
-  available" in step 3).
+- Anything still manual: Play production promotion, and the store forms in
+  [PITFALLS.md](PITFALLS.md) that nothing here checks. The scheduled workflow sets `active: true`
+  once both stores serve the version (see "Marking a release available" in step 3).
 
 ## When a step fails
 

@@ -18,5 +18,5 @@ The experimental `webApp/` module is not wired to the shared application yet; se
 
 ## Deep links
 
-The app supports `marsrover://` rover and photo links. See [DEEP_LINKING.md](docs/DEEP_LINKING.md) for the
-supported URLs and platform behavior.
+The app supports `marsrover://` links to a rover's photos and to the release notes. See
+[DEEP_LINKING.md](docs/DEEP_LINKING.md) for the supported URLs and platform behavior.

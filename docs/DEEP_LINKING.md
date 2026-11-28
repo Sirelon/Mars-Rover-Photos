@@ -1,6 +1,6 @@
 # Deep Linking Support
 
-Mars Rover Photos currently supports direct navigation to rover feeds and photo detail screens.
+Mars Rover Photos opens two things from a link: a rover's photo feed and the release notes.
 
 ## Supported public links
 
@@ -24,8 +24,9 @@ Examples:
 - `marsrover://rover/5` — open Curiosity photos
 - `marsrover://rover/3` — open Perseverance photos
 - `marsrover://whatsnew` — open the full version history
-- `marsrover://whatsnew/4.2.0` — open the story view for 4.2.0, falling back to the version history
-  when the installed build ships no notes for that version
+- `marsrover://whatsnew/4.2.0` — open the story view for 4.2.0. The notes come from Firestore, so
+  the installed version does not matter. When no active notes exist for that version, the story
+  shows a spinner and then closes, which leaves the user on the screen under it
 
 ### HTTPS app links
 
@@ -90,4 +91,4 @@ xcrun simctl openurl booted "marsrover://whatsnew"
 - All URI parsing goes through `parseDeepLink` in [`shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/presentation/navigation/DeepLinkParser.kt`](../shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/presentation/navigation/DeepLinkParser.kt), shared by Android intents, the iOS `onOpenURL` bridge and notification taps. A new link form is added there once.
 - iOS dispatch into the running Compose content lives in [`shared/src/iosMain/kotlin/Main.ios.kt`](../shared/src/iosMain/kotlin/Main.ios.kt).
 - Notification taps carry their target as a `link` value in the message's data payload — see [`docs/PUSH_NOTIFICATIONS.md`](PUSH_NOTIFICATIONS.md).
-- The home-screen widget can navigate internally to a specific image via `DeepLink.Image`, but that is not a documented public URI format yet.
+- `DeepLink.Image` is internal: the home-screen widget passes it as an intent extra after it saves that photo to Room. It has no URI form.
