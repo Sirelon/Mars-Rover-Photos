@@ -12,12 +12,6 @@ Open a rover:
 marsrover://rover/{roverId}
 ```
 
-Open a photo:
-
-```text
-marsrover://photo/{photoId}
-```
-
 Open the release notes:
 
 ```text
@@ -29,7 +23,6 @@ Examples:
 
 - `marsrover://rover/5` — open Curiosity photos
 - `marsrover://rover/3` — open Perseverance photos
-- `marsrover://photo/12345` — open photo `12345`
 - `marsrover://whatsnew` — open the full version history
 - `marsrover://whatsnew/4.2.0` — open the story view for 4.2.0, falling back to the version history
   when the installed build ships no notes for that version
@@ -40,7 +33,6 @@ Android declares HTTPS intent filters for:
 
 ```text
 https://marsroverphotos.app/rover/{roverId}
-https://marsroverphotos.app/photo/{photoId}
 ```
 
 The iOS shared parser also understands `marsroverphotos.app` URLs, but the checked-in iOS shell does
@@ -60,12 +52,9 @@ not yet declare associated domains, so universal links are not currently wired o
 | Ingenuity | 10 |
 | Phoenix | 11 |
 
-Photo links (`photo/{id}`) resolve numeric NASA photo ids only. The Viking and Phoenix landers,
-Perseverance, Ingenuity and the two MER rovers use alphanumeric archive ids (`12A001-BB1`,
-`SS012EFF897271925_11C60L1M1`,
-`HNM_1069_0761837420_372ECM`, `PIA00565`), so their individual photos are not addressable this
-way — link to the mission instead. `marsrover://photo/{id}` and `image/{id}` open only photos already
-cached in Room; there is no network fetch for an unknown id.
+Individual photos are not addressable by link: a rover's photos only reach the device through its
+feed, so a link to one photo could open it only if that photo happened to be cached. Link to the
+mission instead.
 
 ## Platform behavior
 
@@ -84,10 +73,6 @@ adb shell am start -W -a android.intent.action.VIEW \
   com.sirelon.marsroverphotos
 
 adb shell am start -W -a android.intent.action.VIEW \
-  -d "marsrover://photo/12345" \
-  com.sirelon.marsroverphotos
-
-adb shell am start -W -a android.intent.action.VIEW \
   -d "marsrover://whatsnew/4.2.0" \
   com.sirelon.marsroverphotos
 ```
@@ -96,7 +81,6 @@ adb shell am start -W -a android.intent.action.VIEW \
 
 ```bash
 xcrun simctl openurl booted "marsrover://rover/5"
-xcrun simctl openurl booted "marsrover://photo/12345"
 xcrun simctl openurl booted "marsrover://whatsnew"
 ```
 

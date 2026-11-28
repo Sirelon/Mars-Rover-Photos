@@ -29,7 +29,6 @@ Valid `link` values:
 | `marsrover://whatsnew` | the full version-history list |
 | `marsrover://whatsnew/{version}` | the story view for that release, e.g. `marsrover://whatsnew/4.2.0` |
 | `marsrover://rover/{roverId}` | that rover's photo feed |
-| `marsrover://photo/{photoId}` | a single photo |
 
 A `whatsnew` link naming a version the installed build has no notes for falls back to the version
 list, so it is safe to announce a release to users who haven't updated yet.

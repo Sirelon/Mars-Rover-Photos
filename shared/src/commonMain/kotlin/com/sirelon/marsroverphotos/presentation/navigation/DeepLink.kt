@@ -5,8 +5,11 @@ package com.sirelon.marsroverphotos.presentation.navigation
  */
 sealed class DeepLink {
     data class Rover(val id: Long) : DeepLink()
-    data class Photo(val id: Long) : DeepLink()
-    /** Navigate directly to an image by its String ID (e.g. from the home-screen widget). */
+
+    /**
+     * Open one image by its id. Internal only — the home-screen widget hands it over as an intent
+     * extra after saving that photo to Room; no public URI form parses to it.
+     */
     data class Image(val id: String) : DeepLink()
 
     /**
