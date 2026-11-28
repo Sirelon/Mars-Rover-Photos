@@ -5,6 +5,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.sirelon.marsroverphotos.data.database.dao.ImagesDao
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
+import com.sirelon.marsroverphotos.domain.models.PhotoInteraction
 import com.sirelon.marsroverphotos.data.database.entities.PopularUpdate
 import com.sirelon.marsroverphotos.domain.repositories.FavoriteCounts
 import com.sirelon.marsroverphotos.domain.repositories.FavoriteSortOrder
@@ -88,6 +89,23 @@ class ImagesRepositoryImpl(
                 firebasePhotos.updatePhotoFavoriteCounter(item, favorite)
             } catch (e: Exception) {
                 Logger.e("ImagesRepositoryImpl", e) { "Failed to update Firebase favorite counter for ${item.id}" }
+            }
+        }
+    }
+
+    override fun recordInteraction(item: MarsImage, interaction: PhotoInteraction) {
+        // Same contract as the favorite counter: a background write on the app scope that
+        // outlives the caller and never surfaces a failure to the UI.
+        appScope.launch {
+            try {
+                when (interaction) {
+                    PhotoInteraction.Seen -> firebasePhotos.updatePhotoSeenCounter(item)
+                    PhotoInteraction.Zoomed -> firebasePhotos.updatePhotoScaleCounter(item)
+                    PhotoInteraction.Saved -> firebasePhotos.updatePhotoSaveCounter(item)
+                    PhotoInteraction.Shared -> firebasePhotos.updatePhotoShareCounter(item)
+                }
+            } catch (e: Exception) {
+                Logger.e("ImagesRepositoryImpl", e) { "Failed to record $interaction for ${item.id}" }
             }
         }
     }

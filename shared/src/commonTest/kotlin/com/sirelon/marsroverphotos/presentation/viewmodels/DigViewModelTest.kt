@@ -2,6 +2,7 @@ package com.sirelon.marsroverphotos.presentation.viewmodels
 
 import androidx.paging.PagingData
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
+import com.sirelon.marsroverphotos.domain.models.PhotoInteraction
 import com.sirelon.marsroverphotos.domain.models.PhotosQueryRequest
 import com.sirelon.marsroverphotos.domain.models.Rover
 import com.sirelon.marsroverphotos.domain.repositories.FavoriteCounts
@@ -108,6 +109,7 @@ private class FakeImages(stored: Map<String, MarsImage> = emptyMap()) : ImagesRe
     override suspend fun loadFavoriteIndex(targetId: String, sort: FavoriteSortOrder, roverId: Long?): Int = 0
     override suspend fun updateFavForImage(item: MarsImage) = Unit
     override suspend fun loadPopularPage(count: Int, after: MarsImage?): List<MarsImage> = emptyList()
+    override fun recordInteraction(item: MarsImage, interaction: PhotoInteraction) = Unit
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
