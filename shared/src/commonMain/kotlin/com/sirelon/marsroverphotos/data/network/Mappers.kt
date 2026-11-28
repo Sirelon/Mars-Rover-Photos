@@ -36,7 +36,15 @@ private val MSL_INSTRUMENT_ALIASES = mapOf(
  * Mapper functions for converting network models to database entities.
  */
 
-fun List<MarsPhoto>.mapToUi(roverId: Long): List<MarsImage> {
+fun List<MarsPhoto>.mapToUi(roverId: Long): List<MarsImage> = mapMarsPhotos(roverId) { it.camera }
+
+/**
+ * Shared body of the raw-feed mappers; they differ only in how a photo's [RoverCamera] is built.
+ */
+private inline fun List<MarsPhoto>.mapMarsPhotos(
+    roverId: Long,
+    crossinline camera: (MarsPhoto) -> RoverCamera?,
+): List<MarsImage> {
     return mapIndexed { index, marsPhoto ->
         // It's okay to use not correct data for favorite and popular with Stats,
         // 'cause if these images already in database, we'll ignore replacing them.
@@ -49,13 +57,13 @@ fun List<MarsPhoto>.mapToUi(roverId: Long): List<MarsImage> {
             // when NASA stored the record, days after the shot. `date_taken` is the shot time.
             earthDate = marsPhoto.dateTaken ?: marsPhoto.earthDate,
             roverId = roverId,
-            camera = marsPhoto.camera,
+            camera = camera(marsPhoto),
             favorite = false,
             popular = false,
             order = index,
             stats = defaultStats(),
             description = null,
-            credit = null
+            credit = null,
         )
     }
 }
@@ -89,11 +97,13 @@ fun ImageSourceResponse.image(): String {
 }
 
 fun PerseveranceCameraResponse.toUI(): RoverCamera {
-    // Convert camera model type string to a stable positive integer ID
-    // Handle Int.MIN_VALUE edge case where abs() would overflow
-    val idHash = this.id.hashCode()
-    val positiveId = if (idHash == Int.MIN_VALUE) 0 else abs(idHash)
-    return RoverCamera(id = positiveId, name = this.name, fullName = this.fullName)
+    return RoverCamera(id = id.toStableCameraId(), name = this.name, fullName = this.fullName)
+}
+
+/** A stable non-negative camera id from a camera string; `abs(Int.MIN_VALUE)` would overflow. */
+private fun String.toStableCameraId(): Int {
+    val hash = hashCode()
+    return if (hash == Int.MIN_VALUE) 0 else abs(hash)
 }
 
 /**
@@ -135,30 +145,12 @@ fun NasaImagesSearchResponse.toMarsImages(roverId: Long, startIndex: Int = 0): L
  * which matches Curiosity's CameraSpec.name values so the existing filterByCameras logic works
  * unchanged. The camera [fullName][RoverCamera.fullName] retains the full instrument string.
  */
-fun List<MarsPhoto>.mapToUiMsl(roverId: Long): List<MarsImage> {
-    return mapIndexed { index, marsPhoto ->
-        MarsImage(
-            id = marsPhoto.id,
-            sol = marsPhoto.sol,
-            name = marsPhoto.name,
-            imageUrl = marsPhoto.imageUrl,
-            earthDate = marsPhoto.dateTaken ?: marsPhoto.earthDate,
-            roverId = roverId,
-            camera = marsPhoto.instrument?.let { instrument ->
-                val token = instrument.mslInstrumentToken()
-                val hash = instrument.hashCode()
-                RoverCamera(
-                    id = if (hash == Int.MIN_VALUE) 0 else abs(hash),
-                    name = token,
-                    fullName = instrument,
-                )
-            },
-            favorite = false,
-            popular = false,
-            order = index,
-            stats = defaultStats(),
-            description = null,
-            credit = null,
+fun List<MarsPhoto>.mapToUiMsl(roverId: Long): List<MarsImage> = mapMarsPhotos(roverId) { marsPhoto ->
+    marsPhoto.instrument?.let { instrument ->
+        RoverCamera(
+            id = instrument.toStableCameraId(),
+            name = instrument.mslInstrumentToken(),
+            fullName = instrument,
         )
     }
 }

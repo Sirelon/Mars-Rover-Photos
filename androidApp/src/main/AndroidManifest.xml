@@ -3,7 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -41,12 +40,6 @@
                     android:host="rover"
                     android:pathPattern="/.*" />
 
-                <!-- marsrover://photo/{photoId} -->
-                <data
-                    android:scheme="marsrover"
-                    android:host="photo"
-                    android:pathPattern="/.*" />
-
             </intent-filter>
 
             <!--
@@ -72,15 +65,10 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <!-- https://marsroverphotos.app/rover/{roverId} -->
-                <!-- https://marsroverphotos.app/photo/{photoId} -->
                 <data
                     android:scheme="https"
                     android:host="marsroverphotos.app"
                     android:pathPattern="/rover/.*" />
-                <data
-                    android:scheme="https"
-                    android:host="marsroverphotos.app"
-                    android:pathPattern="/photo/.*" />
             </intent-filter>
         </activity>
 

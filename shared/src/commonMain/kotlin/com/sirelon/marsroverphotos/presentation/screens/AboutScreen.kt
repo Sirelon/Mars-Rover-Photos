@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -21,11 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,12 +31,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import com.sirelon.marsroverphotos.domain.settings.Theme
@@ -51,7 +49,7 @@ import com.sirelon.marsroverphotos.presentation.navigation.LocalAppNavigator
 import com.sirelon.marsroverphotos.presentation.theme.AppSize
 import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.theme.activeStatusColor
-import com.sirelon.marsroverphotos.presentation.theme.primaryVariant
+import com.sirelon.marsroverphotos.presentation.theme.primaryNavy
 import com.sirelon.marsroverphotos.presentation.ui.AppBadge
 import com.sirelon.marsroverphotos.presentation.ui.AppIconBox
 import com.sirelon.marsroverphotos.presentation.ui.BadgeRow
@@ -65,7 +63,7 @@ import com.sirelon.marsroverphotos.presentation.ui.AppRowDivider
 import com.sirelon.marsroverphotos.presentation.ui.AppRowIndent
 import com.sirelon.marsroverphotos.presentation.ui.AppSection
 import com.sirelon.marsroverphotos.presentation.ui.StatusBadge
-import com.sirelon.marsroverphotos.presentation.ui.rememberPlatformUriHandler
+import com.sirelon.marsroverphotos.presentation.ui.appContentWidth
 import com.sirelon.marsroverphotos.presentation.viewmodels.AboutViewModel
 import com.sirelon.marsroverphotos.shared.resources.Res
 import com.sirelon.marsroverphotos.shared.resources.alien_icon
@@ -105,11 +103,7 @@ fun AboutScreen() {
         onFactsToggle = viewModel::toggleFacts,
         onNotificationsToggle = viewModel::toggleNotifications,
         onOpenNotificationSettings = viewModel::openNotificationSettings,
-        onClearCache = {
-            val loader = SingletonImageLoader.get(coilContext)
-            loader.diskCache?.clear()
-            loader.memoryCache?.clear()
-        },
+        onClearCache = { viewModel.clearImageCache(SingletonImageLoader.get(coilContext)) },
         onRateApp = callbacks.onRateApp,
         appVersion = callbacks.appVersion,
         rateAppUrl = callbacks.rateAppUrl,
@@ -140,7 +134,7 @@ private fun AboutContent(
     /** Null while the Remote Config flag is off: the row is simply absent. */
     onNavigateToSupport: (() -> Unit)?,
 ) {
-    val uriHandler = rememberPlatformUriHandler()
+    val uriHandler = LocalUriHandler.current
     val reviewPrompter: ReviewPrompter = koinInject()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -159,19 +153,11 @@ private fun AboutContent(
             // reaches both screen edges on every surface.
             Hero(appVersion = appVersion, live = live)
 
-            // Settings content fills the width (minus the screen padding) until the window
-            // reaches the EXPANDED width class — the same adaptive source the navigation uses
-            // ([currentWindowAdaptiveInfo]) — beyond which it caps at [AppSize.contentMaxWidth]
-            // and centers within the parent column.
-            val expandedWidth = currentWindowAdaptiveInfo().windowSizeClass
-                .isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)
-            val contentWidth = if (expandedWidth) {
-                Modifier.widthIn(max = AppSize.contentMaxWidth)
-            } else {
-                Modifier.fillMaxWidth()
-            }
+            // Settings content fills the width (minus the screen padding) until the EXPANDED
+            // width class, beyond which it caps and centers within the parent column.
             Column(
-                modifier = contentWidth
+                modifier = Modifier
+                    .appContentWidth()
                     .padding(horizontal = AppSpacing.lg)
                     .padding(bottom = AppSpacing.xxl),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xl)
@@ -335,12 +321,12 @@ private fun AboutContent(
 
 /**
  * Hero gradient top tint — resolved per applied theme so the gradient reads correctly in both.
- * Dark keeps the deep navy [primaryVariant]; light uses a soft light-blue (the design's light
+ * Dark keeps the deep navy [primaryNavy]; light uses a soft light-blue (the design's light
  * variant, ~#DCE8F6) so the hero fades light-blue→white instead of navy→white.
  */
 @Composable
 private fun heroTopColor(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) primaryVariant else Color(0xFFDCE8F6)
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) primaryNavy else Color(0xFFDCE8F6)
 
 @Composable
 private fun Hero(appVersion: String, live: Color) {

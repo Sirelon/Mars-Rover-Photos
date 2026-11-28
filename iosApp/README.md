@@ -75,6 +75,7 @@ has no `Info.plist`.
 
 ```text
 iosApp/
+├── APP_STORE_PRIVACY_CHECKLIST.md
 ├── GoogleService-Info.template.plist
 ├── KotlinMultiplatformLinkedPackage/
 ├── iosApp.xcodeproj/
@@ -86,6 +87,8 @@ iosApp/
     ├── BannerAdFactory.swift
     ├── GoogleService-Info.plist
     ├── Info.plist
+    ├── PrivacyInfo.xcprivacy
+    ├── iosApp.entitlements
     └── Assets.xcassets/
 ```
 

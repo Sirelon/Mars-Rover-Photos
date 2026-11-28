@@ -43,7 +43,7 @@ import kotlin.math.abs
  * Refresh never returns a continuation page: an empty itemCount produces no viewport hints, so
  * Paging would never fire append/prepend to resume the scan.
  *
- * Fetched photos are **written through** to Room ([cacheAndMerge]) and any persisted favorite/stats
+ * Fetched photos are **written through** to Room ([PhotoCacheWriter]) and any persisted favorite/stats
  * are merged back, so the cache stays a passive side-store (this remains a network-driven source)
  * while the viewer shows correct favorite state.
  *
@@ -68,8 +68,7 @@ class SolPagingSource(
     private val onRefreshServed: (networkError: Throwable?) -> Unit = {},
 ) : PagingSource<Long, MarsImage>() {
 
-    /** Inserts since the last cache eviction; eviction runs only every [EVICT_EVERY_N_LOADS]. */
-    private var loadsSinceEviction = 0
+    private val cacheWriter = PhotoCacheWriter(imagesDao)
 
     /**
      * Sols already probed and found empty, so re-scans over the same gap (e.g. a PREPEND walking
@@ -214,7 +213,7 @@ class SolPagingSource(
                 .filterByCameras(cameras)
             probes++
             if (photos.isNotEmpty()) {
-                return FindResult.Found(Day(sol, cacheAndMerge(photos)))
+                return FindResult.Found(Day(sol, cacheWriter.cacheAndMerge(photos)))
             }
             knownEmptySols += sol
             sol += step
@@ -247,39 +246,6 @@ class SolPagingSource(
 
     private fun clampMin(sol: Long): Long? = sol.takeIf { it >= minSol }
     private fun clampMax(sol: Long): Long? = sol.takeIf { it <= maxSol }
-
-    /**
-     * Write-through cache: persist the freshly-fetched photos (INSERT IGNORE — never clobbers
-     * existing favorite/stats), then return them with any persisted favorite/stats merged back,
-     * preserving the network ordering. Falls back to the network photos if the DB write fails.
-     */
-    private suspend fun cacheAndMerge(networkPhotos: List<MarsImage>): List<MarsImage> {
-        return try {
-            imagesDao.insertImages(networkPhotos)
-            // Eviction is a full-table DELETE … ORDER BY … LIMIT, too costly for the hot scroll
-            // path; run it only every Nth cached page (the limit is a soft ceiling, not exact).
-            if (++loadsSinceEviction >= EVICT_EVERY_N_LOADS) {
-                loadsSinceEviction = 0
-                try {
-                    imagesDao.deleteNonUserImagesBeyondCount(CACHE_KEEP_LIMIT)
-                } catch (e: Exception) {
-                    Logger.e("SolPagingSource", e) { "Cache eviction failed; continuing" }
-                }
-            }
-            val persisted = imagesDao
-                .loadImagesByIds(networkPhotos.map { it.id })
-                .associateBy { it.id }
-            // Merge ONLY user state (favorite + stats) from Room — the rest of the row may be
-            // stale (the insert is IGNORE, so e.g. `order` keeps its first-cached value).
-            networkPhotos.map { network ->
-                val row = persisted[network.id] ?: return@map network
-                network.copy(favorite = row.favorite, stats = row.stats)
-            }
-        } catch (e: Exception) {
-            Logger.e("SolPagingSource", e) { "Write-through cache failed; serving network photos" }
-            networkPhotos
-        }
-    }
 
     /**
      * In-memory camera filter.
@@ -337,9 +303,6 @@ class SolPagingSource(
          * sol-keyed feeds (Curiosity, Perseverance, Insight).
          */
         private const val REFRESH_SCAN_LIMIT = 2000
-        private const val CACHE_KEEP_LIMIT = 2000
-        /** Run cache eviction once every this many cached pages (keeps it off the hot path). */
-        private const val EVICT_EVERY_N_LOADS = 20
         /** Cached sols the offline fallback checks for photos matching the camera filter. */
         private const val OFFLINE_SOL_CANDIDATES = 30
     }

@@ -1,6 +1,6 @@
 # Deep Linking Support
 
-Mars Rover Photos currently supports direct navigation to rover feeds and photo detail screens.
+Mars Rover Photos opens two things from a link: a rover's photo feed and the release notes.
 
 ## Supported public links
 
@@ -10,12 +10,6 @@ Open a rover:
 
 ```text
 marsrover://rover/{roverId}
-```
-
-Open a photo:
-
-```text
-marsrover://photo/{photoId}
 ```
 
 Open the release notes:
@@ -29,10 +23,10 @@ Examples:
 
 - `marsrover://rover/5` — open Curiosity photos
 - `marsrover://rover/3` — open Perseverance photos
-- `marsrover://photo/12345` — open photo `12345`
 - `marsrover://whatsnew` — open the full version history
-- `marsrover://whatsnew/4.2.0` — open the story view for 4.2.0, falling back to the version history
-  when the installed build ships no notes for that version
+- `marsrover://whatsnew/4.2.0` — open the story view for 4.2.0. The notes come from Firestore, so
+  the installed version does not matter. When no active notes exist for that version, the link
+  opens the version history instead
 
 ### HTTPS app links
 
@@ -40,7 +34,6 @@ Android declares HTTPS intent filters for:
 
 ```text
 https://marsroverphotos.app/rover/{roverId}
-https://marsroverphotos.app/photo/{photoId}
 ```
 
 The iOS shared parser also understands `marsroverphotos.app` URLs, but the checked-in iOS shell does
@@ -60,11 +53,9 @@ not yet declare associated domains, so universal links are not currently wired o
 | Ingenuity | 10 |
 | Phoenix | 11 |
 
-Photo links (`photo/{id}`) resolve numeric NASA photo ids only. The Viking and Phoenix landers,
-Perseverance, Ingenuity and the two MER rovers use alphanumeric archive ids (`12A001-BB1`,
-`SS012EFF897271925_11C60L1M1`,
-`HNM_1069_0761837420_372ECM`, `PIA00565`), so their individual photos are not addressable this
-way — link to the mission instead.
+Individual photos are not addressable by link: a rover's photos only reach the device through its
+feed, so a link to one photo could open it only if that photo happened to be cached. Link to the
+mission instead.
 
 ## Platform behavior
 
@@ -83,10 +74,6 @@ adb shell am start -W -a android.intent.action.VIEW \
   com.sirelon.marsroverphotos
 
 adb shell am start -W -a android.intent.action.VIEW \
-  -d "marsrover://photo/12345" \
-  com.sirelon.marsroverphotos
-
-adb shell am start -W -a android.intent.action.VIEW \
   -d "marsrover://whatsnew/4.2.0" \
   com.sirelon.marsroverphotos
 ```
@@ -95,7 +82,6 @@ adb shell am start -W -a android.intent.action.VIEW \
 
 ```bash
 xcrun simctl openurl booted "marsrover://rover/5"
-xcrun simctl openurl booted "marsrover://photo/12345"
 xcrun simctl openurl booted "marsrover://whatsnew"
 ```
 
@@ -105,4 +91,4 @@ xcrun simctl openurl booted "marsrover://whatsnew"
 - All URI parsing goes through `parseDeepLink` in [`shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/presentation/navigation/DeepLinkParser.kt`](../shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/presentation/navigation/DeepLinkParser.kt), shared by Android intents, the iOS `onOpenURL` bridge and notification taps. A new link form is added there once.
 - iOS dispatch into the running Compose content lives in [`shared/src/iosMain/kotlin/Main.ios.kt`](../shared/src/iosMain/kotlin/Main.ios.kt).
 - Notification taps carry their target as a `link` value in the message's data payload — see [`docs/PUSH_NOTIFICATIONS.md`](PUSH_NOTIFICATIONS.md).
-- The home-screen widget can navigate internally to a specific image via `DeepLink.Image`, but that is not a documented public URI format yet.
+- `DeepLink.Image` is internal: the home-screen widget passes it as an intent extra after it saves that photo to Room. It has no URI form.

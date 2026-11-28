@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.tween
@@ -107,6 +108,12 @@ private fun RoverMissionInfoScreen(
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val isMediumPlus = windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isExpanded   = windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)
+
+    // Picked once per set of facts, above the layout switch: both layouts show the same fact, so the
+    // shared-element morph between them keeps its content, and a recomposition cannot re-roll it.
+    val funFact = remember(state.missionInfoState?.missionFacts) {
+        state.missionInfoState?.missionFacts?.funFacts?.randomOrNull()
+    }
 
     val scrollBehavior = if (isMediumPlus) TopAppBarDefaults.enterAlwaysScrollBehavior() else null
 
@@ -189,6 +196,7 @@ private fun RoverMissionInfoScreen(
                     state = key.data,
                     onCameraClick = onCameraClick,
                     onBrowsePhotos = onBrowsePhotos,
+                    funFact = funFact,
                 )
                 else -> MissionInfoContent(
                     state = key.data,
@@ -196,6 +204,7 @@ private fun RoverMissionInfoScreen(
                     onCameraClick = onCameraClick,
                     onBrowsePhotos = onBrowsePhotos,
                     onBack = if (!key.isMediumPlus) onBack else null,
+                    funFact = funFact,
                 )
             }
             } // CompositionLocalProvider

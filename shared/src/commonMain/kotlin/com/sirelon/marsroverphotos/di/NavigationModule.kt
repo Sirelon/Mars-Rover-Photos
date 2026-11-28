@@ -48,7 +48,7 @@ val navigationModule = module {
         )
     }
 
-    // AppDestination.Photos and its dialog destinations (PhotosSolPicker, PhotosEarthDatePicker)
+    // AppDestination.Photos and its dialog destinations (PhotosDateJumpPicker, PhotosFilters)
     // are declared as raw NavEntry in AppNavigation: they need a camera-independent contentKey so
     // the shared PhotosViewModel survives camera-filter changes, and the dialogs name the Photos
     // entry as their ViewModelStore parent (see SharedViewModelStoreNavEntryDecorator).

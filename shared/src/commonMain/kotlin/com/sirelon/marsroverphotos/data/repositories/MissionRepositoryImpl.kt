@@ -5,6 +5,7 @@ import dev.gitlive.firebase.firestore.firestore
 import com.sirelon.marsroverphotos.domain.models.mission.RoverMissionFacts
 import com.sirelon.marsroverphotos.domain.repositories.MissionRepository
 import com.sirelon.marsroverphotos.utils.Logger
+import kotlinx.coroutines.CancellationException
 
 class MissionRepositoryImpl : MissionRepository {
 
@@ -27,6 +28,8 @@ class MissionRepositoryImpl : MissionRepository {
             )
             Logger.d("MissionRepository") { "Successfully fetched mission facts for ${facts.roverName}" }
             facts
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e("MissionRepository", e) { "Error fetching mission facts for rover ID: $roverId" }
             throw e

@@ -103,7 +103,7 @@ struct MarsRoverApp: App {
         IosApp.shared.start(isDebug: false, revenueCatApiKey: "appl_kViBGXbPssDWIOlkApjQQjYGQgd")
         #endif
 
-        // Screenshot capture passes `hideAds` as a launch argument to hide all ads. Tolerate the
+        // A Maestro run can pass `hideAds` as a launch argument to hide all ads. Tolerate the
         // forms it can arrive in: `-hideAds YES` (iOS maps it into UserDefaults) or a bare `hideAds`
         // argv token (how Maestro forwards launchApp arguments). Always false in normal use.
         let launchArgs = ProcessInfo.processInfo.arguments
@@ -127,7 +127,7 @@ struct MarsRoverApp: App {
         // Consent state is refreshed once the scene is foreground-active, after the first frame.
         // The prompts it may lead to (UMP form, ATT) wait for ConsentPromptGate on the Kotlin side
         // to open (the second rover tap, counted across sessions), so a first launch shows the rover
-        // list and a whole first visit before any sheet. Screenshot capture shows no ads and so
+        // list and a whole first visit before any sheet. A run with `hideAds` shows no ads and so
         // collects no consent at all.
         .onChange(of: scenePhase) { newPhase in
             guard newPhase == .active, !didBootstrapAds, !BuildInfo.shared.hideAds else { return }

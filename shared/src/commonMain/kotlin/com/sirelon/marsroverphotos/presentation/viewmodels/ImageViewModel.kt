@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
+import com.sirelon.marsroverphotos.domain.models.PhotoInteraction
 import com.sirelon.marsroverphotos.data.paging.FeedMode
 import com.sirelon.marsroverphotos.data.paging.ImagesSearchPagingSource
 import com.sirelon.marsroverphotos.data.LastViewedPhotoStore
@@ -174,6 +175,7 @@ class ImageViewModel(
     val favoriteOverrides get() = roverFeedPager.favoriteOverrides
 
     fun setFavorite(image: MarsImage, favorite: Boolean) {
+        val previous = roverFeedPager.favoriteOverrides[image.id]
         roverFeedPager.favoriteOverrides[image.id] = favorite
         viewModelScope.launch {
             try {
@@ -181,6 +183,9 @@ class ImageViewModel(
                 tracker.trackFavorite(image, from = ScreenNames.PHOTO_DETAIL, fav = favorite)
                 if (favorite) reviewPrompter.onDelightAction()
             } catch (e: Exception) {
+                // The write failed, so the heart must not keep showing the state that was never saved.
+                if (previous == null) roverFeedPager.favoriteOverrides.remove(image.id)
+                else roverFeedPager.favoriteOverrides[image.id] = previous
                 Logger.e("ImageViewModel", e) { "Error setting favorite for image ${image.id}" }
             }
         }
@@ -194,6 +199,7 @@ class ImageViewModel(
                 is ImageOperationResult.Success -> {
                     Logger.d("ImageViewModel") { "Image saved: ${result.message}" }
                     tracker.trackSave(photo)
+                    imagesRepository.recordInteraction(photo, PhotoInteraction.Saved)
                     reviewPrompter.onDelightAction()
                     uiEventEmitter.send(UiEvent.PhotoSaved(result.message))
                 }
@@ -232,6 +238,7 @@ class ImageViewModel(
                     Logger.d("ImageViewModel") { "Image shared successfully" }
                     // The chosen target app isn't reported back by the KMP share sheet.
                     tracker.trackShare(marsImage, packageName = null)
+                    imagesRepository.recordInteraction(marsImage, PhotoInteraction.Shared)
                     reviewPrompter.onDelightAction()
                 }
                 is ImageOperationResult.Error -> {
@@ -258,6 +265,7 @@ class ImageViewModel(
     /** The photo the pager actually settled on — the honest signal for a "seen" event. */
     fun onSeen(marsPhoto: MarsImage) {
         tracker.trackSeen(marsPhoto)
+        imagesRepository.recordInteraction(marsPhoto, PhotoInteraction.Seen)
     }
 
     /**
@@ -265,7 +273,10 @@ class ImageViewModel(
      * on every frame, so an unguarded call would flood analytics.
      */
     fun onZoomed(photo: MarsImage) {
-        if (zoomTracked.add(photo.id)) tracker.trackScale(photo)
+        if (zoomTracked.add(photo.id)) {
+            tracker.trackScale(photo)
+            imagesRepository.recordInteraction(photo, PhotoInteraction.Zoomed)
+        }
     }
 
     /** Toggle UI visibility (toolbar, controls). */

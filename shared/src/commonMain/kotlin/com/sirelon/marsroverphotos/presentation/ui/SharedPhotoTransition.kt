@@ -1,5 +1,6 @@
 package com.sirelon.marsroverphotos.presentation.ui
 
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -79,100 +80,58 @@ fun Modifier.sharedFavorite(id: String, enabled: Boolean = true): Modifier {
 }
 
 /**
- * Shared bounds for the rover hero/portrait image between the Mission Info compact and expanded
- * layouts. Uses `sharedBounds` because the two ends have different aspect ratios (16:9 vs 4:3).
+ * `sharedBounds` between the Mission Info compact and expanded layouts, keyed `mission_rover_<part>_<id>`.
+ * No-op outside a `SharedTransitionLayout` or without a mission-layout visibility scope (previews).
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedRoverImage(roverId: Long): Modifier {
+private fun Modifier.sharedMissionBounds(key: String, transform: BoundsTransform): Modifier {
     val shared = LocalSharedTransitionScope.current ?: return this
     val animatedScope = LocalMissionLayoutAnimatedVisibilityScope.current ?: return this
     return with(shared) {
         sharedBounds(
-            sharedContentState = rememberSharedContentState(key = "mission_rover_image_$roverId"),
+            sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = animatedScope,
-            boundsTransform = AppMotion.PhotoBoundsTransform,
+            boundsTransform = transform,
         )
     }
 }
 
 /**
+ * Shared bounds for the rover hero/portrait image between the Mission Info compact and expanded
+ * layouts. Uses `sharedBounds` because the two ends have different aspect ratios (16:9 vs 4:3).
+ */
+@Composable
+fun Modifier.sharedRoverImage(roverId: Long): Modifier =
+    sharedMissionBounds("mission_rover_image_$roverId", AppMotion.PhotoBoundsTransform)
+
+/**
  * Shared bounds for the rover name text between the Mission Info compact (hero overlay) and
  * expanded (identity card) layouts. Uses `sharedBounds` because the text styles differ.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedRoverName(roverId: Long): Modifier {
-    val shared = LocalSharedTransitionScope.current ?: return this
-    val animatedScope = LocalMissionLayoutAnimatedVisibilityScope.current ?: return this
-    return with(shared) {
-        sharedBounds(
-            sharedContentState = rememberSharedContentState(key = "mission_rover_name_$roverId"),
-            animatedVisibilityScope = animatedScope,
-            boundsTransform = AppMotion.TextBoundsTransform,
-        )
-    }
-}
+fun Modifier.sharedRoverName(roverId: Long): Modifier =
+    sharedMissionBounds("mission_rover_name_$roverId", AppMotion.TextBoundsTransform)
 
 /** Shared bounds for the rover status badge (flies with the name between hero and identity card). */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedRoverBadge(roverId: Long): Modifier {
-    val shared = LocalSharedTransitionScope.current ?: return this
-    val animatedScope = LocalMissionLayoutAnimatedVisibilityScope.current ?: return this
-    return with(shared) {
-        sharedBounds(
-            sharedContentState = rememberSharedContentState(key = "mission_rover_badge_$roverId"),
-            animatedVisibilityScope = animatedScope,
-            boundsTransform = AppMotion.TextBoundsTransform,
-        )
-    }
-}
+fun Modifier.sharedRoverBadge(roverId: Long): Modifier =
+    sharedMissionBounds("mission_rover_badge_$roverId", AppMotion.TextBoundsTransform)
 
 /** Shared bounds for the fun-fact card (same composable in both layouts, morphs to new position). */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedRoverFunFact(roverId: Long): Modifier {
-    val shared = LocalSharedTransitionScope.current ?: return this
-    val animatedScope = LocalMissionLayoutAnimatedVisibilityScope.current ?: return this
-    return with(shared) {
-        sharedBounds(
-            sharedContentState = rememberSharedContentState(key = "mission_rover_funfact_$roverId"),
-            animatedVisibilityScope = animatedScope,
-            boundsTransform = AppMotion.PhotoBoundsTransform,
-        )
-    }
-}
+fun Modifier.sharedRoverFunFact(roverId: Long): Modifier =
+    sharedMissionBounds("mission_rover_funfact_$roverId", AppMotion.PhotoBoundsTransform)
 
 /** Shared bounds for the objectives section (exact same composable in both layouts). */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedRoverObjectives(roverId: Long): Modifier {
-    val shared = LocalSharedTransitionScope.current ?: return this
-    val animatedScope = LocalMissionLayoutAnimatedVisibilityScope.current ?: return this
-    return with(shared) {
-        sharedBounds(
-            sharedContentState = rememberSharedContentState(key = "mission_rover_objectives_$roverId"),
-            animatedVisibilityScope = animatedScope,
-            boundsTransform = AppMotion.PhotoBoundsTransform,
-        )
-    }
-}
+fun Modifier.sharedRoverObjectives(roverId: Long): Modifier =
+    sharedMissionBounds("mission_rover_objectives_$roverId", AppMotion.PhotoBoundsTransform)
 
 /** Shared bounds for the cameras grid (exact same composable in both layouts). */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedRoverCameras(roverId: Long): Modifier {
-    val shared = LocalSharedTransitionScope.current ?: return this
-    val animatedScope = LocalMissionLayoutAnimatedVisibilityScope.current ?: return this
-    return with(shared) {
-        sharedBounds(
-            sharedContentState = rememberSharedContentState(key = "mission_rover_cameras_$roverId"),
-            animatedVisibilityScope = animatedScope,
-            boundsTransform = AppMotion.PhotoBoundsTransform,
-        )
-    }
-}
+fun Modifier.sharedRoverCameras(roverId: Long): Modifier =
+    sharedMissionBounds("mission_rover_cameras_$roverId", AppMotion.PhotoBoundsTransform)
 
 /**
  * Fades the element in/out with the Nav3 transition. Fallback entrance for the fullscreen viewer's

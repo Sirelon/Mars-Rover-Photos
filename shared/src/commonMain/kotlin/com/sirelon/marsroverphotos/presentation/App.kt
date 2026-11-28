@@ -2,6 +2,7 @@ package com.sirelon.marsroverphotos.presentation
 
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -38,7 +39,6 @@ import com.sirelon.marsroverphotos.platform.PushNotifications
 import com.sirelon.marsroverphotos.data.network.createAppHttpClient
 import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.theme.MarsRoverPhotosTheme
-import com.sirelon.marsroverphotos.presentation.theme.isSystemInDarkTheme
 import com.sirelon.marsroverphotos.presentation.theme.supportsDynamicColor
 import org.koin.compose.koinInject
 import kotlin.time.Clock

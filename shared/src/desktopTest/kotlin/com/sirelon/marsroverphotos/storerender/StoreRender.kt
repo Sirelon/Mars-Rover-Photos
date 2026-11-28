@@ -295,11 +295,11 @@ object StoreRenderer {
  * photos, which in the app bump the shared view / favorite counters in Firestore.
  */
 private class ReadOnlyFirebasePhotos(private val real: IFirebasePhotos) : IFirebasePhotos by real {
-    override suspend fun updatePhotoShareCounter(photo: MarsImage) = photo.stats.share
-    override suspend fun updatePhotoSaveCounter(photo: MarsImage) = photo.stats.save
-    override suspend fun updatePhotoScaleCounter(photo: MarsImage) = photo.stats.scale
-    override suspend fun updatePhotoSeenCounter(photo: MarsImage) = photo.stats.see
-    override suspend fun updatePhotoFavoriteCounter(photo: MarsImage, increment: Boolean) = photo.stats.favorite
+    override suspend fun updatePhotoShareCounter(photo: MarsImage) = Unit
+    override suspend fun updatePhotoSaveCounter(photo: MarsImage) = Unit
+    override suspend fun updatePhotoScaleCounter(photo: MarsImage) = Unit
+    override suspend fun updatePhotoSeenCounter(photo: MarsImage) = Unit
+    override suspend fun updatePhotoFavoriteCounter(photo: MarsImage, increment: Boolean) = Unit
     override suspend fun deletePhoto(photoId: String) = Unit
 }
 

@@ -255,11 +255,6 @@ class RoversRepositoryImpl(
         }
     }
 
-    override suspend fun updateRoverCountPhotos(roverId: Long, photos: Long) {
-        Logger.d("RoversRepository") { "Updating photo count for rover $roverId: $photos" }
-        roverDao.updateRoverCountPhotos(roverId, photos)
-    }
-
     override fun getRovers(): Flow<List<Rover>> {
         return roverDao.getRovers().map { rovers -> rovers.inDisplayOrder() }
     }

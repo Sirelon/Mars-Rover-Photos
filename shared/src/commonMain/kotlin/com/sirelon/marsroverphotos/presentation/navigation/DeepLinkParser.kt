@@ -13,11 +13,9 @@ private const val WEB_HOST = "marsroverphotos.app"
  * Supported:
  * ```
  * marsrover://rover/{roverId}
- * marsrover://photo/{photoId}
  * marsrover://whatsnew
  * marsrover://whatsnew/{version}
  * https://marsroverphotos.app/rover/{roverId}
- * https://marsroverphotos.app/photo/{photoId}
  * ```
  *
  * Deliberately plain string handling rather than `android.net.Uri`/`NSURL` so the one
@@ -55,7 +53,6 @@ fun parseDeepLink(uri: String): DeepLink? {
 
     return when (kind) {
         "rover" -> id?.toLongOrNull()?.let { DeepLink.Rover(it) }
-        "photo" -> id?.toLongOrNull()?.let { DeepLink.Photo(it) }
         // The only form whose id is optional — a bare marsrover://whatsnew opens the version list.
         "whatsnew" -> DeepLink.WhatsNew(id)
         else -> null

@@ -29,14 +29,8 @@ interface ImagesDao {
     @Query("SELECT * FROM images WHERE id IN (:ids) ORDER BY `order` ASC, id ASC")
     fun getImagesByIds(ids: List<String>): Flow<List<MarsImage>>
 
-    @Query("SELECT * FROM images")
-    fun getAllImages(): Flow<List<MarsImage>>
-
-    @Update(entity = MarsImage::class)
-    suspend fun update(item: MarsImage)
-
-    @Query("UPDATE images SET favorite = :favorite, counter_favorite = :counter WHERE id = :id")
-    suspend fun updateFavorite(id: String, favorite: Boolean, counter: Long)
+    @Query("UPDATE images SET favorite = :favorite, counter_favorite = :counter, favoritedAt = :favoritedAt WHERE id = :id")
+    suspend fun updateFavorite(id: String, favorite: Boolean, counter: Long, favoritedAt: Long?)
 
     @Update(entity = MarsImage::class)
     suspend fun updatePopular(update: PopularUpdate)
@@ -44,7 +38,8 @@ interface ImagesDao {
     @Query("SELECT * FROM images WHERE id IN (:ids)")
     suspend fun loadImagesByIds(ids: List<String>): List<MarsImage>
 
-    @Query("SELECT * FROM images WHERE favorite = 1 ORDER BY `order` ASC, id ASC")
+    // Newest favorite first; rows favorited before the column existed (NULL) sort last.
+    @Query("SELECT * FROM images WHERE favorite = 1 ORDER BY COALESCE(favoritedAt, 0) DESC, `order` ASC, id ASC")
     fun loadFavoriteImages(): Flow<List<MarsImage>>
 
     @Query("SELECT * FROM images WHERE popular = 1 ORDER BY `order` ASC, id ASC")
@@ -52,7 +47,7 @@ interface ImagesDao {
 
     // room-paging supports all KMP targets since room3 3.0.0-alpha05 (b/339934824)
     // roverId = null means all rovers; non-null filters to the specified rover.
-    @Query("SELECT * FROM images WHERE favorite = 1 AND (:roverId IS NULL OR roverId = :roverId) ORDER BY `order` ASC, id ASC")
+    @Query("SELECT * FROM images WHERE favorite = 1 AND (:roverId IS NULL OR roverId = :roverId) ORDER BY COALESCE(favoritedAt, 0) DESC, `order` ASC, id ASC")
     fun loadFavoritePagedRecent(roverId: Long?): PagingSource<Int, MarsImage>
 
     @Query("SELECT * FROM images WHERE favorite = 1 AND (:roverId IS NULL OR roverId = :roverId) ORDER BY counter_see DESC, id ASC")
@@ -71,10 +66,11 @@ interface ImagesDao {
         SELECT CASE
             WHEN NOT EXISTS(SELECT 1 FROM images WHERE id = :targetId AND favorite = 1 AND (:roverId IS NULL OR roverId = :roverId))
             THEN -1
-            ELSE (SELECT COUNT(*) FROM images
-                  WHERE favorite = 1 AND (:roverId IS NULL OR roverId = :roverId)
-                    AND (`order` < (SELECT `order` FROM images WHERE id = :targetId)
-                         OR (`order` = (SELECT `order` FROM images WHERE id = :targetId) AND id < :targetId)))
+            ELSE (SELECT COUNT(*) FROM images AS i, (SELECT COALESCE(favoritedAt, 0) AS at, `order` AS ord FROM images WHERE id = :targetId) AS t
+                  WHERE i.favorite = 1 AND (:roverId IS NULL OR i.roverId = :roverId)
+                    AND (COALESCE(i.favoritedAt, 0) > t.at
+                         OR (COALESCE(i.favoritedAt, 0) = t.at AND i.`order` < t.ord)
+                         OR (COALESCE(i.favoritedAt, 0) = t.at AND i.`order` = t.ord AND i.id < :targetId)))
         END
     """)
     suspend fun favoriteIndexRecent(targetId: String, roverId: Long?): Int
@@ -102,9 +98,6 @@ interface ImagesDao {
         END
     """)
     suspend fun favoriteIndexByCamera(targetId: String, roverId: Long?): Int
-
-    @Query("SELECT * FROM images WHERE popular = 1 ORDER BY `order` ASC, id ASC")
-    fun loadPopularPagedSource(): PagingSource<Int, MarsImage>
 
     /**
      * Resets the popular flag on a REFRESH instead of deleting rows: deleting would drop

@@ -2,9 +2,6 @@ package com.sirelon.marsroverphotos.di
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.sirelon.marsroverphotos.data.repositories.MissionRepositoryImpl
-import com.sirelon.marsroverphotos.domain.repositories.MissionRepository
-import com.sirelon.marsroverphotos.domain.settings.AppSettings
 import com.sirelon.marsroverphotos.platform.AndroidAppReview
 import com.sirelon.marsroverphotos.platform.AppUpdate
 import com.sirelon.marsroverphotos.platform.AndroidAppUpdate
@@ -14,8 +11,6 @@ import com.sirelon.marsroverphotos.platform.AppReview
 import com.sirelon.marsroverphotos.platform.PushNotifications
 import com.sirelon.marsroverphotos.platform.FirebaseAnalytics
 import com.sirelon.marsroverphotos.platform.FirebaseTracker
-import com.sirelon.marsroverphotos.platform.FirebasePhotosImpl
-import com.sirelon.marsroverphotos.platform.IFirebasePhotos
 import com.sirelon.marsroverphotos.platform.ImageOperations
 import com.sirelon.marsroverphotos.platform.PlatformPreferences
 import com.sirelon.marsroverphotos.platform.Tracker
@@ -37,17 +32,9 @@ val platformModule = module {
         AndroidPlatformPreferences(sharedPreferences = get())
     }
 
-    // App settings
-    single { AppSettings(preferences = get()) }
-
     // Firebase Analytics
     single {
         FirebaseAnalytics()
-    }
-
-    // Firebase Photos (Firestore — GitLive KMP)
-    single<IFirebasePhotos> {
-        FirebasePhotosImpl()
     }
 
     // Image Operations
@@ -57,11 +44,6 @@ val platformModule = module {
 
     // Tracker
     single<Tracker> { FirebaseTracker(get()) }
-
-    // Mission Repository (Firebase)
-    single<MissionRepository> {
-        MissionRepositoryImpl()
-    }
 
     // In-app review (Play Core)
     single<AppReview> { AndroidAppReview(context = androidContext()) }

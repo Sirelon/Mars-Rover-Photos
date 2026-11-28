@@ -2,6 +2,7 @@ package com.sirelon.marsroverphotos.domain.repositories
 
 import androidx.paging.PagingData
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
+import com.sirelon.marsroverphotos.domain.models.PhotoInteraction
 import kotlinx.coroutines.flow.Flow
 
 enum class FavoriteSortOrder(val label: String) {
@@ -67,12 +68,12 @@ interface ImagesRepository {
      */
     suspend fun setFavorite(item: MarsImage, favorite: Boolean)
 
-    /**
-     * Load popular images with paging support.
-     * @return Flow of paged popular images
-     */
-    fun loadPopularPagedSource(): Flow<PagingData<MarsImage>>
-
     /** Load one page of popular photos from Firebase, after the given item (null = first page). */
     suspend fun loadPopularPage(count: Int = 20, after: MarsImage? = null): List<MarsImage>
+
+    /**
+     * Bump the shared engagement counter for [interaction] on [item]. Best effort and
+     * fire-and-forget: it never blocks or fails the caller, and the ranking catches up later.
+     */
+    fun recordInteraction(item: MarsImage, interaction: PhotoInteraction)
 }

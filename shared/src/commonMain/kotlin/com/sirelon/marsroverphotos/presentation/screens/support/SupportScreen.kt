@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,7 +19,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,11 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import com.sirelon.marsroverphotos.domain.support.SupportTier
 import com.sirelon.marsroverphotos.domain.support.SupportTierKind
 import com.sirelon.marsroverphotos.presentation.navigation.LocalAppNavigator
 import com.sirelon.marsroverphotos.presentation.theme.AppSize
+import com.sirelon.marsroverphotos.presentation.ui.appContentWidth
 import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.ui.AppButton
 import com.sirelon.marsroverphotos.presentation.ui.AppEmptyState
@@ -79,6 +77,7 @@ fun SupportScreen() {
                     SupportUiEvent.TipThanks -> "Thanks for the coffee! Ads are off for 30 days."
                     SupportUiEvent.Restored -> "Purchases restored."
                     SupportUiEvent.NothingToRestore -> "No earlier purchase found on this store account."
+                    SupportUiEvent.RestoreFailed -> "Couldn't reach the store. Check your connection and try again."
                     // Already a full sentence from the repository ("Nothing was charged — …").
                     is SupportUiEvent.Failed -> event.message
                 }
@@ -86,10 +85,7 @@ fun SupportScreen() {
         }
     }
 
-    // Cap+center only in the EXPANDED width class, the same adaptive source the nav suite uses.
-    val expandedWidth = currentWindowAdaptiveInfo().windowSizeClass
-        .isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)
-    val contentWidth = if (expandedWidth) Modifier.widthIn(max = AppSize.contentMaxWidth) else Modifier.fillMaxWidth()
+    val contentWidth = Modifier.appContentWidth()
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(

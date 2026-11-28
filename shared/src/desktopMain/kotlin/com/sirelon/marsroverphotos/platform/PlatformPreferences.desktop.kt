@@ -61,7 +61,7 @@ class DesktopPlatformPreferences(private val preferences: Preferences) : Platfor
 /**
  * Create Desktop Java Preferences-based preferences instance.
  */
-actual fun createPlatformPreferences(): PlatformPreferences {
+fun createPlatformPreferences(): PlatformPreferences {
     val preferences = Preferences.userNodeForPackage(PlatformPreferences::class.java)
     return DesktopPlatformPreferences(preferences)
 }

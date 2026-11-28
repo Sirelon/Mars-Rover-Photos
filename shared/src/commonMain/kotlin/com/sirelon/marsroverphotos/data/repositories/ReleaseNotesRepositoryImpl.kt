@@ -12,6 +12,7 @@ import dev.gitlive.firebase.firestore.firestore
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -63,6 +64,8 @@ class ReleaseNotesRepositoryImpl(private val store: AppStore?) : ReleaseNotesRep
             .toImmutableList()
         Logger.d(TAG) { "Loaded ${releases.size} releases from Firestore" }
         releases
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Logger.e(TAG, e) { "Failed to load release notes" }
         persistentListOf()

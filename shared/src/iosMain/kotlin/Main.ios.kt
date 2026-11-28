@@ -29,7 +29,7 @@ private val pendingDeepLink = MutableStateFlow<DeepLink?>(null)
  *
  * Supported schemes:
  *   marsrover://rover/{roverId}   — navigate to a rover's photo grid
- *   marsrover://photo/{photoId}   — navigate directly to a photo in the gallery
+ *   marsrover://whatsnew[/{version}] — open the release notes
  */
 fun pushDeepLink(urlString: String) {
     pendingDeepLink.value = parseDeepLink(urlString) ?: return

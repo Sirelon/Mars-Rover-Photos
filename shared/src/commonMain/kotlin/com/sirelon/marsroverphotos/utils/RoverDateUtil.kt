@@ -19,8 +19,6 @@ private const val SolToDayOffset = 1.0275
 
 class RoverDateUtil(private val rover: Rover) {
 
-    private val dateFormat = "yyyy-MM-dd"
-
     val roverLandingDate: Long
         get() = minOf(_roverLandingDate, _roverLastDate)
 

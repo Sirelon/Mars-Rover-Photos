@@ -112,7 +112,15 @@ private suspend fun Koin.seedFavorites() {
     val byId = popularPhotos().associateBy { it.id }
     val photos = FAVORITE_PHOTOS.mapNotNull { byId[it] }
     dao.insertImages(photos)
-    photos.forEach { dao.updateFavorite(it.id, favorite = true, counter = it.stats.favorite) }
+    // Favorited in list order, newest first, so the Recent grid shows them as listed.
+    photos.forEachIndexed { index, photo ->
+        dao.updateFavorite(
+            id = photo.id,
+            favorite = true,
+            counter = photo.stats.favorite,
+            favoritedAt = (photos.size - index).toLong(),
+        )
+    }
 }
 
 class StoreScenesTest {

@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sirelon.marsroverphotos.domain.releasenotes.Release
+import com.sirelon.marsroverphotos.presentation.navigation.AppDestination
 import com.sirelon.marsroverphotos.presentation.navigation.LocalAppNavigator
 import com.sirelon.marsroverphotos.presentation.theme.AppMotion
 import com.sirelon.marsroverphotos.presentation.theme.AppSize
@@ -96,13 +97,13 @@ fun WhatsNewStoryScreen(version: String, startPage: Int) {
         state.releases.firstOrNull { it.version == version }
     }
     if (release == null) {
-        // Still fetching, or the notes carry nothing for this version — which a restored back-stack
-        // entry or an unpublished release can both produce, so it has to lead somewhere rather than
-        // sit on an empty screen.
+        // Still fetching, or the notes carry nothing for this version. A link or a push that names
+        // a release that is not active, and a restored back-stack entry, both produce that. The
+        // version list is the landing spot: it shows the releases that do have notes.
         if (state.isLoading) {
             CenteredProgress()
         } else {
-            LaunchedEffect(version) { navigator.goBack() }
+            LaunchedEffect(version) { navigator.redirectTop(AppDestination.AllVersions) }
         }
         return
     }

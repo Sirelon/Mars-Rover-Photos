@@ -7,6 +7,9 @@ import com.sirelon.marsroverphotos.domain.repositories.FactsRepository
 import com.sirelon.marsroverphotos.platform.IFirebasePhotos
 import com.sirelon.marsroverphotos.utils.Logger
 import com.sirelon.marsroverphotos.utils.RandomGenerator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 
 /**
@@ -21,13 +24,36 @@ class FactsRepositoryImpl(
     private var cachedFacts: List<EducationalFact> = emptyList()
     private var currentSessionId: String = RandomGenerator.randomUUID()
 
-    override suspend fun loadFacts() {
+    /**
+     * Serialises [loadFacts]: several `PhotosViewModel` instances (one per nav entry) call it, and
+     * all but the first must find the facts already loaded.
+     */
+    private val loadMutex = Mutex()
+    private var loaded = false
+
+    /**
+     * Fetches the facts from Firebase once per process. A failed fetch keeps whatever list was
+     * loaded before and leaves the repository unloaded, so the next call retries.
+     */
+    override suspend fun loadFacts() = loadMutex.withLock {
+        if (loaded) return@withLock
         try {
             cachedFacts = firebasePhotos.loadEducationalFacts()
+            loaded = true
             Logger.d("FactsRepository") { "Loaded ${cachedFacts.size} educational facts from Firebase" }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e("FactsRepository", e) { "Failed to load educational facts from Firebase" }
-            cachedFacts = emptyList()
+        }
+        if (loaded) {
+            try {
+                cleanupOldDisplays()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e("FactsRepository", e) { "Failed to clean up old fact displays" }
+            }
         }
     }
 

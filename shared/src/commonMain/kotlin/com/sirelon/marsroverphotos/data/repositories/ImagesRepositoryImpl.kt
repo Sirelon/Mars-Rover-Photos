@@ -1,13 +1,12 @@
 package com.sirelon.marsroverphotos.data.repositories
 
-import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.sirelon.marsroverphotos.data.database.dao.ImagesDao
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
+import com.sirelon.marsroverphotos.domain.models.PhotoInteraction
 import com.sirelon.marsroverphotos.data.database.entities.PopularUpdate
-import com.sirelon.marsroverphotos.data.paging.PopularRemoteMediator
 import com.sirelon.marsroverphotos.domain.repositories.FavoriteCounts
 import com.sirelon.marsroverphotos.domain.repositories.FavoriteSortOrder
 import com.sirelon.marsroverphotos.domain.repositories.ImagesRepository
@@ -18,6 +17,7 @@ import com.sirelon.marsroverphotos.utils.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 /**
  * Implementation of ImagesRepository.
@@ -75,7 +75,12 @@ class ImagesRepositoryImpl(
         // Ensure the row exists (feed photos may not be cached yet); IGNORE keeps any
         // existing row untouched so the explicit UPDATE below is the single source of truth.
         imagesDao.insertImages(listOf(item))
-        imagesDao.updateFavorite(item.id, favorite, counter)
+        imagesDao.updateFavorite(
+            id = item.id,
+            favorite = favorite,
+            counter = counter,
+            favoritedAt = if (favorite) Clock.System.now().toEpochMilliseconds() else null,
+        )
 
         // Update the Firebase counter as a genuine fire-and-forget background task on the
         // app scope, so it outlives this call and never blocks the favorite toggle (best-effort).
@@ -88,13 +93,21 @@ class ImagesRepositoryImpl(
         }
     }
 
-    @OptIn(ExperimentalPagingApi::class)
-    override fun loadPopularPagedSource(): Flow<PagingData<MarsImage>> {
-        return Pager(
-            config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
-            pagingSourceFactory = { imagesDao.loadPopularPagedSource() },
-            remoteMediator = PopularRemoteMediator(firebasePhotos, imagesDao)
-        ).flow
+    override fun recordInteraction(item: MarsImage, interaction: PhotoInteraction) {
+        // Same contract as the favorite counter: a background write on the app scope that
+        // outlives the caller and never surfaces a failure to the UI.
+        appScope.launch {
+            try {
+                when (interaction) {
+                    PhotoInteraction.Seen -> firebasePhotos.updatePhotoSeenCounter(item)
+                    PhotoInteraction.Zoomed -> firebasePhotos.updatePhotoScaleCounter(item)
+                    PhotoInteraction.Saved -> firebasePhotos.updatePhotoSaveCounter(item)
+                    PhotoInteraction.Shared -> firebasePhotos.updatePhotoShareCounter(item)
+                }
+            } catch (e: Exception) {
+                Logger.e("ImagesRepositoryImpl", e) { "Failed to record $interaction for ${item.id}" }
+            }
+        }
     }
 
     override suspend fun loadPopularPage(count: Int, after: MarsImage?): List<MarsImage> {

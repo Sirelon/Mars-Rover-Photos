@@ -12,18 +12,8 @@ class DeepLinkParserTest {
     }
 
     @Test
-    fun customScheme_photo_parsesId() {
-        assertEquals(DeepLink.Photo(12345), parseDeepLink("marsrover://photo/12345"))
-    }
-
-    @Test
     fun webLink_rover_parsesId() {
         assertEquals(DeepLink.Rover(3), parseDeepLink("https://marsroverphotos.app/rover/3"))
-    }
-
-    @Test
-    fun webLink_photo_parsesId() {
-        assertEquals(DeepLink.Photo(99), parseDeepLink("https://marsroverphotos.app/photo/99"))
     }
 
     @Test
@@ -40,7 +30,7 @@ class DeepLinkParserTest {
     @Test
     fun queryAndFragment_areStripped() {
         assertEquals(DeepLink.Rover(5), parseDeepLink("marsrover://rover/5?utm_source=push"))
-        assertEquals(DeepLink.Photo(8), parseDeepLink("https://marsroverphotos.app/photo/8#top"))
+        assertEquals(DeepLink.Rover(8), parseDeepLink("https://marsroverphotos.app/rover/8#top"))
     }
 
     @Test
@@ -57,7 +47,7 @@ class DeepLinkParserTest {
     @Test
     fun nonNumericId_returnsNull() {
         assertNull(parseDeepLink("marsrover://rover/curiosity"))
-        assertNull(parseDeepLink("https://marsroverphotos.app/photo/abc"))
+        assertNull(parseDeepLink("https://marsroverphotos.app/rover/abc"))
     }
 
     @Test
@@ -71,6 +61,10 @@ class DeepLinkParserTest {
     fun unknownKind_returnsNull() {
         assertNull(parseDeepLink("marsrover://mission/5"))
         assertNull(parseDeepLink("https://marsroverphotos.app/mission/5"))
+        // Single-photo links are not a supported form: nothing emits them and only cached photos
+        // could have been shown.
+        assertNull(parseDeepLink("marsrover://photo/12345"))
+        assertNull(parseDeepLink("https://marsroverphotos.app/photo/99"))
     }
 
     @Test
@@ -87,6 +81,6 @@ class DeepLinkParserTest {
 
     @Test
     fun idOutOfLongRange_returnsNull() {
-        assertNull(parseDeepLink("marsrover://photo/99999999999999999999"))
+        assertNull(parseDeepLink("marsrover://rover/99999999999999999999"))
     }
 }

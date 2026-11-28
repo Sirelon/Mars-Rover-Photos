@@ -8,8 +8,10 @@ import java.lang.ref.WeakReference
  * Android code (e.g. in-app review) can reach a real `Activity` without holding it
  * across configuration changes.
  *
- * The host Activity is expected to call [set] in `onResume` (or `onCreate`) and
- * [clear] in `onDestroy`.
+ * The host Activity is expected to call [set] in `onCreate` and `onResume` and
+ * [clear] in `onDestroy`. [clear] only drops the reference when it still points at the
+ * Activity passed in, so a newer Activity that already registered is never wiped, and the
+ * reference stays valid while a system dialog (permission, review, update) pauses the Activity.
  */
 object ActivityProvider {
     @Volatile

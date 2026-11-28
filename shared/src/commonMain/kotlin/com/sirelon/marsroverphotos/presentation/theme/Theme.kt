@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -17,14 +18,12 @@ import androidx.compose.ui.graphics.Color
  * Brand colors for Mars Rover Photos app.
  */
 val primary = Color(0xFF385C8A)
-val primaryDark = Color(0xFF6200EE)
-val primaryVariant = Color(0xFF1A283D)
 val accent = Color(0xFFFC6C4B)
 
 /** Lighter blue used for section headers and rover titles in Mission Info. */
 val primaryLight = Color(0xFF7FA6D8)
 
-/** Navy used for the Fun Facts card background. */
+/** Navy used for the Fun Facts card background and the dark About hero tint. */
 val primaryNavy = Color(0xFF1A283D)
 
 /**
@@ -79,27 +78,17 @@ val LightColorPalette = lightColorScheme(
  * secondaryContainer, tertiary, and primaryContainer. This function restores
  * those slots so branded components always render correctly.
  */
-private fun ColorScheme.withBrandOverrides(darkTheme: Boolean): ColorScheme = if (darkTheme) {
-    copy(
-        secondary = accent,
-        onSecondary = Color.Black,
-        secondaryContainer = Color(0xFF2A3A4D),
-        onSecondaryContainer = Color(0xFFDCE6F2),
-        tertiary = primaryLight,
-        onTertiary = Color.Black,
-        primaryContainer = primaryNavy,
-        onPrimaryContainer = Color.White,
-    )
-} else {
-    copy(
-        secondary = accent,
-        onSecondary = Color.Black,
-        secondaryContainer = Color(0xFFE4ECF6),
-        onSecondaryContainer = Color(0xFF1A283D),
-        tertiary = primary,
-        onTertiary = Color.White,
-        primaryContainer = Color(0xFFD4E3F5),
-        onPrimaryContainer = Color(0xFF1A283D),
+private fun ColorScheme.withBrandOverrides(darkTheme: Boolean): ColorScheme {
+    val brand = if (darkTheme) DarkColorPalette else LightColorPalette
+    return copy(
+        secondary = brand.secondary,
+        onSecondary = brand.onSecondary,
+        secondaryContainer = brand.secondaryContainer,
+        onSecondaryContainer = brand.onSecondaryContainer,
+        tertiary = brand.tertiary,
+        onTertiary = brand.onTertiary,
+        primaryContainer = brand.primaryContainer,
+        onPrimaryContainer = brand.onPrimaryContainer,
     )
 }
 
@@ -208,14 +197,6 @@ private fun animateColorScheme(darkTheme: Boolean, dark: ColorScheme, light: Col
         surfaceContainerLowest = surfaceContainerLowest,
     )
 }
-
-/**
- * Check if the current system is in dark theme.
- * Platform-specific implementation.
- */
-@Composable
-@ReadOnlyComposable
-expect fun isSystemInDarkTheme(): Boolean
 
 /**
  * Check if the platform supports dynamic colors (Material You).

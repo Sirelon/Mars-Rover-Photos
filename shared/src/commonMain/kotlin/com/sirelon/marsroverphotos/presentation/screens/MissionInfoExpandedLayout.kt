@@ -48,6 +48,7 @@ internal fun ExpandedLayout(
     state: MissionInfoState,
     onCameraClick: (String) -> Unit,
     onBrowsePhotos: () -> Unit,
+    funFact: String?,
 ) {
     Row(modifier = Modifier.fillMaxSize()) {
         // ── Left panel — rover portrait + identity + stats + fun fact ──────
@@ -76,7 +77,7 @@ internal fun ExpandedLayout(
                     earthDaysActive = state.earthDaysActive,
                 )
             }
-            state.missionFacts?.funFacts?.randomOrNull()?.let { fact ->
+            funFact?.let { fact ->
                 item { FunFact(text = fact, modifier = Modifier.sharedRoverFunFact(state.rover.id)) }
             }
         }

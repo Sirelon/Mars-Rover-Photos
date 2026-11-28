@@ -19,7 +19,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -75,6 +74,8 @@ import com.sirelon.marsroverphotos.presentation.navigation.ScreenNames
 import com.sirelon.marsroverphotos.presentation.theme.AppMotion
 import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.ui.AppButton
+import com.sirelon.marsroverphotos.presentation.ui.AppEmptyState
+import com.sirelon.marsroverphotos.presentation.ui.AppPagingEdgeError
 import com.sirelon.marsroverphotos.presentation.ui.AppTopBar
 import com.sirelon.marsroverphotos.presentation.ui.CenteredProgress
 import com.sirelon.marsroverphotos.presentation.ui.LikeHeartOverlay
@@ -83,7 +84,6 @@ import com.sirelon.marsroverphotos.presentation.ui.MarsSnackbar
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
 import com.sirelon.marsroverphotos.presentation.ui.NetworkImage
-import com.sirelon.marsroverphotos.presentation.ui.NoScrollEffect
 import com.sirelon.marsroverphotos.presentation.ui.photoContentDescription
 import com.sirelon.marsroverphotos.presentation.ui.navFadeEnter
 import com.sirelon.marsroverphotos.presentation.ui.sharedFavorite
@@ -100,6 +100,8 @@ import com.sirelon.marsroverphotos.utils.nasaImageOrigUrl
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.ScrollGesturePropagation
 import net.engawapg.lib.zoomable.rememberZoomState
@@ -121,6 +123,26 @@ private const val DISMISS_SCALE_DROP = 0.08f
 
 /** Spring-back when a dismiss drag is released short of the threshold. */
 private const val DISMISS_SETTLE_MS = 220
+
+private const val DEFAULT_TITLE = "Mars Rover Photos"
+
+/** Top-bar title: "Sol 1,234 · Mastcam-Z", or the photo's own name for catalogue photos with no sol/camera. */
+private fun MarsImage.viewerTitle(): String =
+    if (sol == 0L && camera == null) {
+        name.orEmpty().ifBlank { DEFAULT_TITLE }
+    } else {
+        buildString {
+            append("Sol ")
+            append(sol)
+            val cam = camera?.fullName
+                ?.trim()
+                ?.takeIf { it.isNotBlank() && it != "Unknown Camera" }
+            if (cam != null) {
+                append(" · ")
+                append(cam)
+            }
+        }
+    }
 
 /**
  * Bounds-safe read of a loaded page. A refresh or a page eviction can shrink the snapshot list
@@ -192,7 +214,6 @@ fun ImagesScreen(
 
     val pagingItems = viewModel.pagedImages.collectAsLazyPagingItems()
     val hideUi by viewModel.hideUi.collectAsStateWithLifecycle()
-    val uiEvent by viewModel.uiEvent.collectAsStateWithLifecycle(initialValue = null)
     val canSetWallpaper by viewModel.canSetWallpaper.collectAsStateWithLifecycle()
     val wallpaperClick: ((MarsImage) -> Unit)? = if (canSetWallpaper) viewModel::setAsWallpaper else null
 
@@ -248,7 +269,7 @@ fun ImagesScreen(
                     pageCount = { pagingItems.itemCount },
                 )
                 ImagesPagerContent(
-                    uiEvent = uiEvent,
+                    uiEvents = viewModel.uiEvent,
                     pagingItems = pagingItems,
                     pagerState = pagerState,
                     hideUi = hideUi,
@@ -273,21 +294,15 @@ fun ImagesScreen(
 
 @Composable
 private fun ImagesEmptyState(onBack: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = stringResource(Res.string.images_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Spacer(modifier = Modifier.height(AppSpacing.md))
+    AppEmptyState(
+        title = stringResource(Res.string.images_empty_title),
+        showImage = false,
+        action = {
             AppButton(onClick = onBack) {
                 Text(text = stringResource(Res.string.images_empty_btn))
             }
-        }
-    }
+        },
+    )
 }
 
 @Preview
@@ -301,7 +316,7 @@ private fun ImagesEmptyStatePreview() {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalTransitionApi::class)
 @Composable
 private fun ImagesPagerContent(
-    uiEvent: UiEvent?,
+    uiEvents: Flow<UiEvent>,
     pagingItems: LazyPagingItems<MarsImage>,
     pagerState: PagerState,
     hideUi: Boolean,
@@ -317,7 +332,6 @@ private fun ImagesPagerContent(
     onShareClick: (MarsImage) -> Unit,
     onWallpaperClick: ((MarsImage) -> Unit)?,
 ) {
-    var titleState by remember { mutableStateOf("Mars Rover Photos") }
     var showInfoSheet by remember { mutableStateOf(false) }
 
     // Per-page zoom scale — used to gate the dismiss gesture when an image is zoomed in
@@ -338,25 +352,11 @@ private fun ImagesPagerContent(
         snapshotFlow { pagerState.currentPage }.collect { page ->
             val marsPhoto = pagingItems.peekOrNull(page) ?: return@collect
             onShown(marsPhoto, page)
-            titleState = if (marsPhoto.sol == 0L && marsPhoto.camera == null) {
-                marsPhoto.name.orEmpty().ifBlank { "Mars Rover Photos" }
-            } else {
-                buildString {
-                    append("Sol ")
-                    append(marsPhoto.sol)
-                    val cam = marsPhoto.camera?.fullName
-                        ?.trim()
-                        ?.takeIf { it.isNotBlank() && it != "Unknown Camera" }
-                    if (cam != null) {
-                        append(" · ")
-                        append(cam)
-                    }
-                }
-            }
         }
     }
 
     val currentImage = pagingItems.peekOrNull(pagerState.currentPage)
+    val title = remember(currentImage) { currentImage?.viewerTitle() ?: DEFAULT_TITLE }
 
     // Drag-to-dismiss drives NavDisplay's predictive-back machinery through a synthetic
     // input, so the previous screen is composed and revealed beneath the gesture — the
@@ -486,7 +486,7 @@ private fun ImagesPagerContent(
             )
         }
 
-        OnEvent(uiEvent = uiEvent)
+        OnEvent(uiEvents = uiEvents)
 
         // Translucent TopAppBar overlay + action row.
         AnimatedVisibility(
@@ -495,7 +495,10 @@ private fun ImagesPagerContent(
             exit = fadeOut() + slideOutVertically(targetOffsetY = { -it }),
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 AppTopBar(
                     modifier = Modifier.statusBarsPadding(),
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -503,7 +506,7 @@ private fun ImagesPagerContent(
                     ),
                     title = {
                         Text(
-                            text = titleState,
+                            text = title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -519,7 +522,25 @@ private fun ImagesPagerContent(
                         }
                     },
                 )
+                // The earlier days did not load; the photos already loaded stay swipeable.
+                if (pagingItems.loadState.prepend is LoadState.Error) {
+                    AppPagingEdgeError(
+                        onRetry = pagingItems::retry,
+                        modifier = Modifier.padding(top = AppSpacing.sm),
+                    )
+                }
             }
+        }
+
+        // The later days did not load.
+        if (pagingItems.loadState.append is LoadState.Error) {
+            AppPagingEdgeError(
+                onRetry = pagingItems::retry,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = AppSpacing.x3l),
+            )
         }
 
         // Bottom-left info icon overlay.
@@ -547,7 +568,7 @@ private fun ImagesPagerContent(
 }
 
 @Composable
-private fun BoxScope.OnEvent(uiEvent: UiEvent?) {
+private fun BoxScope.OnEvent(uiEvents: Flow<UiEvent>) {
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
     val uriHandler = LocalUriHandler.current
@@ -555,60 +576,48 @@ private fun BoxScope.OnEvent(uiEvent: UiEvent?) {
     // Captures the saved-image path so the "Open" action in the snackbar can open it.
     var openImagePath by remember { mutableStateOf<String?>(null) }
 
-    when (uiEvent) {
-        is UiEvent.PhotoSaved -> {
-            val imagePath = uiEvent.imagePath
-            LaunchedEffect(uiEvent) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                showCheckmark = true
-                openImagePath = imagePath
-                launch {
-                    delay(1500)
-                    showCheckmark = false
+    // Collected as a stream, not read as state: two equal events in a row (the same saved path, the
+    // WallpaperSavedToPhotos object) must each fire, and a state read shows the second as no change.
+    // collectLatest keeps the old one-snackbar-at-a-time behaviour: a new event replaces the one on screen.
+    LaunchedEffect(uiEvents) {
+        val scope = this
+        uiEvents.collectLatest { event ->
+            when (event) {
+                is UiEvent.PhotoSaved -> {
+                    val imagePath = event.imagePath
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    showCheckmark = true
+                    openImagePath = imagePath
+                    // On the outer scope so the next event does not cancel the hide.
+                    scope.launch {
+                        delay(1500)
+                        showCheckmark = false
+                    }
+                    snackbarHostState.showSnackbar(
+                        message = "Image saved successfully",
+                        actionLabel = if (!imagePath.isNullOrBlank()) "Open" else null,
+                    )
                 }
-                snackbarHostState.showSnackbar(
-                    message = "Image saved successfully",
-                    actionLabel = if (!imagePath.isNullOrBlank()) "Open" else null
-                )
-            }
-        }
 
-        is UiEvent.PhotoSaveError -> {
-            LaunchedEffect(uiEvent) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                snackbarHostState.showSnackbar(
-                    message = "Failed to save image: ${uiEvent.errorMessage}"
-                )
-            }
-        }
+                is UiEvent.PhotoSaveError -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    snackbarHostState.showSnackbar(message = "Failed to save image: ${event.errorMessage}")
+                }
 
-        UiEvent.WallpaperSavedToPhotos -> {
-            LaunchedEffect(uiEvent) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                snackbarHostState.showSnackbar(
-                    message = "Saved to Photos. Open it in Photos, tap Share, then Use as Wallpaper.",
-                    duration = SnackbarDuration.Long,
-                )
-            }
-        }
+                UiEvent.WallpaperSavedToPhotos -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    snackbarHostState.showSnackbar(
+                        message = "Saved to Photos. Open it in Photos, tap Share, then Use as Wallpaper.",
+                        duration = SnackbarDuration.Long,
+                    )
+                }
 
-        is UiEvent.WallpaperError -> {
-            LaunchedEffect(uiEvent) {
-                snackbarHostState.showSnackbar(
-                    message = "Failed to set wallpaper: ${uiEvent.errorMessage}"
-                )
-            }
-        }
+                is UiEvent.WallpaperError ->
+                    snackbarHostState.showSnackbar(message = "Failed to set wallpaper: ${event.errorMessage}")
 
-        is UiEvent.ShareError -> {
-            LaunchedEffect(uiEvent) {
-                snackbarHostState.showSnackbar(
-                    message = "Failed to share image: ${uiEvent.errorMessage}"
-                )
+                is UiEvent.ShareError ->
+                    snackbarHostState.showSnackbar(message = "Failed to share image: ${event.errorMessage}")
             }
-        }
-
-        null -> { /* idle */
         }
     }
 
@@ -693,109 +702,106 @@ private fun ImagesPager(
     onZoomed: (MarsImage) -> Unit,
     onScaleChange: (page: Int, scale: Float) -> Unit,
 ) {
-    NoScrollEffect {
-        HorizontalPager(
-            state = pagerState,
-            // Stable keys keep the centered photo in place when a PREPEND inserts earlier days.
-            key = { page -> pagingItems.peekOrNull(page)?.id ?: page },
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black),
-        ) { page ->
-            val marsImage = pagingItems.getOrNullSafe(page) ?: return@HorizontalPager
-            val zoomState = rememberZoomState()
+    HorizontalPager(
+        state = pagerState,
+        // Stable keys keep the centered photo in place when a PREPEND inserts earlier days.
+        key = { page -> pagingItems.peekOrNull(page)?.id ?: page },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+    ) { page ->
+        val marsImage = pagingItems.getOrNullSafe(page) ?: return@HorizontalPager
+        val zoomState = rememberZoomState()
 
-            // Reset zoom when the user swipes to another page
-            LaunchedEffect(pagerState.settledPage) {
-                if (pagerState.settledPage != page) {
-                    zoomState.reset()
-                }
+        // Reset zoom when the user swipes to another page
+        LaunchedEffect(pagerState.settledPage) {
+            if (pagerState.settledPage != page) {
+                zoomState.reset()
             }
+        }
 
-            // Propagate scale changes so the parent can gate the dismiss gesture
-            LaunchedEffect(zoomState) {
-                snapshotFlow { zoomState.scale }
-                    .collect { scale -> onScaleChange(page, scale) }
-            }
+        // Propagate scale changes so the parent can gate the dismiss gesture
+        LaunchedEffect(zoomState) {
+            snapshotFlow { zoomState.scale }
+                .collect { scale -> onScaleChange(page, scale) }
+        }
 
-            val isSharedPage = pagerState.settledPage == page
-            // Progressive load: ~large (fast, screen-sized) first; upgrade to full-res ~orig only
-            // once the user zooms in. The grid thumbnail (cached under "photo_<id>") is the instant
-            // placeholder the ~large crossfades over; ~large is cached under "photo_large_<id>" so the
-            // zoom upgrade to ~orig is itself flash-free.
-            // Threshold (> 1.1f, not > 1f) so an overscroll/settle bounce doesn't trigger a heavy
-            // ~orig decode; the screen-sized ~large already looks crisp until a real zoom.
-            val zoomedIn by remember { derivedStateOf { zoomState.scale > ZOOM_THRESHOLD } }
-            // ~large is missing for a meaningful share of Spirit/Opportunity assets (NASA doesn't
-            // generate every size variant); fall back through ~medium to the always-present ~orig
-            // rather than leaving the upscaled grid thumbnail on screen — see NasaImageUrl.kt.
-            val largeFallbackChain =
-                remember(marsImage.imageUrl) { nasaImageLargeFallbackUrls(marsImage.imageUrl) }
-            val origUrl = remember(marsImage.imageUrl) { nasaImageOrigUrl(marsImage.imageUrl) }
+        val isSharedPage = pagerState.settledPage == page
+        // Progressive load: ~large (fast, screen-sized) first; upgrade to full-res ~orig only
+        // once the user zooms in. The grid thumbnail (cached under "photo_<id>") is the instant
+        // placeholder the ~large crossfades over; ~large is cached under "photo_large_<id>" so the
+        // zoom upgrade to ~orig is itself flash-free.
+        // Threshold (> 1.1f, not > 1f) so an overscroll/settle bounce doesn't trigger a heavy
+        // ~orig decode; the screen-sized ~large already looks crisp until a real zoom.
+        val zoomedIn by remember { derivedStateOf { zoomState.scale > ZOOM_THRESHOLD } }
+        // ~large is missing for a meaningful share of Spirit/Opportunity assets (NASA doesn't
+        // generate every size variant); fall back through ~medium to the always-present ~orig
+        // rather than leaving the upscaled grid thumbnail on screen — see NasaImageUrl.kt.
+        val largeFallbackChain =
+            remember(marsImage.imageUrl) { nasaImageLargeFallbackUrls(marsImage.imageUrl) }
+        val origUrl = remember(marsImage.imageUrl) { nasaImageOrigUrl(marsImage.imageUrl) }
 
-            // Reuses the full-res swap's own threshold rather than re-deriving it from the raw
-            // scale stream, and names the photo directly — no page-index lookup to go stale when
-            // a PREPEND shifts indices. onZoomed still dedupes to one event per photo.
-            LaunchedEffect(zoomedIn) {
-                if (zoomedIn) onZoomed(marsImage)
-            }
+        // Reuses the full-res swap's own threshold rather than re-deriving it from the raw
+        // scale stream, and names the photo directly — no page-index lookup to go stale when
+        // a PREPEND shifts indices. onZoomed still dedupes to one event per photo.
+        LaunchedEffect(zoomedIn) {
+            if (zoomedIn) onZoomed(marsImage)
+        }
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                val heartState = rememberLikeHeartState()
+        Box(modifier = Modifier.fillMaxSize()) {
+            val heartState = rememberLikeHeartState()
 
-                NetworkImage(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .sharedPhoto(marsImage.id, enabled = isSharedPage)
-                        .zoomable(
-                            zoomState = zoomState,
-                            scrollGesturePropagation = ScrollGesturePropagation.NotZoomed,
-                            enableOneFingerZoom = false,
-                            onTap = { onTap() },
-                            onDoubleTap = { _ ->
-                                val currentFavorite =
-                                    favoriteOverrides[marsImage.id] ?: marsImage.favorite
-                                if (!currentFavorite) {
-                                    favoriteOverrides[marsImage.id] = true
-                                    onFavoriteClick(marsImage, true)
-                                    heartState.trigger()
-                                }
-                            },
-                        ),
-                    contentScale = ContentScale.Fit,
-                    imageUrl = if (zoomedIn) origUrl else largeFallbackChain.first(),
-                    fallbackUrls = if (zoomedIn) emptyList() else largeFallbackChain.drop(1),
-                    contentDescription = marsImage.photoContentDescription(),
-                    showPlaceholder = false,
-                    cacheKey = if (zoomedIn) null else "photo_large_${marsImage.id}",
-                    placeholderCacheKey = if (zoomedIn) "photo_large_${marsImage.id}" else "photo_${marsImage.id}",
-                )
+            NetworkImage(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .sharedPhoto(marsImage.id, enabled = isSharedPage)
+                    .zoomable(
+                        zoomState = zoomState,
+                        scrollGesturePropagation = ScrollGesturePropagation.NotZoomed,
+                        enableOneFingerZoom = false,
+                        onTap = { onTap() },
+                        onDoubleTap = { _ ->
+                            val currentFavorite =
+                                favoriteOverrides[marsImage.id] ?: marsImage.favorite
+                            if (!currentFavorite) {
+                                onFavoriteClick(marsImage, true)
+                                heartState.trigger()
+                            }
+                        },
+                    ),
+                contentScale = ContentScale.Fit,
+                imageUrl = if (zoomedIn) origUrl else largeFallbackChain.first(),
+                fallbackUrls = if (zoomedIn) emptyList() else largeFallbackChain.drop(1),
+                contentDescription = marsImage.photoContentDescription(),
+                showPlaceholder = false,
+                cacheKey = if (zoomedIn) null else "photo_large_${marsImage.id}",
+                placeholderCacheKey = if (zoomedIn) "photo_large_${marsImage.id}" else "photo_${marsImage.id}",
+            )
 
-                LikeHeartOverlay(
-                    visible = heartState.visible,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+            LikeHeartOverlay(
+                visible = heartState.visible,
+                modifier = Modifier.align(Alignment.Center),
+            )
 
-                val checked = favoriteOverrides[marsImage.id] ?: marsImage.favorite
-                val favoriteModifier =
-                    if (favoriteFlies) Modifier.sharedFavorite(marsImage.id, enabled = isSharedPage)
-                    else Modifier.navFadeEnter()
-                MarsImageFavoriteToggle(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .then(favoriteModifier)
-                        .navigationBarsPadding()
-                        .padding(bottom = AppSpacing.lg, end = AppSpacing.lg)
-                        .background(Color.White.copy(alpha = 0.9f), CircleShape),
-                    checked = checked,
-                    onCheckedChange = {
-                        val desired = !checked
-                        if (desired) heartState.trigger()
-                        favoriteOverrides[marsImage.id] = desired
-                        onFavoriteClick(marsImage, desired)
-                    },
-                )
-            }
+            val checked = favoriteOverrides[marsImage.id] ?: marsImage.favorite
+            val favoriteModifier =
+                if (favoriteFlies) Modifier.sharedFavorite(marsImage.id, enabled = isSharedPage)
+                else Modifier.navFadeEnter()
+            MarsImageFavoriteToggle(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .then(favoriteModifier)
+                    .navigationBarsPadding()
+                    .padding(bottom = AppSpacing.lg, end = AppSpacing.lg)
+                    .background(Color.White.copy(alpha = 0.9f), CircleShape),
+                checked = checked,
+                onCheckedChange = {
+                    val desired = !checked
+                    if (desired) heartState.trigger()
+                    favoriteOverrides[marsImage.id] = desired
+                    onFavoriteClick(marsImage, desired)
+                },
+            )
         }
     }
 }

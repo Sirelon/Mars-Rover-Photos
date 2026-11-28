@@ -14,6 +14,11 @@ public class MarsPhotoWidgetReceiver : GlanceAppWidgetReceiver() {
         MarsPhotoWidgetWorker.enqueueOnce(context)
     }
 
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        MarsPhotoWidgetWorker.cancelPeriodic(context)
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,

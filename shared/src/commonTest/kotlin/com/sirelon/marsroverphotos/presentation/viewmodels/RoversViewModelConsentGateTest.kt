@@ -41,7 +41,6 @@ private class FakeRoversRepository : RoversRepository {
     override fun initialize() = Unit
     override fun getRovers(): Flow<List<Rover>> = flowOf(listOf(curiosity))
     override suspend fun loadRoverById(id: Long): Rover? = null
-    override suspend fun updateRoverCountPhotos(roverId: Long, photos: Long) = Unit
 }
 
 private class DefaultFeatureFlags : FeatureFlags {

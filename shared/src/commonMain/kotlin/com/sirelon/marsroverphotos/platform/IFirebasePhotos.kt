@@ -18,56 +18,40 @@ import com.sirelon.marsroverphotos.domain.models.FirebasePhoto
 interface IFirebasePhotos {
 
     /**
-     * Get the count of Insight rover photos from Firebase.
-     * @return Total number of Insight photos
-     */
-    suspend fun countOfInsightPhotos(): Long
-
-    /**
      * Update the share counter for a photo.
      * @param photo The image that was shared
-     * @return Updated share counter value
      */
-    suspend fun updatePhotoShareCounter(photo: MarsImage): Long
+    suspend fun updatePhotoShareCounter(photo: MarsImage)
 
     /**
      * Update the save counter for a photo.
      * @param photo The image that was saved
-     * @return Updated save counter value
      */
-    suspend fun updatePhotoSaveCounter(photo: MarsImage): Long
+    suspend fun updatePhotoSaveCounter(photo: MarsImage)
 
     /**
      * Update the scale/zoom counter for a photo.
      * @param photo The image that was zoomed
-     * @return Updated scale counter value
      */
-    suspend fun updatePhotoScaleCounter(photo: MarsImage): Long
+    suspend fun updatePhotoScaleCounter(photo: MarsImage)
 
     /**
      * Update the seen counter for a photo.
      * @param photo The image that was viewed
-     * @return Updated seen counter value
      */
-    suspend fun updatePhotoSeenCounter(photo: MarsImage): Long
+    suspend fun updatePhotoSeenCounter(photo: MarsImage)
 
     /**
      * Update the favorite counter for a photo.
      * @param photo The image that was favorited/unfavorited
      * @param increment True to increment, false to decrement
-     * @return Updated favorite counter value
      */
-    suspend fun updatePhotoFavoriteCounter(photo: MarsImage, increment: Boolean): Long
+    suspend fun updatePhotoFavoriteCounter(photo: MarsImage, increment: Boolean)
 
     /**
-     * Load popular photos from Firebase with pagination support.
-     * @param count Number of photos to load
-     * @param lastPhotoId ID of the last photo from previous page (null for first page)
-     * @return List of popular photos sorted by engagement metrics
-     */
-    /**
-     * Cursor for multi-field popular photos pagination.
-     * Mirrors the four orderBy fields on the Firestore query.
+     * Cursor for multi-field popular photos pagination. Mirrors the four orderBy fields on the
+     * Firestore query; [docId] names the last document of the previous page so the next page
+     * starts after that exact document rather than after every document tied on the four counters.
      */
     data class PopularCursor(
         val shareCounter: Long,
@@ -77,6 +61,12 @@ interface IFirebasePhotos {
         val docId: String = "",
     )
 
+    /**
+     * Load popular photos from Firebase with pagination support.
+     * @param count Number of photos to load
+     * @param cursor Position of the last photo from the previous page (null for the first page)
+     * @return List of popular photos sorted by engagement metrics
+     */
     suspend fun loadPopularPhotos(
         count: Int = 10,
         cursor: PopularCursor? = null

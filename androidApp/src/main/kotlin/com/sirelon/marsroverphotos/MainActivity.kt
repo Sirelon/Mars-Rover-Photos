@@ -49,10 +49,9 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
 
         super.onCreate(savedInstanceState)
-        // Register this Activity so shared-module code (e.g. Play in-app review)
-        // can reach an Activity reference without leaking it.
+        // Register early too: a restored screen composes (and sets the status bar) before onResume.
         ActivityProvider.set(this)
-        // Screenshot capture passes `hideAds` (Maestro launch argument → intent extra) to hide all ads.
+        // A Maestro run can pass `hideAds` (launch argument → intent extra) to hide all ads.
         // Maestro forwards it as a string extra, so accept either a boolean or "true".
         val hideAds = intent?.getBooleanExtra("hideAds", false) == true ||
             intent?.getStringExtra("hideAds")?.equals("true", ignoreCase = true) == true
@@ -127,7 +126,15 @@ class MainActivity : ComponentActivity() {
         handleDeepLink(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Register this Activity so shared-module code (e.g. Play in-app review)
+        // can reach an Activity reference without leaking it.
+        ActivityProvider.set(this)
+    }
+
     override fun onDestroy() {
+        // Identity-guarded: a second instance that finishes never wipes the live one.
         ActivityProvider.clear(this)
         super.onDestroy()
     }

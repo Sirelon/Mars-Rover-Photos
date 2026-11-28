@@ -59,6 +59,8 @@ class ImagesSearchPagingSource(
     private val fetchPage: suspend (page: Int) -> PageResult,
 ) : PagingSource<Int, MarsImage>() {
 
+    private val cacheWriter = PhotoCacheWriter(imagesDao)
+
     /** The page the running Refresh is fetching, once known; the offline fallback serves it. */
     private var refreshTarget: Int? = null
 
@@ -144,7 +146,7 @@ class ImagesSearchPagingSource(
 
     private suspend fun PageResult.toLoadPage(page: Int): LoadResult.Page<Int, MarsImage> {
         onTotalHits?.invoke(totalHits)
-        val data = cacheAndMerge(images)
+        val data = cacheWriter.cacheAndMerge(images)
         // An empty fetch (stale anchor beyond the dataset, or no results at all) ends
         // pagination in both directions — never hand Paging an empty page with a live key.
         if (data.isEmpty()) return LoadResult.Page(data = data, prevKey = null, nextKey = null)
@@ -158,32 +160,6 @@ class ImagesSearchPagingSource(
     private fun totalPages(totalHits: Int): Int =
         if (totalHits <= 0) 1 else (totalHits + pageSize - 1) / pageSize
 
-    private suspend fun cacheAndMerge(networkPhotos: List<MarsImage>): List<MarsImage> {
-        if (networkPhotos.isEmpty()) return networkPhotos
-        return try {
-            imagesDao.insertImages(networkPhotos)
-            try {
-                imagesDao.deleteNonUserImagesBeyondCount(CACHE_KEEP_LIMIT)
-            } catch (e: Exception) {
-                Logger.e("ImagesSearchPagingSource", e) { "Cache eviction failed; continuing" }
-            }
-            val persisted = imagesDao
-                .loadImagesByIds(networkPhotos.map { it.id })
-                .associateBy { it.id }
-            // Merge ONLY user state (favorite + stats) from Room onto the network photo. The
-            // insert is IGNORE, so persisted rows keep whatever `order` they were first cached
-            // with (possibly an older page size or query) — serving them whole would corrupt
-            // the order-derived page math (chip, getRefreshKey, viewer restore).
-            networkPhotos.map { network ->
-                val row = persisted[network.id] ?: return@map network
-                network.copy(favorite = row.favorite, stats = row.stats)
-            }
-        } catch (e: Exception) {
-            Logger.e("ImagesSearchPagingSource", e) { "Write-through cache failed; serving network" }
-            networkPhotos
-        }
-    }
-
     companion object {
         /**
          * Page size requested from images.nasa.gov (the API allows up to 100). Small pages make
@@ -192,6 +168,5 @@ class ImagesSearchPagingSource(
          * paging config / startIndex math and the viewer's page restore.
          */
         internal const val PAGE_SIZE = 10
-        private const val CACHE_KEEP_LIMIT = 2000
     }
 }

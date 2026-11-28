@@ -27,12 +27,11 @@ dialog: an update card toward the newest `active` release (`active: false` for a
 of store approval — see the `store-release` skill) when that version is newer than the installed
 build, otherwise a what's-new card for the installed build once after an update. Tapping the
 update card on Android starts Play's own in-app update screen (`platform/AppUpdate`); where Play
-offers none, and on iOS, the tap opens the store listing. The update card does
-not require an entry matching the installed version exactly, but with nothing published at all there
-is no release to nudge toward. Each change names its icon with a Material Symbols ligature (`"rocket_launch"`); the
-script warns for
-any name missing from the `MaterialSymbol` enum, which would silently render the default symbol.
-Regenerate the JSON with the `release-notes` skill.
+offers none, and on iOS, the tap opens the store listing. The update card does not require an entry
+matching the installed version exactly, but with nothing published at all there is no release to
+nudge toward. Each change names its icon with a Material Symbols ligature (`"rocket_launch"`); the
+script warns for any name missing from the `MaterialSymbol` enum, which would silently render the
+default symbol. Regenerate the JSON with the `release-notes` skill.
 
 Each store has its own flag. An Android build shows a release when `activeAndroid` is true, and an
 iOS build when `activeIos` is true. A document without that flag falls back to `active`, which
@@ -52,10 +51,10 @@ GitHub sends the owner an email.
 
 ## Store releases
 Cutting a release goes through the `store-release` skill (`.claude/skills/store-release/SKILL.md`),
-which owns the whole sequence: bump the version, build and upload Android to the Play internal track,
-generate and publish this release's notes concurrently, upload iOS to TestFlight with the same
-changelog, then commit and tag locally. Promoting to Play production and submitting to the App Store
-stay manual.
+which owns the step order. Every release goes to three stores: the Play internal track, the App
+Store (TestFlight upload, then review with automatic release on approval) and Samsung Galaxy Store
+review. The skill also publishes this release's notes, then commits and tags locally. Promoting the
+Play build to production is the one store step the owner does by hand.
 
 App Store header and search-results banners come from the global `store-banners` skill; campaigns
 live in `Design/store-banners/<slug>/`. Their imagery source is NASA's public-domain library: search
@@ -70,10 +69,12 @@ pushing one needs explicit permission.
 `fastlane/Fastfile` carries the lanes: `android beta` (build + upload AAB), `android changelog`
 (attach release notes to that upload — a separate call because supply skips all metadata when no
 `metadata_path` resolves — then run `android listing`), `android listing` (Play title and
-descriptions), `android release` (promote to production), `ios beta` (TestFlight), `ios release`
-(App Store binary), `ios release_notes` (App Store "What's New", promotional text, name,
-subtitle, keywords and description; metadata only) and `ios submit` (attach the TestFlight build
-with the current version code and submit for review, released automatically on approval).
+descriptions), `android release` (promote to production; the owner's step), `android build` (the
+release AAB with no upload), `android galaxy` (see below), `ios beta` (TestFlight),
+`ios release_notes` (App Store "What's New", promotional text, name, subtitle, keywords and
+description; metadata only), `ios submit` (attach the TestFlight build with the current version
+code and submit for review, released automatically on approval) and `ios release` (a separate App
+Store binary upload; the release flow does not use it).
 
 ## Samsung Galaxy Store
 `fastlane android galaxy` is the whole Samsung release in one lane: it builds the release APK,

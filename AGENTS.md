@@ -35,6 +35,7 @@ not show.
 | Any Compose UI | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), then run the `compose-design-system` skill on the diff |
 | Paging, `NasaApi`, a rover's photo source, the Viking or Phoenix catalogue, photos by Earth date (`DayOnMarsRepository`) | [docs/PHOTO_FEED.md](docs/PHOTO_FEED.md) |
 | Support screen, RevenueCat, feature flags, ads, UMP / ATT prompts | [docs/MONETIZATION.md](docs/MONETIZATION.md) |
+| When a consent prompt shows, what a purchase unlocks, an SDK that collects data | [iosApp/APP_STORE_PRIVACY_CHECKLIST.md](iosApp/APP_STORE_PRIVACY_CHECKLIST.md): the App Store answers must match the code |
 | Version number, release notes, fastlane lanes, Galaxy Store | [docs/RELEASE.md](docs/RELEASE.md); cut a release with the `store-release` skill |
 | Looking at or driving the UI | [docs/DESKTOP_HOT_RELOAD.md](docs/DESKTOP_HOT_RELOAD.md) |
 | iOS build, Xcode project, SwiftPM linkage | [iosApp/README.md](iosApp/README.md) |
@@ -43,6 +44,11 @@ not show.
 | Store screenshots (render, caption, upload) | the `mars-store-screenshots` skill, [its reference](.claude/skills/mars-store-screenshots/reference.md) |
 | Driving the app on a device with Maestro | [.maestro/README.md](.maestro/README.md) |
 | Web / WASM target | [docs/WASM_WEB_SUPPORT.md](docs/WASM_WEB_SUPPORT.md) |
+
+**Write back.** These docs are how one session tells the next what is true. When your change makes
+a sentence in one of them false (a renamed file, a removed route, a changed flow or command),
+correct that sentence in the same commit. State what is, not what changed. A fact has one home: when
+two docs need it, one states it and the other links to it.
 
 ## Commands
 Run from the repository root so the Gradle wrapper supplies the pinned toolchain.
@@ -53,10 +59,15 @@ Run from the repository root so the Gradle wrapper supplies the pinned toolchain
 - `./gradlew :androidApp:assembleDebug` — the debuggable APK. Run it when `androidApp/` changed.
 - `./gradlew :shared:assembleSharedDebugXCFramework` — the framework Xcode links. Run it after a
   shared change that iOS must pick up.
+- `./gradlew :shared:compileKotlinIosSimulatorArm64` — compiles the iOS source sets without linking.
+  The verify pair compiles no iOS code, so run this after a change in `iosMain` or `mobileMain`.
 - `./gradlew :desktopApp:hotRun` — the desktop app with hot reload.
 - `./gradlew detekt` — lints and autocorrects `androidApp` and the root project per
   `config/detekt/detekt.yml`. It does not source `shared/`, so a clean run says nothing about shared
   code; check shared UI against the design-system rules by reading the diff.
+- `python3 scripts/check-docs.py` — lists doc references that no longer resolve: links, file paths
+  and class names in backticks. Run it after you rename or remove a file or a class. It cannot see
+  a sentence that is false, so it supplements reading the doc.
 
 ## Debug build label
 Before building a debug APK, write a short feature name to
@@ -92,9 +103,11 @@ prefer `AppSpacing` / `AppSize` over raw `.dp` literals, and use `MaterialTheme.
 of hardcoded theme colors. The same reuse-first rule applies **within** the token scales: check
 `AppSpacing` / `AppSize` / `AppMotion` for a value that fits before adding an entry, and don't borrow
 a token whose name belongs to another component just because the number matches. **Keep the doc
-updated**: when you add a reusable component, a token, or learn a UI gotcha, record it there — and
-when a UI fix takes several rounds to land, leave a short symptom-first note in that doc's
-*Insights / gotchas* section so the next reader recognizes it from the behavior.
+updated**: a new reusable component gets a row in its component index, a new token a line in the
+section it belongs to, a UI gotcha a note under *Insights / gotchas*. Each entry states what
+exists, with no "new" or "renamed" framing. When a UI fix takes several rounds to land, leave a
+short symptom-first note under *Insights / gotchas* so the next reader recognizes it from the
+behavior.
 
 ## Strings & Localization
 **The app is English-only and there is no localization.** `shared/src/commonMain/composeResources/`

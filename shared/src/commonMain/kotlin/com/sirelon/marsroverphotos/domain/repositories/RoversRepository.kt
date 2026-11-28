@@ -27,11 +27,4 @@ interface RoversRepository {
      * @return Rover or null if not found
      */
     suspend fun loadRoverById(id: Long): Rover?
-
-    /**
-     * Update the photo count for a specific rover.
-     * @param roverId Rover ID
-     * @param photos New photo count
-     */
-    suspend fun updateRoverCountPhotos(roverId: Long, photos: Long)
 }

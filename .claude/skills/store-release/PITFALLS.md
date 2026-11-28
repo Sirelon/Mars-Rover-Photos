@@ -59,8 +59,8 @@ Step numbers refer to that file.
   from ordinary iOS dev builds). Same fix either way — one manual
   `./gradlew :shared:assembleSharedReleaseXCFramework` before the first build in that configuration —
   after that Xcode keeps it current. See `iosApp/README.md`.
-- Screenshots are a separate job — the `.maestro/` kit and the `store-screenshots` skill. This flow
-  never uploads images.
+- Screenshots are a separate job: the `mars-store-screenshots` skill renders, captions and uploads
+  them. This flow never uploads images.
 - Listing text (store titles, descriptions, iOS subtitle and keywords) lives in `fastlane/listing/`,
   is committed, and ships with every release through steps 4 and 5. To change the listing, edit
   those files; the next release publishes them.
@@ -73,20 +73,19 @@ Step numbers refer to that file.
   the export-compliance question per build. That declaration covers an app whose only cryptography is
   HTTPS through the OS stack — revisit it if the app ever ships crypto of its own.
 - **The App Store product page "What's New" and "Promotional Text" are a separate command from
-  TestFlight**, but not a separate *manual step* any more — step 5 now runs
-  `fastlane ios release_notes` automatically right after `ios beta`. `ios release` passes
-  `skip_metadata: true` and uploads the binary only, and stays a deliberate manual step (it's the
-  App Store submission path this skill never runs on its own); `release_notes` pushes metadata only,
-  no binary, no submission.
+  TestFlight.** Step 5 runs three lanes in order: `ios beta` uploads the binary, `ios release_notes`
+  pushes metadata only (no binary, no submission), and `ios submit` attaches the TestFlight build
+  and submits it for review. `ios release` uploads a second binary with `skip_metadata: true`; the
+  flow does not use it.
 - **Confirmed 2026-08-20, first real run:** the App Store Connect version draft for the new
   version already existed and already matched (`'5.1.0' is the latest version on App Store
   Connect`) right after `ios beta` alone — `ios release` uploading a binary first is **not** a
   prerequisite. Apple appears to keep the next version's
   draft open on its own once the previous one shipped; nothing here creates it.
-- **`run_precheck_before_submit: false` is required on that lane.** Without it, deliver's default
-  precheck step fails with "Precheck cannot check In-app purchases with the App Store Connect API
-  Key (yet)" — a known limitation of API-key auth, unrelated to `submit_for_review: false` already
-  being set. This app has no IAP and isn't submitting here, so precheck buys nothing.
+- **`run_precheck_before_submit: false` is required on `ios release_notes` and `ios submit`.**
+  Without it, deliver's default precheck step fails with "Precheck cannot check In-app purchases
+  with the App Store Connect API Key (yet)" — a known limitation of API-key auth, and it fires even
+  when `submit_for_review` is false.
 - **Pass every field as an explicit per-locale hash, not `metadata_path`.** A `metadata_path`
   mirrors the *entire* local folder onto the live listing, and a field whose file isn't staged
   locally is not guaranteed to survive that sync untouched — the same "incomplete staging tree
@@ -101,11 +100,13 @@ Step numbers refer to that file.
 - External TestFlight testers need Beta App Review; internal testers don't.
 - The app serves AdMob and asks for tracking (`NSUserTrackingUsageDescription`, `SKAdNetworkItems`,
   `PrivacyInfo.xcprivacy`), so App Privacy answers must track the SDKs, and the SKAdNetwork list
-  needs periodic re-syncing from Google. Nothing enforces either.
+  needs periodic re-syncing from Google. Nothing enforces either;
+  [`iosApp/APP_STORE_PRIVACY_CHECKLIST.md`](../../../iosApp/APP_STORE_PRIVACY_CHECKLIST.md) lists
+  the answers and the review notes that must match the code.
 
 ## Google Play
 
-- An unsigned AAB was the likeliest failure; `ensure_signing` now catches it — see step 1.
+- An unsigned AAB is the likeliest failure; `ensure_signing` catches it — see step 1.
 - `fastlane android release` (promote to production) passes the current `version_code` from
   `AppVersion.kt`. Without one, supply refuses as soon as the internal track holds more than one
   release. If you ever promote something *other* than the current version, pass the code explicitly

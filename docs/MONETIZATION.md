@@ -1,7 +1,10 @@
 # Monetization: support tiers, ads and consent
 
 Read before touching the Support screen, RevenueCat, feature flags, the ad slot, or the UMP / ATT
-prompts.
+prompts. A change to when a prompt shows, to what a purchase unlocks or to which SDK collects data
+also changes the App Store answers in
+[iosApp/APP_STORE_PRIVACY_CHECKLIST.md](../iosApp/APP_STORE_PRIVACY_CHECKLIST.md): update it in the
+same commit.
 
 ## Support tiers, ad-free and feature flags
 "Support the developer" sells four tiers through RevenueCat (project `Mars Rover Photos`), one
@@ -12,7 +15,7 @@ $4.99, `support_huge` $9.99) are non-consumables that activate the `ad_free` ent
 restore on a new device. `tip_coffee` stays off that entitlement: RevenueCat would report it as
 permanent, and App Review expects a permanent unlock to be a restorable non-consumable. The repository
 derives the Coffee window from `CustomerInfo.nonSubscriptionTransactions`. `SupportRepository.isAdFree`
-combines both, and the navigation root reads it to drop the ad slot. The UI keys icons and wording on the package id, not the
+combines both, and `AdGateViewModel` turns it (with the persisted rover-open count and `BuildInfo.hideAds`) into the `showAds` flag the navigation root reads to draw or drop the ad slot. Restore reports one of three outcomes (`RestoreResult`): `Restored`, `NothingToRestore` (the store answered, no ad-free purchase owned) and `Failed` (the store could not be reached); the Support screen shows a different snackbar for each. The UI keys icons and wording on the package id, not the
 store product id, so a store-side rename never reaches the screen. Price, type and tier changes are
 the owner's decision — propose, do not implement. The
 Android and iOS entry points also skip the consent (UMP) and ATT prompts for supporters. Public SDK
@@ -43,7 +46,7 @@ second rover the user opens, counted across sessions in `AppSettings` (`platform
 opened by `RoversViewModel` on that tap and never at launch), so a first launch shows the rover
 list and a whole first visit before any sheet. The iOS order is fixed: UMP before ATT before
 `MobileAds.start`, and both prompts need the app foreground-active. Debug builds force EEA geography
-so the form is always testable; the `hideAds` launch argument (store screenshots) skips the ads and
+so the form is always testable; the `hideAds` launch argument (a Maestro run, see `.maestro/README.md`) skips the ads and
 both prompts entirely.
 
 On Android the Mobile Ads SDK starts lazily: `AdSlot` calls `AdMobSdk.initialize()` once consent

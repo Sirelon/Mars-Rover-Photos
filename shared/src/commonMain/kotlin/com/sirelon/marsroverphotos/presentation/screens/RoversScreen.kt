@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalUriHandler
 import com.sirelon.marsroverphotos.platform.AppUpdate
 import com.sirelon.marsroverphotos.presentation.ui.AppCard
 import androidx.compose.material3.MaterialTheme
@@ -37,11 +37,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +59,6 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import com.sirelon.marsroverphotos.domain.models.Rover
 import com.sirelon.marsroverphotos.domain.repositories.RoverCoversRepository
@@ -71,7 +70,7 @@ import com.sirelon.marsroverphotos.presentation.ui.AppMetricItem
 import com.sirelon.marsroverphotos.presentation.ui.AppTopBar
 import com.sirelon.marsroverphotos.presentation.navigation.LocalAboutCallbacks
 import com.sirelon.marsroverphotos.presentation.ui.AppNoticeCard
-import com.sirelon.marsroverphotos.presentation.ui.rememberPlatformUriHandler
+import com.sirelon.marsroverphotos.presentation.ui.appContentWidth
 import com.sirelon.marsroverphotos.presentation.viewmodels.WhatsNewCard
 import com.sirelon.marsroverphotos.presentation.viewmodels.WhatsNewViewModel
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
@@ -119,7 +118,7 @@ fun RoversScreen(
     val whatsNewState by whatsNewViewModel.state.collectAsStateWithLifecycle()
     val whatsNewCard = whatsNewState.card
     val storeUrl = LocalAboutCallbacks.current.rateAppUrl
-    val uriHandler = rememberPlatformUriHandler()
+    val uriHandler = LocalUriHandler.current
     val appUpdate: AppUpdate = koinInject()
     val scope = rememberCoroutineScope()
     LaunchedEffect(whatsNewCard) {
@@ -180,16 +179,11 @@ fun RoversContent(
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     // 1 column on compact, 2 on medium AND expanded — same adaptive source as the nav suite.
     val columns = if (windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)) 2 else 1
-    // Cap+center the whole content column only in the EXPANDED width class (the AboutScreen pattern).
-    val expandedWidth = windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)
-    val contentWidth = if (expandedWidth) {
-        Modifier.widthIn(max = AppSize.contentMaxWidth)
-    } else {
-        Modifier.fillMaxWidth()
-    }
+    // Cap+center the whole content column only in the EXPANDED width class.
+    val contentWidth = Modifier.appContentWidth()
 
     val colors = MaterialTheme.colorScheme
-    val activeCount = allRovers.count { it.status.equals("active", ignoreCase = true) }
+    val activeCount = allRovers.count { it.isActive }
 
     // Search stays hidden behind the top-bar search action until the user opts in. The flag is
     // saveable so it survives recreation, and search mode also stays visible whenever a query is
@@ -470,7 +464,7 @@ private fun RoverThumbnail(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TitleLine(rover: Rover) {
-    val active = rover.status.equals("active", ignoreCase = true)
+    val active = rover.isActive
     // FlowRow so a long rover name + status chip wrap gracefully instead of truncating tight.
     FlowRow(
         modifier = Modifier

@@ -26,7 +26,7 @@ expect object AppDataBaseConstructor : RoomDatabaseConstructor<AppDataBase>
  */
 @Database(
     entities = [Rover::class, MarsImage::class, FactDisplay::class],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 @ConstructedBy(AppDataBaseConstructor::class)
@@ -58,6 +58,13 @@ abstract class AppDataBase : RoomDatabase() {
         val migration9To10 = object : Migration(9, 10) {
             override suspend fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE images ADD COLUMN roverId INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Favorites saved before this version have no timestamp and sort after the dated ones. */
+        val migration10To11 = object : Migration(10, 11) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE images ADD COLUMN favoritedAt INTEGER")
             }
         }
     }

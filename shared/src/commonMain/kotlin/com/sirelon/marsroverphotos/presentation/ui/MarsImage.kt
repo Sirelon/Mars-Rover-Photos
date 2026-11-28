@@ -197,20 +197,3 @@ fun NetworkImage(
         }
     }
 }
-
-internal fun compactCount(value: Long): String {
-    val abs = if (value < 0) -value else value
-    return when {
-        abs < 1_000 -> value.toString()
-        abs < 10_000 -> formatOneDecimal(value, 1_000) + "K"
-        abs < 1_000_000 -> (value / 1_000).toString() + "K"
-        abs < 10_000_000 -> formatOneDecimal(value, 1_000_000) + "M"
-        else -> (value / 1_000_000).toString() + "M"
-    }
-}
-
-private fun formatOneDecimal(value: Long, divisor: Int): String {
-    val whole = value / divisor
-    val tenths = ((value % divisor) * 10 / divisor)
-    return if (tenths == 0L) whole.toString() else "$whole.$tenths"
-}

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -34,12 +35,23 @@ class FavoriteImagesViewModel(
     data class RoverChip(val roverId: Long?, val name: String, val count: Int)
     data class FavoriteStats(val savedCount: Int, val roverCount: Int, val cameraCount: Int)
 
-    val sortOrder: MutableStateFlow<FavoriteSortOrder> = MutableStateFlow(FavoriteSortOrder.Recent)
-    val roverFilter: MutableStateFlow<Long?> = MutableStateFlow(null)
+    private val _sortOrder = MutableStateFlow(FavoriteSortOrder.Recent)
+    val sortOrder: StateFlow<FavoriteSortOrder> = _sortOrder.asStateFlow()
+
+    private val _roverFilter = MutableStateFlow<Long?>(null)
+    val roverFilter: StateFlow<Long?> = _roverFilter.asStateFlow()
+
+    fun onSortChange(order: FavoriteSortOrder) {
+        _sortOrder.value = order
+    }
+
+    fun onRoverFilterChange(roverId: Long?) {
+        _roverFilter.value = roverId
+    }
 
     // Drives the grid — paged, switches paging source when sort or rover filter changes.
     @OptIn(ExperimentalCoroutinesApi::class)
-    val favoritePagedFlow: Flow<PagingData<MarsImage>> = combine(sortOrder, roverFilter) { sort, rover ->
+    val favoritePagedFlow: Flow<PagingData<MarsImage>> = combine(_sortOrder, _roverFilter) { sort, rover ->
         sort to rover
     }.flatMapLatest { (sort, rover) ->
         imagesRepository.loadFavoritePaged(sort, rover)

@@ -2,13 +2,15 @@ package com.sirelon.marsroverphotos.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import coil3.ImageLoader
 import com.sirelon.marsroverphotos.domain.featureflags.FeatureFlag
 import com.sirelon.marsroverphotos.domain.featureflags.FeatureFlags
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
 import com.sirelon.marsroverphotos.domain.settings.Theme
-import com.sirelon.marsroverphotos.platform.FirebaseAnalytics
 import com.sirelon.marsroverphotos.platform.PushNotifications
 import com.sirelon.marsroverphotos.platform.PushPermissionStatus
+import com.sirelon.marsroverphotos.platform.Tracker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +18,7 @@ import kotlinx.coroutines.launch
 
 class AboutViewModel(
     private val appSettings: AppSettings,
-    private val analytics: FirebaseAnalytics,
+    private val tracker: Tracker,
     private val pushNotifications: PushNotifications,
     featureFlags: FeatureFlags,
 ) : ViewModel() {
@@ -45,13 +47,13 @@ class AboutViewModel(
         // Theme travels as a parameter on one fixed event name rather than baking it into the
         // name (former change_theme_<THEME>), which would spread one setting across as many GA4
         // events as there are themes.
-        analytics.logEvent("theme_changed", mapOf("theme" to theme.name.lowercase()))
+        tracker.trackEvent("theme_changed", mapOf("theme" to theme.name.lowercase()))
     }
 
     fun toggleFacts(enabled: Boolean) {
         appSettings.showFacts = enabled
         // Same fix as setTheme: former toggle_facts_<true|false> becomes one event with a param.
-        analytics.logEvent("facts_toggled", mapOf("enabled" to enabled))
+        tracker.trackEvent("facts_toggled", mapOf("enabled" to enabled.toString()))
     }
 
     fun refreshPushStatus() {
@@ -86,7 +88,7 @@ class AboutViewModel(
         viewModelScope.launch {
             if (enabled) {
                 if (_pushStatus.value == PushPermissionStatus.NotDetermined) {
-                    analytics.logEvent("push_permission_prompted", emptyMap())
+                    tracker.trackEvent("push_permission_prompted")
                 }
                 // Recorded before the dialog goes up: if the result never comes back,
                 // refreshPushStatus() uses this to finish the opt-in on the next screen entry.
@@ -99,16 +101,24 @@ class AboutViewModel(
                 // switch and the OS in agreement instead of showing an opt-in that can't deliver.
                 appSettings.notificationsEnabled = granted
                 if (granted) pushNotifications.setSubscribed(true)
-                analytics.logEvent(
-                    if (granted) "push_permission_granted" else "push_permission_denied",
-                    emptyMap(),
-                )
+                tracker.trackEvent(if (granted) "push_permission_granted" else "push_permission_denied")
             } else {
                 appSettings.notificationOptInPending = false
                 appSettings.notificationsEnabled = false
                 pushNotifications.setSubscribed(false)
-                analytics.logEvent("push_disabled", emptyMap())
+                tracker.trackEvent("push_disabled")
             }
+        }
+    }
+
+    /**
+     * Empties [imageLoader]'s disk and memory caches. The disk clear is blocking file I/O, so it
+     * runs off the main thread (`Dispatchers.Default`: `Dispatchers.IO` is not public in common code).
+     */
+    fun clearImageCache(imageLoader: ImageLoader) {
+        viewModelScope.launch(Dispatchers.Default) {
+            imageLoader.diskCache?.clear()
+            imageLoader.memoryCache?.clear()
         }
     }
 

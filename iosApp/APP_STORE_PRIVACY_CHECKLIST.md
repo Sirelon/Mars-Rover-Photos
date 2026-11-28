@@ -25,17 +25,20 @@ Declarations MUST match `PrivacyInfo.xcprivacy` and the bundled SDKs (AdMob, Fir
       Apple *expect* the ATT prompt. ATT present but tracking not declared (or vice-versa) → rejection.
 
 ## B2 — Make the ATT prompt reviewable
-- [ ] Reviewers (typically US region) must SEE the ATT dialog. Our prompt is gated behind
-      UMP `canRequestAds`; in non-EEA regions `canRequestAds` defaults true, so it fires.
-      Verify on a clean US-region device/simulator.
-- [ ] App Review Information → **Notes**: add a line — "The app shows banner ads and
-      requests App Tracking Transparency authorization ~1s after the first screen appears."
+- [ ] Reviewers (typically US region) must SEE the ATT dialog. The prompt waits for the second
+      rover the user opens (`ConsentPromptGate`, see `docs/MONETIZATION.md`), and it is gated behind
+      UMP `canRequestAds`; in non-EEA regions `canRequestAds` defaults true, so it fires on that
+      tap. Verify on a clean US-region device/simulator: open one rover, go back, open a second.
+- [ ] App Review Information → **Notes**: add a line — "The app shows banner ads. It requests App
+      Tracking Transparency authorization when the user opens a second mission from the Missions
+      list."
 
 ## B2b — Make the in-app purchases reviewable
 - [ ] Remote Config `support_tiers_enabled` = true before submitting, or the Support row is hidden.
-- [ ] App Review Information → **Notes**: "About → Support the Developer offers four one-time
-      tips (Coffee, Lunch, Dinner, Feast) that remove ads. No account needed; Restore purchases
-      is on the same screen."
+- [ ] App Review Information → **Notes**: "About → Support the Developer offers four tiers that
+      remove ads. Coffee is a tip that can be bought again and removes ads for 30 days. Lunch,
+      Dinner and Feast are one-time purchases that remove ads for good. No account needed; Restore
+      purchases is on the same screen."
 - [ ] The four IAPs are submitted together with the version (first IAP review).
 
 ## B3 — Privacy Policy URL  (mandatory for ad-serving apps)

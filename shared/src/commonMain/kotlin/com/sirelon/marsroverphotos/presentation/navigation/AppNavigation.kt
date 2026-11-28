@@ -37,10 +37,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.sirelon.marsroverphotos.domain.settings.AppSettings
-import com.sirelon.marsroverphotos.platform.BuildInfo
 import com.sirelon.marsroverphotos.presentation.review.ReviewPrompter
-import com.sirelon.marsroverphotos.presentation.viewmodels.SupportViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.AdGateViewModel
 import com.sirelon.marsroverphotos.platform.Tracker
 import com.sirelon.marsroverphotos.presentation.theme.AppMotion
 import com.sirelon.marsroverphotos.presentation.ui.AdSlot
@@ -170,13 +168,9 @@ fun AppNavigation(
     val dialogOverlaySceneStrategy = remember { DialogOverlaySceneStrategy<NavKey>() }
     val tracker: Tracker = koinInject()
     val reviewPrompter: ReviewPrompter = koinInject()
-    // Owning any Support tier turns the ad slot off — live, the moment the purchase completes.
-    val supportViewModel: SupportViewModel = koinViewModel()
-    val isAdFree by supportViewModel.isAdFree.collectAsStateWithLifecycle()
-    // No banner until the user has opened a rover once (persisted): a first launch shows the bare
-    // rover list, not an ad.
-    val appSettings: AppSettings = koinInject()
-    val roverOpenCount by appSettings.roverOpenCountFlow.collectAsStateWithLifecycle()
+    // Whether the ad slot is drawn is AdGateViewModel's call; this layer only renders it.
+    val adGateViewModel: AdGateViewModel = koinViewModel()
+    val showAds by adGateViewModel.showAds.collectAsStateWithLifecycle()
     // Screens self-register as fullscreen by implementing the marker interface, so a new one can't
     // ship with the chrome still drawn over it (this flag drives chromeVisible, the status-bar
     // inset animation and the Ukraine banner).
@@ -204,13 +198,6 @@ fun AppNavigation(
         val target = deepLink ?: return@LaunchedEffect
         when (target) {
             is DeepLink.Rover -> navigator.navigate(AppDestination.Photos(target.id))
-            is DeepLink.Photo -> navigator.navigate(
-                AppDestination.Images(
-                    photoIds = listOf(target.id.toString()),
-                    selectedId = target.id.toString()
-                )
-            )
-
             is DeepLink.Image -> navigator.navigate(
                 AppDestination.Images(
                     photoIds = listOf(target.id),
@@ -218,13 +205,14 @@ fun AppNavigation(
                 )
             )
 
-            // A push can name a version this build ships no notes for (an older install being
-            // told about a newer release); the full list is the honest landing spot for that.
+            // A push can name a version that has no active notes; the full list is the honest
+            // landing spot for that.
             // Routed on the URI alone, without waiting to see whether the notes carry this version.
             // WhatsNewStoryScreen already resolves the release once Firestore answers, shows a
-            // spinner until then, and leaves if there is nothing to show — and a suspend here is
-            // worse than redundant: it gets cancelled by the adaptive-layout switch on first render,
-            // so a cold launch from a notification tap would navigate nowhere at all.
+            // spinner until then, and moves on to the version list if there is nothing to show — and
+            // a suspend here is worse than redundant: it gets cancelled by the adaptive-layout
+            // switch on first render, so a cold launch from a notification tap would navigate
+            // nowhere at all.
             is DeepLink.WhatsNew -> navigator.navigate(
                 if (target.version != null) {
                     AppDestination.WhatsNewStory(target.version)
@@ -297,7 +285,7 @@ fun AppNavigation(
                 },
                 resetScrollKey = chromeDestination,
                 chromeVisible = !isFullscreen,
-                bottomChrome = { if (!BuildInfo.hideAds && !isAdFree && roverOpenCount > 0) AdSlot(modifier = Modifier.fillMaxWidth()) },
+                bottomChrome = { if (showAds) AdSlot(modifier = Modifier.fillMaxWidth()) },
             ) {
                 val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 val topPadding by animateDpAsState(
