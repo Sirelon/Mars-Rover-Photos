@@ -74,8 +74,6 @@ class FakeImagesDao(
 
     // --- minimal stubs below (never invoked by SolPagingSource) ---
     override fun getImagesByIds(ids: List<String>): Flow<List<MarsImage>> = emptyFlow()
-    override fun getAllImages(): Flow<List<MarsImage>> = emptyFlow()
-    override suspend fun update(item: MarsImage) = Unit
     override suspend fun updateFavorite(id: String, favorite: Boolean, counter: Long) = Unit
     override suspend fun updatePopular(update: PopularUpdate) = Unit
     override fun loadFavoriteImages(): Flow<List<MarsImage>> = emptyFlow()
@@ -88,7 +86,6 @@ class FakeImagesDao(
     override suspend fun favoriteIndexRecent(targetId: String, roverId: Long?): Int = -1
     override suspend fun favoriteIndexByViews(targetId: String, roverId: Long?): Int = -1
     override suspend fun favoriteIndexByCamera(targetId: String, roverId: Long?): Int = -1
-    override fun loadPopularPagedSource(): PagingSource<Int, MarsImage> = TODO("unused")
     override suspend fun clearPopularFlags() = Unit
 }
 

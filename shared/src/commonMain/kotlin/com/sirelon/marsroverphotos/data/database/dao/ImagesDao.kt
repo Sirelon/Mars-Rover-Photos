@@ -29,12 +29,6 @@ interface ImagesDao {
     @Query("SELECT * FROM images WHERE id IN (:ids) ORDER BY `order` ASC, id ASC")
     fun getImagesByIds(ids: List<String>): Flow<List<MarsImage>>
 
-    @Query("SELECT * FROM images")
-    fun getAllImages(): Flow<List<MarsImage>>
-
-    @Update(entity = MarsImage::class)
-    suspend fun update(item: MarsImage)
-
     @Query("UPDATE images SET favorite = :favorite, counter_favorite = :counter WHERE id = :id")
     suspend fun updateFavorite(id: String, favorite: Boolean, counter: Long)
 
@@ -102,9 +96,6 @@ interface ImagesDao {
         END
     """)
     suspend fun favoriteIndexByCamera(targetId: String, roverId: Long?): Int
-
-    @Query("SELECT * FROM images WHERE popular = 1 ORDER BY `order` ASC, id ASC")
-    fun loadPopularPagedSource(): PagingSource<Int, MarsImage>
 
     /**
      * Resets the popular flag on a REFRESH instead of deleting rows: deleting would drop

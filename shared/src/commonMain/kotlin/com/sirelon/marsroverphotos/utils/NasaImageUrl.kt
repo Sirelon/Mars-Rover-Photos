@@ -38,17 +38,6 @@ internal fun nasaImageOrigUrl(href: String): String = nasaImageVariantUrl(href, 
 internal fun nasaImageSmallUrl(href: String): String = nasaImageVariantUrl(href, "small")
 
 /**
- * Derives the screen-sized `~large` URL from a NASA Image Library preview href.
- *
- * Any known size token (`~thumb`, `~small`, `~medium`, `~large`) is replaced with `~large`.
- * If no known size token is found the href is returned as-is.
- *
- * The fullscreen viewer loads `~large` first — fast to decode and indistinguishable from `~orig`
- * at fit-to-screen size — then upgrades to [nasaImageOrigUrl] only when the user zooms in.
- */
-internal fun nasaImageLargeUrl(href: String): String = nasaImageVariantUrl(href, "large")
-
-/**
  * Ordered variant-URL fallback chain for the fullscreen viewer: `~large` (fast, screen-sized),
  * then `~medium` (present for some but not most items missing `~large`), then `~orig` (the
  * reliable terminal fallback). [com.sirelon.marsroverphotos.presentation.ui.NetworkImage] walks

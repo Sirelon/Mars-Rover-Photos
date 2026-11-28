@@ -8,6 +8,7 @@ import com.sirelon.marsroverphotos.data.repositories.CoverFrameCheck
 import com.sirelon.marsroverphotos.data.repositories.DayOnMarsRepositoryImpl
 import com.sirelon.marsroverphotos.data.repositories.FactsRepositoryImpl
 import com.sirelon.marsroverphotos.data.repositories.ImagesRepositoryImpl
+import com.sirelon.marsroverphotos.data.repositories.MissionRepositoryImpl
 import com.sirelon.marsroverphotos.data.repositories.PhotosRepositoryImpl
 import com.sirelon.marsroverphotos.data.repositories.ReleaseNotesRepositoryImpl
 import com.sirelon.marsroverphotos.data.repositories.RoverCoversRepositoryImpl
@@ -17,8 +18,12 @@ import com.sirelon.marsroverphotos.data.viking.VikingCatalog
 import com.sirelon.marsroverphotos.domain.repositories.DayOnMarsRepository
 import com.sirelon.marsroverphotos.domain.repositories.FactsRepository
 import com.sirelon.marsroverphotos.domain.repositories.ImagesRepository
+import com.sirelon.marsroverphotos.domain.repositories.MissionRepository
 import com.sirelon.marsroverphotos.domain.repositories.PhotosRepository
 import com.sirelon.marsroverphotos.domain.repositories.ReleaseNotesRepository
+import com.sirelon.marsroverphotos.domain.settings.AppSettings
+import com.sirelon.marsroverphotos.platform.FirebasePhotosImpl
+import com.sirelon.marsroverphotos.platform.IFirebasePhotos
 import com.sirelon.marsroverphotos.platform.currentAppStore
 import com.sirelon.marsroverphotos.domain.repositories.RoverCoversRepository
 import com.sirelon.marsroverphotos.domain.repositories.RoversRepository
@@ -40,6 +45,12 @@ val repositoryModule = module {
     // Parsed once per lander and held for the process — see the class KDoc.
     single { VikingCatalog() }
     single { PhoenixCatalog() }
+
+    // Settings over the platform's PlatformPreferences
+    single { AppSettings(preferences = get()) }
+
+    // Firestore access (GitLive KMP) — one implementation for every platform
+    single<IFirebasePhotos> { FirebasePhotosImpl() }
 
     // Repositories
     single<PhotosRepository> {
@@ -116,5 +127,6 @@ val repositoryModule = module {
         ReleaseNotesRepositoryImpl(currentAppStore)
     }
 
-    // MissionRepository is expect/actual, provided by platform module
+    // Mission facts (Firestore — GitLive KMP). Stateless, so one instance is enough.
+    single<MissionRepository> { MissionRepositoryImpl() }
 }

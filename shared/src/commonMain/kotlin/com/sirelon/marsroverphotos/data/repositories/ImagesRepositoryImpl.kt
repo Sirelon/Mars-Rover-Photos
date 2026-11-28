@@ -1,13 +1,11 @@
 package com.sirelon.marsroverphotos.data.repositories
 
-import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.sirelon.marsroverphotos.data.database.dao.ImagesDao
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
 import com.sirelon.marsroverphotos.data.database.entities.PopularUpdate
-import com.sirelon.marsroverphotos.data.paging.PopularRemoteMediator
 import com.sirelon.marsroverphotos.domain.repositories.FavoriteCounts
 import com.sirelon.marsroverphotos.domain.repositories.FavoriteSortOrder
 import com.sirelon.marsroverphotos.domain.repositories.ImagesRepository
@@ -86,15 +84,6 @@ class ImagesRepositoryImpl(
                 Logger.e("ImagesRepositoryImpl", e) { "Failed to update Firebase favorite counter for ${item.id}" }
             }
         }
-    }
-
-    @OptIn(ExperimentalPagingApi::class)
-    override fun loadPopularPagedSource(): Flow<PagingData<MarsImage>> {
-        return Pager(
-            config = PagingConfig(pageSize = 20, initialLoadSize = 20, enablePlaceholders = false),
-            pagingSourceFactory = { imagesDao.loadPopularPagedSource() },
-            remoteMediator = PopularRemoteMediator(firebasePhotos, imagesDao)
-        ).flow
     }
 
     override suspend fun loadPopularPage(count: Int, after: MarsImage?): List<MarsImage> {

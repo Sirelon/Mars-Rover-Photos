@@ -187,7 +187,6 @@ private class FakeRovers(private val rovers: Flow<List<Rover>>) : RoversReposito
     override fun initialize() = Unit
     override fun getRovers(): Flow<List<Rover>> = rovers
     override suspend fun loadRoverById(id: Long): Rover? = null
-    override suspend fun updateRoverCountPhotos(roverId: Long, photos: Long) = Unit
 }
 
 private class FakeDatedPhotos(

@@ -67,12 +67,6 @@ interface ImagesRepository {
      */
     suspend fun setFavorite(item: MarsImage, favorite: Boolean)
 
-    /**
-     * Load popular images with paging support.
-     * @return Flow of paged popular images
-     */
-    fun loadPopularPagedSource(): Flow<PagingData<MarsImage>>
-
     /** Load one page of popular photos from Firebase, after the given item (null = first page). */
     suspend fun loadPopularPage(count: Int = 20, after: MarsImage? = null): List<MarsImage>
 }

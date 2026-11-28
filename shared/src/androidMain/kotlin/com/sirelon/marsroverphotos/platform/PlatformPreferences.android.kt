@@ -54,24 +54,3 @@ class AndroidPlatformPreferences(private val sharedPreferences: SharedPreference
         return sharedPreferences.contains(key)
     }
 }
-
-private var androidContext: Context? = null
-
-/**
- * Initialize Android preferences with application context.
- * Should be called once on app startup.
- */
-fun initAndroidPreferences(context: Context) {
-    androidContext = context.applicationContext
-}
-
-/**
- * Create Android SharedPreferences-based preferences instance.
- */
-actual fun createPlatformPreferences(): PlatformPreferences {
-    val context = androidContext
-        ?: throw IllegalStateException("Android context not initialized. Call initAndroidPreferences() first.")
-
-    val sharedPreferences = context.getSharedPreferences("mars-rover-photos", Context.MODE_PRIVATE)
-    return AndroidPlatformPreferences(sharedPreferences)
-}

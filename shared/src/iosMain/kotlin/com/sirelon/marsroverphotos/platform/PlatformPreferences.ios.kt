@@ -70,6 +70,6 @@ class IosPlatformPreferences(private val userDefaults: NSUserDefaults) : Platfor
 /**
  * Create iOS NSUserDefaults-based preferences instance.
  */
-actual fun createPlatformPreferences(): PlatformPreferences {
+fun createPlatformPreferences(): PlatformPreferences {
     return IosPlatformPreferences(NSUserDefaults.standardUserDefaults)
 }

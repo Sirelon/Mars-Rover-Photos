@@ -18,12 +18,6 @@ import com.sirelon.marsroverphotos.domain.models.FirebasePhoto
 interface IFirebasePhotos {
 
     /**
-     * Get the count of Insight rover photos from Firebase.
-     * @return Total number of Insight photos
-     */
-    suspend fun countOfInsightPhotos(): Long
-
-    /**
      * Update the share counter for a photo.
      * @param photo The image that was shared
      * @return Updated share counter value
@@ -60,12 +54,6 @@ interface IFirebasePhotos {
     suspend fun updatePhotoFavoriteCounter(photo: MarsImage, increment: Boolean): Long
 
     /**
-     * Load popular photos from Firebase with pagination support.
-     * @param count Number of photos to load
-     * @param lastPhotoId ID of the last photo from previous page (null for first page)
-     * @return List of popular photos sorted by engagement metrics
-     */
-    /**
      * Cursor for multi-field popular photos pagination.
      * Mirrors the four orderBy fields on the Firestore query.
      */
@@ -77,6 +65,12 @@ interface IFirebasePhotos {
         val docId: String = "",
     )
 
+    /**
+     * Load popular photos from Firebase with pagination support.
+     * @param count Number of photos to load
+     * @param cursor Position of the last photo from the previous page (null for the first page)
+     * @return List of popular photos sorted by engagement metrics
+     */
     suspend fun loadPopularPhotos(
         count: Int = 10,
         cursor: PopularCursor? = null

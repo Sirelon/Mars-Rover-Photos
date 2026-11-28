@@ -61,7 +61,6 @@ private class FakeRovers(private val rovers: List<Rover>) : RoversRepository {
     override fun initialize() = Unit
     override fun getRovers(): Flow<List<Rover>> = flowOf(rovers)
     override suspend fun loadRoverById(id: Long): Rover? = rovers.firstOrNull { it.id == id }
-    override suspend fun updateRoverCountPhotos(roverId: Long, photos: Long) = Unit
 }
 
 /** Hands out new photos on every draw, numbered per rover, and records which rover each draw asked for. */
@@ -86,9 +85,11 @@ private class FakeImages(stored: Map<String, MarsImage> = emptyMap()) : ImagesRe
     val stored = stored.toMutableMap()
     val favoriteCalls = mutableListOf<Pair<MarsImage, Boolean>>()
     val savedIds = mutableListOf<String>()
+    var failing = false
 
     override suspend fun setFavorite(item: MarsImage, favorite: Boolean) {
         favoriteCalls += item to favorite
+        if (failing) error("disk full")
         val counter = (item.stats.favorite + if (favorite) 1 else -1).coerceAtLeast(0)
         val row = stored[item.id] ?: item
         stored[item.id] = row.copy(favorite = favorite, stats = row.stats.copy(favorite = counter))
@@ -106,7 +107,6 @@ private class FakeImages(stored: Map<String, MarsImage> = emptyMap()) : ImagesRe
     override fun loadFavoriteCounts(): Flow<FavoriteCounts> = emptyFlow()
     override suspend fun loadFavoriteIndex(targetId: String, sort: FavoriteSortOrder, roverId: Long?): Int = 0
     override suspend fun updateFavForImage(item: MarsImage) = Unit
-    override fun loadPopularPagedSource(): Flow<PagingData<MarsImage>> = emptyFlow()
     override suspend fun loadPopularPage(count: Int, after: MarsImage?): List<MarsImage> = emptyList()
 }
 
@@ -169,6 +169,22 @@ class DigViewModelTest {
         assertEquals(under, viewModel.uiState.value.cards.first())
         assertTrue(viewModel.uiState.value.canUndo)
         assertEquals("keep", tracker.named(DigViewModel.EVENT_SWIPE).single().params["action"])
+    }
+
+    @Test
+    fun aFailedKeepWriteIsSwallowedAndUndoLeavesFavoritesAlone() = runTest {
+        val images = FakeImages().apply { failing = true }
+        val viewModel = viewModel(images)
+        advanceUntilIdle()
+
+        viewModel.keep()
+        advanceUntilIdle()
+        viewModel.undo()
+        advanceUntilIdle()
+
+        // Only the failed Keep reached the repository: nothing was favorited, so there is nothing to undo.
+        assertEquals(1, images.favoriteCalls.size)
+        assertTrue(viewModel.uiState.value.cards.isNotEmpty())
     }
 
     @Test

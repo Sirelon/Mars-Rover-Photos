@@ -89,8 +89,3 @@ interface PlatformPreferences {
      */
     fun contains(key: String): Boolean
 }
-
-/**
- * Factory function to create platform-specific preferences instance.
- */
-expect fun createPlatformPreferences(): PlatformPreferences

@@ -74,7 +74,13 @@ class PhotosRepositoryImpl(
      */
     override suspend fun nearestSolWithPhotosAtOrAfter(roverId: Long, fromSol: Long): Long? {
         if (roverId != INGENUITY_ID) return null
-        return runCatching { api.getIngenuityNearestSolAtOrAfter(fromSol) }.getOrNull()
+        return try {
+            api.getIngenuityNearestSolAtOrAfter(fromSol)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /**
@@ -136,14 +142,18 @@ class PhotosRepositoryImpl(
             keywords = MER_KEYWORDS,
         )
 
+        // Order is the photo's slot in the rover's feed; a kept Dig photo must not land on
+        // 0..19 where the offline fallback of the feed would serve it as page 1.
+        fun pageStart(number: Int) = (number - 1) * DIG_LIBRARY_PAGE_SIZE
+
         var firstPage: List<MarsImage>? = null
         val totalHits = libraryTotalHits[roverId] ?: page(1).let { response ->
-            firstPage = response.toMarsImages(roverId)
+            firstPage = response.toMarsImages(roverId, startIndex = pageStart(1))
             (response.collection.metadata?.totalHits ?: 0).also { libraryTotalHits[roverId] = it }
         }
         val pages = ((totalHits + DIG_LIBRARY_PAGE_SIZE - 1) / DIG_LIBRARY_PAGE_SIZE).coerceAtLeast(1)
         val target = random.nextInt(1, pages + 1)
-        return firstPage.takeIf { target == 1 } ?: page(target).toMarsImages(roverId)
+        return firstPage.takeIf { target == 1 } ?: page(target).toMarsImages(roverId, startIndex = pageStart(target))
     }
 
     /**

@@ -14,17 +14,7 @@ class FirebasePhotosImpl : IFirebasePhotos {
 
     private val firestore get() = Firebase.firestore
 
-    private fun roversCollection() = firestore.collection("rovers")
     private fun photosCollection() = firestore.collection("mars-rover-photos")
-
-    override suspend fun countOfInsightPhotos(): Long {
-        return try {
-            roversCollection().document("insight").get().get<Long>("total_photos") ?: 0L
-        } catch (e: Exception) {
-            Logger.e("FirebasePhotosImpl", e) { "Error counting Insight photos" }
-            0L
-        }
-    }
 
     override suspend fun updatePhotoShareCounter(photo: MarsImage): Long {
         return try {
