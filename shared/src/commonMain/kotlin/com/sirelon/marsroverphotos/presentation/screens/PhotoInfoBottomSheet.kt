@@ -15,9 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
 import com.sirelon.marsroverphotos.data.paging.usesPageFeed
+import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
+import com.sirelon.marsroverphotos.utils.formatCompact
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format.MonthNames
@@ -46,14 +47,14 @@ fun PhotoInfoBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = AppSpacing.xl, vertical = AppSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)
         ) {
             // Title
             Text(
                 text = "Photo Information",
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier.padding(bottom = AppSpacing.sm)
             )
 
             // Description section (Perseverance, Viking and Phoenix)
@@ -99,7 +100,7 @@ fun PhotoInfoBottomSheet(
             Text(
                 text = "Statistics",
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = AppSpacing.sm)
             )
 
             Row(
@@ -113,14 +114,14 @@ fun PhotoInfoBottomSheet(
                 StatItem("Favorites", image.stats.favorite)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.lg))
         }
     }
 }
 
 @Composable
 private fun InfoSection(title: String, content: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,
@@ -137,10 +138,10 @@ private fun InfoSection(title: String, content: String) {
 private fun StatItem(label: String, value: Long) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
     ) {
         Text(
-            text = formatStatValue(value),
+            text = formatCompact(value),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -150,19 +151,6 @@ private fun StatItem(label: String, value: Long) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-}
-
-/**
- * KMP-safe compact number formatter.
- * Replaces `String.format("%.1fK", value / 1000.0)` which is JVM-only.
- *
- * Examples: 0 → "0", 999 → "999", 1000 → "1.0K", 1500 → "1.5K", 12345 → "12.3K"
- */
-private fun formatStatValue(value: Long): String {
-    if (value < 1000) return value.toString()
-    val thousands = value / 1000
-    val tenths = (value % 1000) / 100
-    return "${thousands}.${tenths}K"
 }
 
 /**

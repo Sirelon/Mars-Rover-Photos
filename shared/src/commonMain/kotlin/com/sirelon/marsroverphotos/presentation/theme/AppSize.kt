@@ -15,6 +15,12 @@ object AppSize {
     /** 1dp — hairline borders and dividers. */
     val hairline: Dp = 1.dp
 
+    /** 12dp — micro glyph inside a view-count pill. */
+    val iconMicro: Dp = 12.dp
+
+    /** 14dp — small glyph beside caption text (badge icons, stat-strip icons). */
+    val iconSmall: Dp = 14.dp
+
     /** 18dp — inline icon glyph (e.g. a paragraph's leading icon). */
     val iconInline: Dp = 18.dp
 
@@ -96,4 +102,10 @@ object AppSize {
 
     /** 32dp — blur radius of a photo's own copy filling the space around it when shown uncropped. */
     val photoBackdropBlur: Dp = 32.dp
+
+    /** 44dp — circular favorite button on a photo tile (touch target, regular tile). */
+    val favoriteButton: Dp = 44.dp
+
+    /** 36dp — circular favorite button on a compact photo tile (grid cells). */
+    val favoriteButtonCompact: Dp = 36.dp
 }

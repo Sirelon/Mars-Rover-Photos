@@ -80,8 +80,9 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   `TopAppBarDefaults.enterAlwaysScrollBehavior()` via `nestedScroll`) — that's the title bar, distinct
   from the nav chrome above. See `FavoriteScreen.kt`, `PopularScreen.kt`, `RoversScreen.kt`. Use
   `contentWindowInsets = WindowInsets()` and consume `innerPadding` in the content.
-- For content that shouldn't stretch on wide windows, constrain to a centered max width
-  (`AppSize` content-width token) rather than filling.
+- For content that shouldn't stretch on wide windows, apply `Modifier.appContentWidth()` to the content
+  container (`ui/AppContentWidth.kt`) inside a parent that centers it, rather than filling or
+  re-deriving the width class by hand.
 - **Don't pad for the ad slot or the navigation bar.** `MarsNavigationSuite` puts the content area in
   a `weight(1f)` box and lays `bottomChrome` (the `AdSlot`) + the `BottomAppBar` *below* it, and the
   `BottomAppBar` consumes the navigation-bar inset itself — so nothing overlaps a screen's content
@@ -153,7 +154,8 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   no need to fall back to vector paths for common icons.
 - **Brand color overrides survive dynamic color.** `Theme.kt` re-applies brand-critical slots
   (secondary/coral, secondaryContainer, tertiary, primaryContainer) on top of Material You so
-  design-system components stay on-brand. Read `Theme.kt` before touching colors.
+  design-system components stay on-brand. The overrides are read from `DarkColorPalette` /
+  `LightColorPalette`, so a brand slot is edited in the palette only. Read `Theme.kt` before touching colors.
 - **`./gradlew detekt` does NOT lint `shared/commonMain`.** It only sources `androidApp` + root, so
   shared-module style violations (raw `.dp`, hardcoded theme colors) are **not** caught automatically.
   Verify shared UI by reading the diff for those rules + `:shared:compileKotlinDesktop` — a clean
@@ -241,6 +243,12 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 | `MarsImage` | `ui/MarsImage.kt` | Coil-backed image. `MarsImage.photoContentDescription()` builds its `NetworkImage` `contentDescription` ("Perseverance, Mastcam-Z, sol 1,234") from rover/camera/sol instead of the URL; a decorative/duplicate-label call site passes `null`. |
 | `PlatformDatePickerDialog` | `ui/PlatformDatePicker.kt` | Compose-only cross-platform date picker dialog with min/max range support. |
 | `CenteredColumn` / `CenteredProgress` | `ui/CenteredComponents.kt` | Shared centering primitives for loading and empty states. |
+| `AppPhotoTile` | `ui/AppPhotoTile.kt` | The thumbnail tile behind the Popular hero / runner-ups / grid and the Favorites grid: clip, `photoItem` test tag, `NetworkImage` with the `~small` fallback chain, the `photo_<id>` write key + `sharedPhoto` key, and a bottom vignette. Params for `aspectRatio`, `shape`, `scrimStart`/`scrimEnd`, `inset`, and slots `badge` (top-start), `favorite` (top-end) and a `BoxScope` `content` overlay the caller aligns. Add a new photo grid by composing this, not by rebuilding the stack. |
+| `AppPhotoFavoriteButton` | `ui/AppPhotoTile.kt` | The one heart for photo tiles: dark scrim disc with a white outline heart; once liked, a filled `colorScheme.error` heart on an `errorContainer` disc. `compact` = the 36dp grid-cell size. Liked is always `error`, never `primary`. |
+| `AppRankBadge` | `ui/AppPhotoTile.kt` | "#N" label for a tile's top-start corner: dark scrim pill, or `highlighted` = `primary` pill with a flame (the number-one photo). |
+| `AppViewCount` | `ui/AppPhotoTile.kt` | Eye + compact view count (`formatCompact`) for a tile's bottom edge; `pill` toggles the scrim background, `large` is the hero size. |
+| `AppPagingEdgeError` | `ui/AppPagingEdgeError.kt` | Wrap-content `errorContainer` pill, "Couldn't load more" + Retry, for the top/bottom edge of a paged grid or pager whose `append`/`prepend` load failed (`pagingItems.retry()`). The caller positions it; a failed `refresh` is an `AppEmptyState` instead. Used by the photo viewer (`ImagesScreen`). |
+| `appContentWidth()` | `ui/AppContentWidth.kt` | `@Composable Modifier` that fills the width until the EXPANDED width class, then caps at `AppSize.contentMaxWidth`. Put it on the content container inside a centering parent. Used by About, Rovers, Dig, Version History. |
 | `MarsNavigationSuite` | `navigation/MarsBottomBar.kt` | Adaptive bottom bar ↔ nav rail (compact ↔ medium/expanded). |
 | `AppSpacing` | `theme/AppSpacing.kt` | 8dp-grid **spacing** tokens. |
 | `AppSize` | `theme/AppSize.kt` | Component **dimension/radius** tokens (icon/card/hero/content-width, etc.). |
@@ -284,6 +292,9 @@ photo carries `sharedPhoto(id)` and the shared `photo_<id>` key, like the photo 
 `DigViewModel.open` saves it to Room first, because the viewer reads photos from Room.
 Glyphs: `Style` (tab icon, a stack of cards), `Undo`.
 
+**New `AppSize` tokens (photo tiles):** `iconMicro` (12dp view-count glyph), `iconSmall` (14dp glyph
+beside caption text), `favoriteButton` (44dp) / `favoriteButtonCompact` (36dp) for the tile heart.
+
 **New `AppSize` tokens (Rovers):** `roverThumbWidth` (112dp portrait-thumb fixed width),
 `roverInfoReserve` (40dp title-line trailing reserve clearing the overlaid info button),
 `cardElevationResting` (2dp) / `cardElevationHover` (6dp) for the hover-lift, `photoCardHeight`
@@ -298,6 +309,11 @@ label / rover / "Sol N · date" column plus a chevron. Photo and overlay run ins
 rover's feed and logs `rover_selected` with `source = today_on_mars`. Remote Config
 `today_on_mars_enabled` (`FeatureFlag.TODAY_ON_MARS`, default on) switches it off.
 
+**Platform services in UI code:** open links with `LocalUriHandler.current`, and read the system theme
+with `androidx.compose.foundation.isSystemInDarkTheme()` — both are already multiplatform, so the
+design system has no `expect` wrapper for either. `theme/Theme.kt` keeps `expect` only for what has no
+common API: dynamic color.
+
 **Number formatting** (`utils/NumberFormat.kt`): `formatThousands` → grouped (`74,525`) for exact
 counts; `formatCompact` → abbreviated K/M (`1.5K`, `134K`, `1.2M`) for tight metric strips. Use
 `formatCompact` in dense/inline metric contexts (rover `AppMetricItem`s), `formatThousands` where the
@@ -311,8 +327,8 @@ The same number can legitimately be formatted differently per layout (compact Mi
 as the nav suite) — never a hand-rolled `BoxWithConstraints` threshold or column math.
 - **Columns:** `isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)` → `GridCells.Fixed(2)` on
   medium+expanded, else `Fixed(1)` on compact. (Rovers grid.)
-- **Width cap:** `isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)` → `widthIn(max =
-  AppSize.contentMaxWidth)` and center, else `fillMaxWidth()`. (Cap only in EXPANDED.)
+- **Width cap:** `Modifier.appContentWidth()` — `isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)`
+  → `widthIn(max = AppSize.contentMaxWidth)`, else `fillMaxWidth()`; the parent centers it. (Cap only in EXPANDED.)
 See `RoversScreen.kt` (`RoversContent`) and `AboutScreen.kt` (full-bleed hero + capped content) for
 the pattern.
 
@@ -347,7 +363,7 @@ The rover list row (`screens/RoversScreen.kt` → `RoverItem`). Anatomy, top→b
   ellipsis) followed by an Active/Complete `StatusBadge` — `FlowRow` (not `Row`) so a long name + chip
   wrap gracefully instead of squeezing. The line reserves `AppSize.roverInfoReserve` trailing padding
   so the name/chip never collide with the overlaid info button.
-- **Status chip:** `StatusBadge(label, color)`. `rover.status.equals("active", ignoreCase = true)` →
+- **Status chip:** `StatusBadge(label, color)`. `rover.isActive` (`Rover.isActive`, case-insensitive on `status`) →
   label "Active" + `activeStatusColor()`; otherwise "Complete" + `onSurfaceVariant` (neutral). Derive
   from `rover.status` (case-insensitive) — never hardcode the label, never a literal green.
 - **Blurb:** 2-line `bodyMedium` / `onSurfaceVariant`, ellipsized, from `Rover.blurb()` (presentation

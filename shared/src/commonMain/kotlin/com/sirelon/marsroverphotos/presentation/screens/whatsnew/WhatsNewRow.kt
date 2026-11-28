@@ -24,16 +24,13 @@ import com.sirelon.marsroverphotos.presentation.ui.materialSymbolOrDefault
 import com.sirelon.marsroverphotos.utils.formatDisplayDate
 
 /**
- * A what's-new change row — delegates to [AppRow] for consistent icon-box + label layout.
- *
- * No `trailing`: a non-null [onClick] already makes [AppRow] draw the app-wide chevron, so the
- * affordance stays in one place.
+ * A what's-new change row — delegates to [AppRow] for consistent icon-box + label layout. The row is
+ * not tappable on its own: the enclosing [ReleaseCard] carries the tap.
  */
 @Composable
 fun WhatsNewRow(
     change: Release.Change,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     AppRow(
@@ -43,7 +40,6 @@ fun WhatsNewRow(
         label = change.title,
         sub = change.summary,
         modifier = modifier,
-        onClick = if (change.detail != null) onClick else null,
     )
 }
 

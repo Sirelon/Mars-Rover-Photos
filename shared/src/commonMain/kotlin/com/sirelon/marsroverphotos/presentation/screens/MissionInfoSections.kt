@@ -89,6 +89,7 @@ internal fun MissionInfoContent(
     onCameraClick: (String) -> Unit,
     onBrowsePhotos: () -> Unit,
     onBack: (() -> Unit)?,
+    funFact: String?,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -203,7 +204,7 @@ internal fun MissionInfoContent(
                     }
                 }
 
-                state.missionFacts.funFacts.randomOrNull()?.let { fact ->
+                funFact?.let { fact ->
                     item {
                         Column(
                             modifier = Modifier
@@ -646,7 +647,7 @@ internal fun CamerasGrid(
         }
         HorizontalDivider()
         cameras.chunked(2).forEach { pair ->
-            Row {
+            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
                 pair.forEachIndexed { colIdx, camera ->
                     CameraItemCard(
                         camera = camera,
@@ -654,7 +655,7 @@ internal fun CamerasGrid(
                         modifier = Modifier.weight(1f),
                     )
                     if (colIdx == 0 && pair.size == 2) {
-                        VerticalDivider(modifier = Modifier.height(AppSize.cardRadius * 8))
+                        VerticalDivider(modifier = Modifier.fillMaxHeight())
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))

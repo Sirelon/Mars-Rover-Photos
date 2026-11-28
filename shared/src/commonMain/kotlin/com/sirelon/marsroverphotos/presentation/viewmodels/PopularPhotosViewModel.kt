@@ -30,8 +30,7 @@ class PopularPhotosViewModel(
     private val _isLoadingMore = MutableStateFlow(false)
     val isLoadingMore: StateFlow<Boolean> = _isLoadingMore.asStateFlow()
 
-    private val _hasMore = MutableStateFlow(true)
-    val hasMore: StateFlow<Boolean> = _hasMore.asStateFlow()
+    private var hasMore = true
 
     init {
         loadFirstPage()
@@ -40,7 +39,7 @@ class PopularPhotosViewModel(
     fun refresh() {
         loadMoreJob?.cancel()
         _popularImages.value = null
-        _hasMore.value = true
+        hasMore = true
         _isLoadingMore.value = false
         loadFirstPage()
     }
@@ -50,27 +49,27 @@ class PopularPhotosViewModel(
             try {
                 val page = imagesRepository.loadPopularPage(count = pageSize, after = null)
                 _popularImages.value = page
-                _hasMore.value = page.size >= pageSize
+                hasMore = page.size >= pageSize
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 Logger.e("PopularPhotosViewModel", e) { "Failed to load popular photos" }
                 _popularImages.value = emptyList()
-                _hasMore.value = false
+                hasMore = false
             }
         }
     }
 
     fun loadMore() {
-        if (_isLoadingMore.value || !_hasMore.value) return
+        if (_isLoadingMore.value || !hasMore) return
         val current = _popularImages.value ?: return
         _isLoadingMore.value = true
         loadMoreJob = viewModelScope.launch {
             try {
                 val page = imagesRepository.loadPopularPage(count = pageSize, after = current.lastOrNull())
                 _popularImages.value = (_popularImages.value ?: emptyList()) + page
-                _hasMore.value = page.size >= pageSize
+                hasMore = page.size >= pageSize
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

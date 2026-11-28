@@ -79,11 +79,6 @@ object AppTypography {
         @Composable @ReadOnlyComposable get() =
             MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
 
-    /** Small label (e.g. timeline milestone label) — labelSmall bold. */
-    val milestoneLabel: TextStyle
-        @Composable @ReadOnlyComposable get() =
-            MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-
     /** Large app-title or display text — headlineSmall. */
     val appTitle: TextStyle
         @Composable @ReadOnlyComposable get() =

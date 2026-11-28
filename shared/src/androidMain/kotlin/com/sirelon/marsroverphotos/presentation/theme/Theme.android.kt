@@ -1,22 +1,12 @@
 package com.sirelon.marsroverphotos.presentation.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme as androidIsSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
-
-/**
- * Android implementation: Use system dark theme preference.
- */
-@Composable
-@ReadOnlyComposable
-actual fun isSystemInDarkTheme(): Boolean {
-    return androidIsSystemInDarkTheme()
-}
 
 /**
  * Android implementation: Dynamic colors supported on Android 12+ (API 31+).
