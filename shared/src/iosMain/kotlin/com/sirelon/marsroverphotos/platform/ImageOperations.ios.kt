@@ -3,13 +3,13 @@
 package com.sirelon.marsroverphotos.platform
 
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
+import com.sirelon.marsroverphotos.data.network.createAppHttpClient
 import com.sirelon.marsroverphotos.utils.Logger
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.darwin.Darwin
 import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
@@ -50,6 +50,9 @@ import kotlin.coroutines.resume
  */
 class IosImageOperations : ImageOperations {
 
+    /** One client for the life of this singleton; a non-2xx response throws instead of reaching Photos. */
+    private val httpClient by lazy { createAppHttpClient { expectSuccess = true } }
+
     // -------------------------------------------------------------------------
     // Wallpaper
     // -------------------------------------------------------------------------
@@ -89,33 +92,36 @@ class IosImageOperations : ImageOperations {
             }
             val tempUrl = NSURL.fileURLWithPath(tempPath)
 
-            // Save temp file to the Photos library.
-            val result = suspendCancellableCoroutine<ImageOperationResult> { cont ->
-                PHPhotoLibrary.sharedPhotoLibrary().performChanges(
-                    changeBlock = {
-                        val request = PHAssetCreationRequest.creationRequestForAsset()
-                        request.addResourceWithType(
-                            type = PHAssetResourceTypePhoto,
-                            fileURL = tempUrl,
-                            options = null
-                        )
-                    },
-                    completionHandler = { success, error ->
-                        if (success) {
-                            Logger.d("IosImageOperations") { "Image saved to Photos" }
-                            cont.resume(ImageOperationResult.Success("Photo saved to Photos library"))
-                        } else {
-                            val msg = error?.localizedDescription ?: "Unknown error saving photo"
-                            Logger.e("IosImageOperations", null) { "Save failed: $msg" }
-                            cont.resume(ImageOperationResult.Error(msg))
+            try {
+                // Save temp file to the Photos library.
+                suspendCancellableCoroutine<ImageOperationResult> { cont ->
+                    PHPhotoLibrary.sharedPhotoLibrary().performChanges(
+                        changeBlock = {
+                            val request = PHAssetCreationRequest.creationRequestForAsset()
+                            request.addResourceWithType(
+                                type = PHAssetResourceTypePhoto,
+                                fileURL = tempUrl,
+                                options = null
+                            )
+                        },
+                        completionHandler = { success, error ->
+                            if (success) {
+                                Logger.d("IosImageOperations") { "Image saved to Photos" }
+                                cont.resume(ImageOperationResult.Success("Photo saved to Photos library"))
+                            } else {
+                                val msg = error?.localizedDescription ?: "Unknown error saving photo"
+                                Logger.e("IosImageOperations", null) { "Save failed: $msg" }
+                                cont.resume(ImageOperationResult.Error(msg))
+                            }
                         }
-                    }
-                )
+                    )
+                }
+            } finally {
+                // Remove the temp file whether the save succeeded, failed or was cancelled.
+                NSFileManager.defaultManager().removeItemAtPath(tempPath, error = null)
             }
-
-            // Remove the temp file regardless of success/failure.
-            NSFileManager.defaultManager().removeItemAtPath(tempPath, error = null)
-            result
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e("IosImageOperations", e) { "Exception in saveImage" }
             ImageOperationResult.Error(e.message ?: "Unknown error while saving image")
@@ -202,18 +208,17 @@ class IosImageOperations : ImageOperations {
     }
 
     /**
-     * Download raw image bytes using the Ktor Darwin HTTP client.
+     * Download raw image bytes with the shared app HTTP client (non-2xx responses throw).
      * Returns null on network or HTTP error.
      */
     private suspend fun downloadImageBytes(urlString: String): ByteArray? {
-        val client = HttpClient(Darwin)
         return try {
-            client.get(urlString).readRawBytes().takeIf { it.isNotEmpty() }
+            httpClient.get(urlString).readRawBytes().takeIf { it.isNotEmpty() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.e("IosImageOperations", e) { "Download failed: $urlString" }
             null
-        } finally {
-            client.close()
         }
     }
 

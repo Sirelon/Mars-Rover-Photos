@@ -1,7 +1,6 @@
 package com.sirelon.marsroverphotos.presentation.ui
 
 import android.content.Context
-import android.os.Bundle
 import android.os.SystemClock
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.ads.mediation.admob.AdMobAdapter
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -74,15 +72,14 @@ private fun Banner(modifier: Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val tracker: Tracker = koinInject()
     val canRequestAds by AndroidAdConsent.canRequestAds.collectAsState()
-    val personalizedAds by AndroidAdConsent.personalizedAds.collectAsState()
 
     val adView = remember(context, widthDp, tracker) {
         RetainedBanner.obtain(context, widthDp, lifecycleOwner.lifecycle, tracker)
     }
 
-    LaunchedEffect(adView, canRequestAds, personalizedAds) {
+    LaunchedEffect(adView, canRequestAds) {
         if (!canRequestAds) return@LaunchedEffect
-        RetainedBanner.load(personalizedAds)
+        RetainedBanner.load()
     }
 
     DisposableEffect(lifecycleOwner, adView) {
@@ -136,8 +133,8 @@ private object RetainedBanner {
     private var owner: Context? = null
     private var widthDp = 0
 
-    /** Personalization the loaded ad was requested with; `null` while a request is due. */
-    private var loadedPersonalized: Boolean? = null
+    /** Whether a request has been sent and not failed; `false` while a request is due. */
+    private var requested = false
 
     /** Failed loads in a row; drives the retry backoff. */
     private var failuresInARow = 0
@@ -170,17 +167,17 @@ private object RetainedBanner {
     }
 
     /**
-     * No-op unless the banner has never loaded, or consent changed under the loaded ad. After a
+     * No-op unless the banner has never loaded. After a
      * failure it also waits out the backoff: the slot re-enters composition on every photo the user
      * opens and closes, and without a wait each re-entry was a new request (one user sent 74 in a
      * day).
      */
-    fun load(personalized: Boolean) {
+    fun load() {
         val current = view ?: return
-        if (loadedPersonalized == personalized) return
+        if (requested) return
         if (SystemClock.elapsedRealtime() < retryNotBeforeMs) return
-        loadedPersonalized = personalized
-        current.loadAd(buildAdRequest(personalized))
+        requested = true
+        current.loadAd(AdRequest.Builder().build())
     }
 
     private fun release() {
@@ -190,7 +187,7 @@ private object RetainedBanner {
         }
         view = null
         owner = null
-        loadedPersonalized = null
+        requested = false
     }
 
     /**
@@ -239,7 +236,7 @@ private object RetainedBanner {
             // Let a later entry retry, once the backoff has passed: otherwise one flaky request
             // leaves the slot empty for the rest of the session, because the retained view never
             // asks again.
-            loadedPersonalized = null
+            requested = false
             val doublings = failuresInARow.coerceAtMost(RETRY_MAX_DOUBLINGS)
             failuresInARow++
             val wait = (RETRY_BASE_MS shl doublings).coerceAtMost(RETRY_MAX_MS)
@@ -271,13 +268,4 @@ private fun AdValue.precisionName(): String = when (precisionType) {
     AdValue.PrecisionType.PUBLISHER_PROVIDED -> "publisher_provided"
     AdValue.PrecisionType.PRECISE -> "precise"
     else -> "unknown"
-}
-
-private fun buildAdRequest(personalized: Boolean): AdRequest {
-    val builder = AdRequest.Builder()
-    if (!personalized) {
-        val extras = Bundle().apply { putString("npa", "1") }
-        builder.addNetworkExtrasBundle(AdMobAdapter::class.java, extras)
-    }
-    return builder.build()
 }

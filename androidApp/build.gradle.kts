@@ -4,10 +4,7 @@ import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.compose.compiler)
-    id("kotlin-parcelize")
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.perf)
     alias(libs.plugins.firebase.crashlytics)
@@ -173,8 +170,7 @@ dependencies {
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.perf)
 
-    // AdMob & GDPR
-    implementation(libs.play.services.ads)
+    // GDPR (the AdMob SDK arrives through :shared)
     implementation(libs.user.messaging.platform)
 
     // Testing

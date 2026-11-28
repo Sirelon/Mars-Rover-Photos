@@ -30,40 +30,41 @@ private val SplashBackground = Color(0xFFD84315)
  * Desktop (JVM) entry point for Mars Rover Photos.
  * Shows a brief branded splash screen before the main UI.
  */
-fun main() = application {
+fun main() {
     initKoinDesktop()
+    application {
+        Window(
+            onCloseRequest = ::exitApplication,
+            title = "Mars Rover Photos"
+        ) {
+            var showSplash by remember { mutableStateOf(true) }
 
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "Mars Rover Photos"
-    ) {
-        var showSplash by remember { mutableStateOf(true) }
+            Box(Modifier.fillMaxSize()) {
+                App(rateAppUrl = "https://play.google.com/store/apps/details?id=com.sirelon.marsroverphotos")
 
-        Box(Modifier.fillMaxSize()) {
-            App(rateAppUrl = "https://play.google.com/store/apps/details?id=com.sirelon.marsroverphotos")
-
-            AnimatedVisibility(
-                visible = showSplash,
-                exit = fadeOut()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(SplashBackground),
-                    contentAlignment = Alignment.Center
+                AnimatedVisibility(
+                    visible = showSplash,
+                    exit = fadeOut()
                 ) {
-                    Image(
-                        painter = painterResource("icon.png"),
-                        contentDescription = "Mars Rover Photos",
-                        modifier = Modifier.size(200.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(SplashBackground),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource("icon.png"),
+                            contentDescription = "Mars Rover Photos",
+                            modifier = Modifier.size(200.dp)
+                        )
+                    }
                 }
             }
-        }
 
-        LaunchedEffect(Unit) {
-            delay(1500)
-            showSplash = false
+            LaunchedEffect(Unit) {
+                delay(1500)
+                showSplash = false
+            }
         }
     }
 }

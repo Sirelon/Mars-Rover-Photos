@@ -35,7 +35,6 @@ import com.sirelon.marsroverphotos.domain.models.SPIRIT_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_1_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_2_ID
 import com.sirelon.marsroverphotos.domain.repositories.ImagesRepository
-import com.sirelon.marsroverphotos.platform.Tracker
 import com.sirelon.marsroverphotos.utils.Logger
 import com.sirelon.marsroverphotos.utils.nasaImageSmallFallbackUrls
 import kotlinx.coroutines.Dispatchers
@@ -55,8 +54,6 @@ public class MarsPhotoWidgetWorker(
     private val api: RestApi by inject()
     private val vikingCatalog: VikingCatalog by inject()
     private val phoenixCatalog: PhoenixCatalog by inject()
-    @Suppress("UnusedPrivateProperty")
-    private val tracker: Tracker by inject()
 
     override suspend fun doWork(): Result {
         val glanceManager = GlanceAppWidgetManager(applicationContext)
@@ -65,7 +62,7 @@ public class MarsPhotoWidgetWorker(
             return Result.success()
         }
 
-        val widgetDir = File(applicationContext.cacheDir, "mars_widget")
+        val widgetDir = File(applicationContext.filesDir, "mars_widget")
 
         var updatedCount = 0
         var hadFailure = false
@@ -187,6 +184,13 @@ public class MarsPhotoWidgetWorker(
                     ExistingPeriodicWorkPolicy.UPDATE,
                     request
                 )
+            }
+        }
+
+        /** Stops the daily refresh; called when the last widget is removed. */
+        fun cancelPeriodic(context: Context) {
+            enqueueSafely(context, "cancel") { workManager ->
+                workManager.cancelUniqueWork(UniqueWorkName)
             }
         }
 

@@ -11,7 +11,6 @@ import com.sirelon.marsroverphotos.BuildConfig
 import com.sirelon.marsroverphotos.platform.AndroidAdConsent
 import com.sirelon.marsroverphotos.platform.recordException
 import com.sirelon.marsroverphotos.utils.Logger
-import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Helper for Google User Messaging Platform (UMP) GDPR consent.
@@ -20,16 +19,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * gets ads at once. The consent form itself — shown to EEA/UK users once — waits for [onPromptsAllowed],
  * which the Activity calls when `ConsentPromptGate` opens (the second rover tap, counted across
  * sessions), so a first launch shows the rover list and a whole first visit before any sheet. For non-EEA users or when consent is not required,
- * [acceptGdpr] emits `true` silently.
+ * [AndroidAdConsent.canRequestAds] turns `true` silently.
  */
 class GdprHelper(private val activity: Activity) {
 
     private val consentInformation by lazy {
         UserMessagingPlatform.getConsentInformation(activity)
     }
-
-    /** Emits `true` once consent has been obtained or is not required. */
-    val acceptGdpr = MutableStateFlow(false)
 
     private var promptsAllowed = false
 
@@ -128,11 +124,8 @@ class GdprHelper(private val activity: Activity) {
     private fun updateAcceptanceFromConsentState() {
         // UMP source of truth: only true when ad requests are currently allowed.
         val canRequestAds = consentInformation.canRequestAds()
-        acceptGdpr.value = canRequestAds
         // Mirror into shared state so AdSlot knows whether it may request ads at all.
         AndroidAdConsent.canRequestAds.value = canRequestAds
-        // Mirror into the shared state so AdSlot can switch to NPA when consent is denied.
-        AndroidAdConsent.personalizedAds.value = canRequestAds
     }
 
     private companion object {

@@ -2,7 +2,6 @@ package com.sirelon.marsroverphotos
 
 import android.app.Application
 import androidx.work.Configuration
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.sirelon.marsroverphotos.di.initKoin
 import com.sirelon.marsroverphotos.di.platformModule
 import com.sirelon.marsroverphotos.di.supportModule
@@ -62,16 +61,6 @@ class MarsRoverApplication : Application(), Configuration.Provider {
         roversRepository.initialize()
 
         Logger.d("MarsRoverApplication") { "App initialized" }
-
-        // Initialize Firebase Crashlytics
-        try {
-            val crashlytics = FirebaseCrashlytics.getInstance()
-            crashlytics.setCrashlyticsCollectionEnabled(true)
-            Logger.d("MarsRoverApplication") { "Firebase Crashlytics initialized" }
-        } catch (e: Exception) {
-            // Firebase not configured (google-services.json missing)
-            Logger.w("MarsRoverApplication") { "Firebase Crashlytics initialization failed: ${e.message}" }
-        }
 
         // AdMob starts lazily, from AdSlot through AdMobSdk; AdMobSdk explains why.
     }

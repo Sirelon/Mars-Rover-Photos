@@ -1,3 +1,4 @@
+import Foundation
 import GoogleMobileAds
 import UIKit
 import shared
@@ -13,13 +14,23 @@ final class BannerAdFactoryImpl: NSObject, AdBannerFactory, BannerViewDelegate {
     /// Banner shown alongside list / grid screens (rovers, favorites, popular, about).
     private static let bannerListUnitID = "ca-app-pub-7516059448019339/7887281803"
 
-    /// Banner shown alongside content / detail screens (photos grid, mission info).
-    private static let bannerAtContentUnitID = "ca-app-pub-7516059448019339/6993836680"
-
-    /// Banner shown inside the image gallery screen.
-    private static let bannerAtImageUnitID = "ca-app-pub-7516059448019339/9920068688"
-
     private static let adFormat = "banner"
+
+    /// Wait after the first failed load; doubles with each further failure in a row.
+    private static let retryBaseSeconds: TimeInterval = 30
+
+    /// Longest wait between retries, so a long session still gets an ad once fill comes back.
+    private static let retryMaxSeconds: TimeInterval = 10 * 60
+
+    /// Caps the doubling exponent: 30 s x 2^5 already passes `retryMaxSeconds`.
+    private static let retryMaxDoublings = 5
+
+    /// Failed loads in a row; drives the retry backoff. Reset when an ad loads.
+    private var failuresInARow = 0
+
+    /// Time before which a failed banner does not ask again. The slot re-enters on every photo
+    /// the user opens and closes, and without a wait each re-entry would be a new request.
+    private var retryNotBefore = Date.distantPast
 
     /// The banner outlives the Compose slot that shows it.
     ///
@@ -42,7 +53,7 @@ final class BannerAdFactoryImpl: NSObject, AdBannerFactory, BannerViewDelegate {
         banner.removeFromSuperview()
         banner.rootViewController = UIApplication.shared.topMostViewController()
 
-        if !requested.contains(key) {
+        if !requested.contains(key) && Date() >= retryNotBefore {
             requested.insert(key)
             banner.load(Request())
         }
@@ -108,6 +119,8 @@ final class BannerAdFactoryImpl: NSObject, AdBannerFactory, BannerViewDelegate {
     // MARK: - BannerViewDelegate
 
     func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+        failuresInARow = 0
+        retryNotBefore = .distantPast
         Main_iosKt.trackAdEvent(event: "ad_loaded", params: ["ad_format": Self.adFormat])
         Main_iosKt.trackRevenueCatAdLoaded(
             adUnitId: Self.bannerListUnitID,
@@ -136,6 +149,10 @@ final class BannerAdFactoryImpl: NSObject, AdBannerFactory, BannerViewDelegate {
         if let key = key(of: bannerView) {
             requested.remove(key)
         }
+        let doublings = min(failuresInARow, Self.retryMaxDoublings)
+        failuresInARow += 1
+        let wait = min(Self.retryBaseSeconds * pow(2, Double(doublings)), Self.retryMaxSeconds)
+        retryNotBefore = Date().addingTimeInterval(wait)
         let nsError = error as NSError
         Main_iosKt.trackRevenueCatAdFailedToLoad(
             adUnitId: Self.bannerListUnitID,
