@@ -4,6 +4,8 @@ import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 
 /**
@@ -43,8 +45,23 @@ object AppMotion {
     /** 420ms — What's New story: one-shot fade/scale of the whole story when the screen appears. */
     const val StoryEnterMs = 420
 
-    /** 250ms — a swiped card flying off the deck, or springing back when the swipe falls short. */
+    /**
+     * 250ms — a swiped card flying off the deck from rest, and flying back in on Undo. A card thrown
+     * harder than that keeps the speed of the finger and takes less, down to [CardSwipeMinMs].
+     */
     const val CardSwipeMs = 250
+
+    /** 120ms — the shortest flight of a thrown card, however fast the finger was. */
+    const val CardSwipeMinMs = 120
+
+    /** 120ms — a cue that a drag has passed its threshold (the ring on a deck card) fading in or out. */
+    const val ThresholdCueMs = 120
+
+    /**
+     * A dragged card returning to rest when it is released short of its threshold. A spring, so it
+     * starts at the speed the finger let go with; it overshoots its rest place slightly.
+     */
+    val CardSettle: SpringSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 800f)
 
     /** Material 3 "emphasized" easing (reused from the segmented-control indicator). */
     val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)

@@ -54,6 +54,9 @@ object AppSize {
     /** 6dp — raised card elevation on desktop hover (the subtle lift on a rover row). */
     val cardElevationHover: Dp = 6.dp
 
+    /** 3dp — outline a card draws on itself to show a state it is in (a deck card past its swipe threshold). */
+    val cardStateOutline: Dp = 3.dp
+
     /** 112dp — fixed width of the full-height portrait thumbnail in a rover row. */
     val roverThumbWidth: Dp = 112.dp
 

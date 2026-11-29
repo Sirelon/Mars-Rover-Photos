@@ -199,6 +199,15 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   to use the classic prefetcher. The flags are temporary upstream (`TODO: b/536884365`); when a
   Compose bump removes them, re-test opening Curiosity's feed before reaching for another workaround.
 
+- **"The blurred area flickers while I drag, and stops at a certain point" — a `Modifier.blur`
+  inside a layer whose scale changes every frame.** On the Dig deck the card under the top one grew
+  from 94% to 100% with the drag, and its blurred backdrop shimmered on iOS until the drag reached
+  the threshold, where the scale stopped changing. A blur is rendered again for each size it is
+  drawn at, and each result differs a little. Translation and rotation of the top card do not show
+  it. Keep the size of a blurred layer fixed during a gesture and show depth another way: the card
+  under the top one is darkened and clears instead (`cardDim` in `screens/dig/DigScreen.kt`). It is
+  not recomposition — the scale was already read in the draw phase.
+
 **Driven progress / pager timers** — notes from four rounds on the What's New story bar
 (`screens/whatsnew/WhatsNewStoryScreen.kt`), each symptom looked like a different bug:
 
@@ -262,7 +271,7 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 | `AppSpacing` | `theme/AppSpacing.kt` | 8dp-grid **spacing** tokens. |
 | `AppSize` | `theme/AppSize.kt` | Component **dimension/radius** tokens (icon/card/hero/content-width, etc.). |
 | `AppTypography` | `theme/AppTypography.kt` | Semantic type aliases. |
-| `AppMotion` | `theme/AppMotion.kt` | Motion **tokens**: durations (screen slide, shared container, story page/catch-up/enter), `Emphasized` easing, `Photo`/`FavoriteBoundsTransform`. Route all transition timing through here. |
+| `AppMotion` | `theme/AppMotion.kt` | Motion **tokens**: durations (screen slide, shared container, story page/catch-up/enter, deck card swipe, threshold cue), `Emphasized` easing, the `CardSettle` spring, `Photo`/`FavoriteBoundsTransform`. Route all transition timing through here. |
 | `sharedPhoto` / `sharedFavorite` / `navFadeEnter` | `ui/SharedPhotoTransition.kt` | `Modifier` extensions for the photo grid/list ↔ viewer shared-element transition (keys, resize mode, bounds, overlay clip). Null-safe (no-op in previews). See **Motion**. |
 | `MarsRoverPhotosTheme` + palettes | `theme/Theme.kt` | Color schemes, brand overrides, dynamic color. |
 | `activeStatusColor()` | `theme/AppColors.kt` | Theme-aware "active / live / connected" green (`@Composable @ReadOnlyComposable`). Luminance-based: `#5BBF86` dark / `#2E9E63` light. Fills the **no-green-slot** gap (see Insights); use instead of a literal. |
@@ -289,16 +298,39 @@ for an icon-sized `CircularProgressIndicator`).
 
 **Dig deck (`screens/dig/DigScreen.kt`):** the second tab. An `AppCard` per photo: the photo
 uncropped (`ContentScale.Fit`) over a blurred `Crop` copy of itself (`AppSize.photoBackdropBlur`)
-and a `scrim` wash, inside `MarsRoverPhotosTheme(darkTheme = true)`; mission name and
-"camera · sol · date" under it. The top card follows a horizontal drag, tilts, and flies off past 30%
-of its width or on a fling (`AppMotion.CardSwipeMs`); the Keep / Skip buttons and the arrow keys
-fly it off the same way, and Undo flies the restored card back in from the side it left (ignored while a card is still flying off, so a pending swipe cannot land on the restored card). A "Keep" / "Skip" pill fades in while dragging and is hidden from screen
-readers, as are the cards under the top one. Two cards wait under the top one so their photos have
-loaded by the time they come up. The backdrop reads the photo's own bitmap through
-`placeholderCacheKey` (writer: the photo's `cacheKey` `photo_<id>`), so both appear together. A tap
-on the top card opens that one photo in the full-screen viewer (`Images` with a single id): the
-photo carries `sharedPhoto(id)` and the shared `photo_<id>` key, like the photo grids, and
-`DigViewModel.open` saves it to Room first, because the viewer reads photos from Room.
+and a `scrim` wash, inside `MarsRoverPhotosTheme(darkTheme = true)`; under it the mission name in
+`onSurface` and one line of "camera · sol · date", laid out so the camera name ellipsizes first and
+the sol and date stay whole. Two cards wait under the top one so their photos have loaded by the
+time they come up; the one right under it sits at full size under a `scrim` wash (`cardDim`) that
+clears as the top card is dragged to the threshold. The backdrop reads the photo's own bitmap through `placeholderCacheKey` (writer:
+the photo's `cacheKey` `photo_<id>`), so both appear together. A tap on the top card opens that one
+photo in the full-screen viewer (`Images` with a single id): the photo carries `sharedPhoto(id)` and
+the shared `photo_<id>` key, like the photo grids, and `DigViewModel.open` saves it to Room first,
+because the viewer reads photos from Room.
+- **Swipe.** The top card follows a horizontal drag, tilts, and flies off past 30% of its width or
+  on a fling. The Keep / Skip buttons and the arrow keys fly it off the same way; the arrow keys
+  swipe unless one of the action buttons has the focus. Undo flies the restored card back in from
+  the side it left (ignored while a card is still flying off, so a pending swipe cannot land on the
+  restored card).
+- **Motion.** A card flying off from rest takes `AppMotion.CardSwipeMs` on `Emphasized`; one thrown
+  faster than that keeps the speed of the finger, down to `CardSwipeMinMs`. A card released short of
+  the threshold returns on the `AppMotion.CardSettle` spring, started at the release velocity.
+- **Cues, all driven by one drag-progress lambda read in the draw phase** (1 at the threshold). While
+  the drag heads for a side: a "Keep" / "Skip" pill fades in on the card, the matching button grows
+  and the other fades (`swipeCue`), and `DigEdgeGlow` washes that edge of the screen. Once a release
+  would swipe: a ring on the card (`thresholdRing`, `AppSize.cardStateOutline`, fading over
+  `AppMotion.ThresholdCueMs`) and one `HapticFeedbackType.GestureThresholdActivate` tick. Buttons and
+  keys decide at once and do not tick. The pill, the ring and the cards under the top one are hidden
+  from screen readers.
+- **Colour.** Inside the deck the Mars accent (`secondary`) means Keep and nothing else: the Keep
+  button, the Keep pill, the Keep ring and the Keep edge wash. Skip is neutral (`outline`, an
+  outlined button). The selected tab label in the nav chrome is the same accent, as on every tab.
+- **Top bar.** Title "Dig", subtitle "Dig through raw photos. Keep the good ones." The subtitle
+  stays on one line at a 360dp width: `AppTopBar` has a fixed height and clips a second line.
+- **Actions row:** Undo, Skip, Keep. Skip and Keep sit side by side on the sides their swipes go to.
+- **Snackbar.** The "Saved to Favorites" notice is hosted inside the deck, aligned to the bottom of
+  the card, so it never covers Skip and Keep.
+
 Glyphs: `Style` (tab icon, a stack of cards), `Undo`.
 The tab sits behind the Remote Config boolean `dig_enabled` (`FeatureFlag.DIG`, default off; debug
 builds pin it on). `NavigationTabsViewModel` turns the flag into the set of hidden tabs, and
@@ -313,6 +345,9 @@ beside caption text), `favoriteButton` (44dp) / `favoriteButtonCompact` (36dp) f
 `roverInfoReserve` (40dp title-line trailing reserve clearing the overlaid info button),
 `cardElevationResting` (2dp) / `cardElevationHover` (6dp) for the hover-lift, `photoCardHeight`
 (200dp full-width photo card with text over it).
+
+**`AppSize` token (cards):** `cardStateOutline` (3dp outline a card draws on itself to show a state,
+such as a Dig card past its swipe threshold).
 
 **"Today on Mars" card (`screens/TodayOnMarsCard.kt`):** the first grid item on Rovers, spanning
 the full line and hidden while search is open. An `AppCard(onClick)` holding a `photoCardHeight` box:

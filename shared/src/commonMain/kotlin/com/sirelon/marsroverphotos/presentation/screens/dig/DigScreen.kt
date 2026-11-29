@@ -1,6 +1,7 @@
 package com.sirelon.marsroverphotos.presentation.screens.dig
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -25,6 +28,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,25 +37,37 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sirelon.marsroverphotos.data.paging.usesPageFeed
 import com.sirelon.marsroverphotos.presentation.theme.AppMotion
@@ -79,6 +95,7 @@ import com.sirelon.marsroverphotos.shared.resources.retry
 import com.sirelon.marsroverphotos.utils.formatDisplayDate
 import com.sirelon.marsroverphotos.utils.formatThousands
 import com.sirelon.marsroverphotos.utils.nasaImageLargeFallbackUrls
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -96,11 +113,23 @@ private const val FLY_OFF_WIDTHS = 1.5f
 /** Rotation of the top card at a full card width of drag, in degrees. */
 private const val MAX_ROTATION = 12f
 
-/** Scale of the card under the top one while the top card rests. */
-private const val UNDER_CARD_SCALE = 0.94f
+/** How dark the card under the top one is while the top card rests; it clears as the top card leaves. */
+private const val UNDER_CARD_DIM = 0.4f
 
 /** Darkens the blurred copy behind a photo so the photo stands out from it. */
 private const val BACKDROP_SCRIM_ALPHA = 0.45f
+
+/** How much the Keep or Skip button grows when the drag toward it reaches the swipe threshold. */
+private const val CUE_GROWTH = 0.06f
+
+/** How much the Keep or Skip button fades when the drag reaches the threshold of the other one. */
+private const val CUE_DIM = 0.4f
+
+/** Share of the deck width the wash on a screen edge covers. */
+private const val EDGE_GLOW_SPAN = 0.3f
+
+/** Opacity of the edge wash at its edge, for a drag at the swipe threshold. */
+private const val EDGE_GLOW_ALPHA = 0.4f
 
 @Composable
 fun DigScreen(
@@ -150,7 +179,7 @@ private fun DigContent(
                 title = { Text(text = "Dig", style = MaterialTheme.typography.headlineMedium) },
                 subtitle = {
                     Text(
-                        "Raw photos from every mission. Keep the good ones.",
+                        "Dig through raw photos. Keep the good ones.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -158,13 +187,13 @@ private fun DigContent(
                 windowInsets = WindowInsets(0, 0, 0, 0),
             )
         },
-        snackbarHost = { MarsSnackbar(snackbarHostState = snackbarHostState) },
     ) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when {
             state.cards.isNotEmpty() -> DigDeck(
                 cards = state.cards,
                 canUndo = state.canUndo,
+                snackbarHostState = snackbarHostState,
                 onKeep = onKeep,
                 onSkip = onSkip,
                 onUndo = onUndo,
@@ -184,16 +213,22 @@ private fun DigContent(
 }
 
 /**
- * The top card and the ones under it, with the Skip / Undo / Keep row below. Only the card
- * right under the top one shows; the rest sit behind it at the same scale so their photos load. The top card follows
+ * The top card and the ones under it, with the Undo / Skip / Keep row below. The cards under the
+ * top one are there so their photos load; the one right under it shows through as the top card
+ * moves away, darkened until the drag reaches the threshold. The top card follows
  * a horizontal drag and tilts with it; past [SWIPE_THRESHOLD] (or on a quick fling) it flies off
  * and the swipe is reported, otherwise it springs back. The buttons and the arrow keys fly it off
  * the same way, so every path looks alike. Undo flies the card back in from the side it left.
+ *
+ * A drag shows where it is heading: the matching button grows and the other one fades, and a wash
+ * comes up on that edge of the screen. Once the drag is past the threshold the card gets a ring and
+ * the device ticks, so the user knows a release now swipes.
  */
 @Composable
 private fun DigDeck(
     cards: List<DigUiState.Card>,
     canUndo: Boolean,
+    snackbarHostState: SnackbarHostState,
     onKeep: () -> Unit,
     onSkip: () -> Unit,
     onUndo: () -> Unit,
@@ -201,6 +236,7 @@ private fun DigDeck(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     val top = cards.first()
     // The last card that flew off and where it stopped; Undo flies it back in from there.
     var lastSwipe by remember { mutableStateOf<DeckSwipe?>(null) }
@@ -209,24 +245,69 @@ private fun DigDeck(
         Animatable(returning?.takeIf { it.photoId == top.photo.id }?.offset ?: 0f)
     }
     var flying by remember(top.photo.id) { mutableStateOf(false) }
+    // True while Undo flies the card back in: it is far from its place, but nothing is being decided.
+    var arriving by remember(top.photo.id) { mutableStateOf(returning?.photoId == top.photo.id) }
+    var dragging by remember { mutableStateOf(false) }
     var deckWidth by remember { mutableFloatStateOf(0f) }
+    var actionsFocused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
 
+    // The drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold.
+    val dragProgress = remember(top.photo.id) {
+        { if (arriving) 0f else offset.value / (deckWidth * SWIPE_THRESHOLD).coerceAtLeast(1f) }
+    }
+    // The side a release would swipe to: 1 for Keep, -1 for Skip, 0 while the drag is short of both.
+    val armed by remember(top.photo.id) {
+        derivedStateOf {
+            val progress = dragProgress()
+            when {
+                progress >= 1f -> 1
+                progress <= -1f -> -1
+                else -> 0
+            }
+        }
+    }
+    val ringAlpha = remember(top.photo.id) { Animatable(0f) }
+    // Lets the button and edge cues go while a decided card flies off, so they are at rest when
+    // the next card takes over.
+    val cueStrength = remember { Animatable(1f) }
+    val cueProgress = remember(top.photo.id) { { dragProgress() * cueStrength.value } }
+
     LaunchedEffect(top.photo.id) {
+        cueStrength.snapTo(1f)
         if (returning?.photoId != top.photo.id) return@LaunchedEffect
         returning = null
         offset.animateTo(0f, tween(AppMotion.CardSwipeMs, easing = AppMotion.Emphasized))
+        arriving = false
     }
 
-    fun swipe(keep: Boolean) {
+    LaunchedEffect(top.photo.id) {
+        snapshotFlow { armed }.collectLatest { side ->
+            // The buttons and the arrow keys decide at once; only a drag has a threshold to feel.
+            if (side != 0 && dragging) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            ringAlpha.animateTo(if (side != 0) 1f else 0f, tween(AppMotion.ThresholdCueMs))
+        }
+    }
+
+    /** [velocity] is the speed the finger let go with, in px/s; 0 for a button or a key. */
+    fun swipe(keep: Boolean, velocity: Float = 0f) {
         if (flying || deckWidth == 0f) return
         flying = true
         scope.launch {
-            val target = deckWidth * FLY_OFF_WIDTHS * if (keep) 1f else -1f
-            offset.animateTo(target, tween(AppMotion.CardSwipeMs, easing = AppMotion.Emphasized))
+            val side = if (keep) 1f else -1f
+            val target = deckWidth * FLY_OFF_WIDTHS * side
+            val flightMs = flightMs(distance = abs(target - offset.value), speed = velocity * side)
+            launch { cueStrength.animateTo(0f, tween(flightMs)) }
+            // A thrown card keeps the speed of the finger; any other starts from rest.
+            val easing = if (flightMs < AppMotion.CardSwipeMs) LinearEasing else AppMotion.Emphasized
+            offset.animateTo(target, tween(flightMs, easing = easing))
             lastSwipe = DeckSwipe(top.photo.id, target)
             if (keep) onKeep() else onSkip()
         }
+    }
+
+    fun settle(velocity: Float = 0f) {
+        scope.launch { offset.animateTo(0f, AppMotion.CardSettle, initialVelocity = velocity) }
     }
 
     fun undo() {
@@ -244,8 +325,9 @@ private fun DigDeck(
         modifier = modifier
             .focusRequester(focusRequester)
             .focusable()
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            .onKeyEvent { event ->
+                // On a focused button the arrow keys move the focus, as they do everywhere else.
+                if (actionsFocused || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when (event.key) {
                     Key.DirectionRight -> { swipe(keep = true); true }
                     Key.DirectionLeft -> { swipe(keep = false); true }
@@ -268,6 +350,8 @@ private fun DigDeck(
             ) {
                 // Drawn under-card first. Keyed by photo, so the card under the top one keeps its
                 // loaded image when it moves up.
+                val underCardShape = MaterialTheme.shapes.large
+                val underCardDim = MaterialTheme.colorScheme.scrim
                 cards.asReversed().forEach { card ->
                     key(card.photo.id) {
                         val isTop = card.photo.id == top.photo.id
@@ -279,27 +363,35 @@ private fun DigDeck(
                             } else {
                                 null
                             },
-                            dragProgress = {
-                                if (isTop) offset.value / (deckWidth * SWIPE_THRESHOLD).coerceAtLeast(1f) else 0f
-                            },
+                            dragProgress = if (isTop) dragProgress else NoDrag,
+                            ringAlpha = { if (isTop) ringAlpha.value else 0f },
                             modifier = if (isTop) {
                                 Modifier
                                     .pointerInput(card.photo.id) {
                                         val velocity = VelocityTracker()
                                         val flingSpeed = size.width * FLING_WIDTHS_PER_SECOND
                                         detectHorizontalDragGestures(
-                                            onDragStart = { velocity.resetTracking() },
+                                            onDragStart = {
+                                                velocity.resetTracking()
+                                                dragging = true
+                                            },
                                             onDragEnd = {
+                                                dragging = false
                                                 val speed = velocity.calculateVelocity().x
-                                                val distance = size.width * SWIPE_THRESHOLD
-                                                when {
-                                                    offset.value > distance || speed > flingSpeed -> swipe(keep = true)
-                                                    offset.value < -distance || speed < -flingSpeed -> swipe(keep = false)
-                                                    else -> scope.launch { offset.animateTo(0f, tween(AppMotion.CardSwipeMs)) }
+                                                val keep = armed == 1 || speed > flingSpeed
+                                                if (keep || armed == -1 || speed < -flingSpeed) {
+                                                    // A flick decides on release, short of the threshold.
+                                                    if (armed == 0) {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                                    }
+                                                    swipe(keep = keep, velocity = speed)
+                                                } else {
+                                                    settle(velocity = speed)
                                                 }
                                             },
                                             onDragCancel = {
-                                                scope.launch { offset.animateTo(0f, tween(AppMotion.CardSwipeMs)) }
+                                                dragging = false
+                                                settle()
                                             },
                                         ) { change, dragAmount ->
                                             if (flying) return@detectHorizontalDragGestures
@@ -315,31 +407,84 @@ private fun DigDeck(
                             } else {
                                 // Waiting under the top card: not something to read out yet.
                                 val isNext = card.photo.id == cards.getOrNull(1)?.photo?.id
-                                Modifier.clearAndSetSemantics {}.graphicsLayer {
-                                    // Grows to full size as the top card is dragged away.
+                                // Darkened, not scaled: the blurred backdrop is drawn again for
+                                // every size, so a card that grows with the drag flickers.
+                                Modifier.clearAndSetSemantics {}.cardDim(underCardShape, underCardDim) {
+                                    // Clears as the top card is dragged away.
                                     val progress = if (isNext) {
-                                        (abs(offset.value) / (size.width * SWIPE_THRESHOLD)).coerceIn(0f, 1f)
+                                        (abs(offset.value) / (deckWidth * SWIPE_THRESHOLD).coerceAtLeast(1f)).coerceIn(0f, 1f)
                                     } else {
                                         0f
                                     }
-                                    val scale = UNDER_CARD_SCALE + (1f - UNDER_CARD_SCALE) * progress
-                                    scaleX = scale
-                                    scaleY = scale
+                                    UNDER_CARD_DIM * (1f - progress)
                                 }
                             },
                         )
                     }
                 }
+                // Over the caption of the card, so it never covers Skip and Keep.
+                MarsSnackbar(
+                    snackbarHostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
             Spacer(Modifier.height(AppSpacing.lg))
             DigActions(
                 canUndo = canUndo,
+                dragProgress = cueProgress,
                 onKeep = { swipe(keep = true) },
                 onSkip = { swipe(keep = false) },
                 onUndo = ::undo,
+                modifier = Modifier.onFocusChanged { actionsFocused = it.hasFocus },
             )
         }
+        DigEdgeGlow(progress = cueProgress, modifier = Modifier.matchParentSize())
     }
+}
+
+/** The drag of a card that is not being dragged: the ones waiting under the top card. */
+private val NoDrag: () -> Float = { 0f }
+
+/**
+ * How long a swiped card takes to fly [distance] px. One thrown faster than the standard flight
+ * keeps the [speed] of the finger (px/s toward the side it leaves by); any other takes
+ * [AppMotion.CardSwipeMs].
+ */
+private fun flightMs(distance: Float, speed: Float): Int {
+    if (speed <= 0f) return AppMotion.CardSwipeMs
+    return (distance / speed * 1000f).toInt().coerceIn(AppMotion.CardSwipeMinMs, AppMotion.CardSwipeMs)
+}
+
+/**
+ * A wash on the screen edge the top card is heading for: coral on the right for Keep, neutral on
+ * the left for Skip, as strong as the drag is far. Drawn over the deck and takes no input.
+ * [progress] is the drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold.
+ */
+@Composable
+private fun DigEdgeGlow(progress: () -> Float, modifier: Modifier = Modifier) {
+    val keep = MaterialTheme.colorScheme.secondary
+    val skip = MaterialTheme.colorScheme.outline
+    Spacer(
+        modifier.drawBehind {
+            val drag = progress()
+            val strength = abs(drag).coerceIn(0f, 1f)
+            if (strength == 0f) return@drawBehind
+            val span = size.width * EDGE_GLOW_SPAN
+            val color = if (drag > 0f) keep else skip
+            val edge = if (drag > 0f) size.width else 0f
+            val inner = if (drag > 0f) size.width - span else span
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(color.copy(alpha = EDGE_GLOW_ALPHA), color.copy(alpha = 0f)),
+                    startX = edge,
+                    endX = inner,
+                ),
+                topLeft = Offset(minOf(edge, inner), 0f),
+                size = Size(span, size.height),
+                alpha = strength,
+            )
+        },
+    )
 }
 
 /** A card that left the deck: which photo, and the offset it flew off to. */
@@ -349,16 +494,30 @@ private data class DeckSwipe(val photoId: String, val offset: Float)
  * One photo of the deck: the whole photo over a blurred copy of itself, with what it is under it.
  * A tap calls [onOpen], which shows the photo full screen; null for the cards under the top one.
  * [dragProgress] is the drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold;
- * it fades in the matching label. Read only in the draw phase.
+ * it fades in the matching label. [ringAlpha] is 1 once a release would swipe the card; it shows
+ * a ring in the colour of that side. Both are read only in the draw phase.
  */
 @Composable
 private fun DigCard(
     card: DigUiState.Card,
     onOpen: (() -> Unit)?,
     dragProgress: () -> Float,
+    ringAlpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    AppCard(modifier = modifier.fillMaxSize(), onClick = onOpen) {
+    val keepRing = MaterialTheme.colorScheme.secondary
+    val skipRing = MaterialTheme.colorScheme.outline
+    AppCard(
+        modifier = modifier
+            .fillMaxSize()
+            .thresholdRing(
+                shape = MaterialTheme.shapes.large,
+                width = AppSize.cardStateOutline,
+                alpha = ringAlpha,
+                color = { if (dragProgress() >= 0f) keepRing else skipRing },
+            ),
+        onClick = onOpen,
+    ) {
         // A photo with labels over it: a permanently dark region, see DESIGN_SYSTEM.md › Color.
         MarsRoverPhotosTheme(darkTheme = true) {
             Box(
@@ -420,30 +579,91 @@ private fun DigCard(
             Text(
                 text = card.missionName,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = card.details(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            DigCardDetails(camera = card.cameraLabel(), taken = card.takenLabel())
         }
     }
 }
 
-/** "MAST RIGHT · Sol 1,234 · May 26, 2016"; each part only when the photo has it. */
-private fun DigUiState.Card.details(): String {
-    val camera = (photo.camera?.fullName?.takeIf { it.isNotBlank() } ?: photo.camera?.name)
+/**
+ * "MAST RIGHT · Sol 1,234 · May 26, 2016" on one line. When the line is too long the camera name
+ * gives way first, so the sol and the date stay whole.
+ */
+@Composable
+private fun DigCardDetails(camera: String?, taken: String, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodyMedium
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(modifier = modifier) {
+        if (camera != null) {
+            Text(
+                text = camera,
+                modifier = Modifier.weight(1f, fill = false),
+                style = style,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // Always there, even when empty, so every card has a caption of the same height.
+        Text(
+            text = if (camera != null && taken.isNotEmpty()) " · $taken" else taken,
+            style = style,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** "MAST RIGHT": the full name of the camera, or its short one; null when the photo names none. */
+private fun DigUiState.Card.cameraLabel(): String? =
+    (photo.camera?.fullName?.takeIf { it.isNotBlank() } ?: photo.camera?.name)
         ?.replace('_', ' ')
+        ?.takeIf { it.isNotBlank() }
+
+/** "Sol 1,234 · May 26, 2016"; each part only when the photo has it. */
+private fun DigUiState.Card.takenLabel(): String {
     // Spirit and Opportunity come from images.nasa.gov, which has no sol (stored as 0). A sol-keyed
     // mission shows sol 0 — Viking's first photo from the surface was taken on it.
     val sol = if (photo.sol != 0L || !photo.roverId.usesPageFeed()) "Sol ${formatThousands(photo.sol)}" else null
     val date = photo.earthDate.takeIf { it.isNotBlank() }?.let(::formatDisplayDate)
-    return listOfNotNull(camera, sol, date).joinToString(" · ")
+    return listOfNotNull(sol, date).joinToString(" · ")
+}
+
+/** Darkens a card of [shape] with [color] at [alpha], which is read in the draw phase. */
+private fun Modifier.cardDim(shape: CornerBasedShape, color: Color, alpha: () -> Float): Modifier =
+    drawWithContent {
+        drawContent()
+        val dim = alpha()
+        if (dim <= 0f) return@drawWithContent
+        drawRoundRect(color = color, cornerRadius = CornerRadius(shape.topStart.toPx(size, this)), alpha = dim)
+    }
+
+/**
+ * Outlines a card of [shape] with a ring of [width] drawn just inside its edge. [alpha] and
+ * [color] are read in the draw phase, so the ring can fade and change side without recomposing.
+ */
+private fun Modifier.thresholdRing(
+    shape: CornerBasedShape,
+    width: Dp,
+    alpha: () -> Float,
+    color: () -> Color,
+): Modifier = drawWithContent {
+    drawContent()
+    val ringAlpha = alpha()
+    if (ringAlpha <= 0f) return@drawWithContent
+    val stroke = width.toPx()
+    drawRoundRect(
+        color = color(),
+        topLeft = Offset(stroke / 2, stroke / 2),
+        size = Size(size.width - stroke, size.height - stroke),
+        cornerRadius = CornerRadius((shape.topStart.toPx(size, this) - stroke / 2).coerceAtLeast(0f)),
+        style = Stroke(stroke),
+        alpha = ringAlpha,
+    )
 }
 
 @Composable
@@ -469,27 +689,45 @@ private fun BoxScope.DragLabel(
     )
 }
 
+/**
+ * Undo, then Skip and Keep side by side, on the sides their swipes go to. [dragProgress] is the
+ * drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold: the button the drag is
+ * heading for grows and the other one fades.
+ */
 @Composable
 private fun DigActions(
     canUndo: Boolean,
+    dragProgress: () -> Float,
     onKeep: () -> Unit,
     onSkip: () -> Unit,
     onUndo: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
     ) {
-        AppOutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f)) {
+        IconButton(onClick = onUndo, enabled = canUndo) {
+            MaterialSymbolIcon(symbol = MaterialSymbol.Undo, contentDescription = "Undo")
+        }
+        AppOutlinedButton(
+            onClick = onSkip,
+            modifier = Modifier.weight(1f).swipeCue { -dragProgress() },
+        ) {
             MaterialSymbolIcon(symbol = MaterialSymbol.Close, contentDescription = null, size = AppSize.icon)
             Spacer(Modifier.width(AppSpacing.sm))
             Text("Skip")
         }
-        IconButton(onClick = onUndo, enabled = canUndo) {
-            MaterialSymbolIcon(symbol = MaterialSymbol.Undo, contentDescription = "Undo")
-        }
-        AppButton(onClick = onKeep, modifier = Modifier.weight(1f)) {
+        AppButton(
+            onClick = onKeep,
+            modifier = Modifier.weight(1f).swipeCue(dragProgress),
+            // The Mars accent: on this screen it means Keep, on the button, the drag label and the ring.
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+            ),
+        ) {
             MaterialSymbolIcon(
                 symbol = MaterialSymbol.Favorite,
                 contentDescription = null,
@@ -500,4 +738,17 @@ private fun DigActions(
             Text("Keep")
         }
     }
+}
+
+/**
+ * Grows a button by [CUE_GROWTH] as the drag heads its way and fades it by [CUE_DIM] as the drag
+ * heads the other way. [toward] is 1 when the drag reaches this button's swipe threshold and -1
+ * at the other one's; it is read in the draw phase.
+ */
+private fun Modifier.swipeCue(toward: () -> Float): Modifier = graphicsLayer {
+    val drag = toward()
+    val scale = 1f + drag.coerceIn(0f, 1f) * CUE_GROWTH
+    scaleX = scale
+    scaleY = scale
+    alpha = 1f - (-drag).coerceIn(0f, 1f) * CUE_DIM
 }
