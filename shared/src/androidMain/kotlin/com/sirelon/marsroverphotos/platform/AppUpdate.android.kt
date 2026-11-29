@@ -2,6 +2,7 @@ package com.sirelon.marsroverphotos.platform
 
 import android.app.Activity
 import android.content.Context
+import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.model.ActivityResult
@@ -38,10 +39,7 @@ class AndroidAppUpdate(
         return try {
             val manager = AppUpdateManagerFactory.create(context)
             val info = manager.requestAppUpdateInfo()
-            // IN_PROGRESS: the user left an immediate update half way; Play resumes it.
-            val offered = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE ||
-                info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
-            if (!offered || !info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+            if (!info.offersImmediateUpdate()) {
                 Logger.d(TAG) { "No immediate in-app update offered (availability=${info.updateAvailability()})" }
                 return false
             }
@@ -61,6 +59,28 @@ class AndroidAppUpdate(
             Logger.w(TAG) { "In-app update failed: ${e.message}" }
             false
         }
+    }
+
+    /**
+     * Asks Play, never the release notes: a Galaxy Store or sideloaded install, a user outside a
+     * staged rollout, and a debug build all get `false` here, so the forced-update gate leaves them
+     * alone instead of blocking them with no way out.
+     */
+    override suspend fun isUpdateOffered(): Boolean = try {
+        AppUpdateManagerFactory.create(context).requestAppUpdateInfo().offersImmediateUpdate()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Logger.w(TAG) { "In-app update check failed: ${e.message}" }
+        false
+    }
+
+    // IN_PROGRESS: the user left an immediate update half way; Play resumes it.
+    private fun AppUpdateInfo.offersImmediateUpdate(): Boolean {
+        val availability = updateAvailability()
+        val offered = availability == UpdateAvailability.UPDATE_AVAILABLE ||
+            availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+        return offered && isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
     }
 
     companion object {

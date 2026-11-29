@@ -36,11 +36,11 @@ not show.
 | Paging, `NasaApi`, a rover's photo source, the Viking or Phoenix catalogue, photos by Earth date (`DayOnMarsRepository`) | [docs/PHOTO_FEED.md](docs/PHOTO_FEED.md) |
 | Support screen, RevenueCat, feature flags, ads, UMP / ATT prompts | [docs/MONETIZATION.md](docs/MONETIZATION.md) |
 | When a consent prompt shows, what a purchase unlocks, an SDK that collects data | [iosApp/APP_STORE_PRIVACY_CHECKLIST.md](iosApp/APP_STORE_PRIVACY_CHECKLIST.md): the App Store answers must match the code |
-| Version number, release notes, fastlane lanes, Galaxy Store | [docs/RELEASE.md](docs/RELEASE.md); cut a release with the `store-release` skill |
+| Version number, release notes, forced updates, fastlane lanes, Galaxy Store | [docs/RELEASE.md](docs/RELEASE.md); cut a release with the `store-release` skill |
 | Looking at or driving the UI | [docs/DESKTOP_HOT_RELOAD.md](docs/DESKTOP_HOT_RELOAD.md) |
 | iOS build, Xcode project, SwiftPM linkage | [iosApp/README.md](iosApp/README.md) |
 | Startup path, photo grid, the `roverCard` / `photoGrid` test tags | [baselineprofile/README.md](baselineprofile/README.md) |
-| Deep links, notification tap targets | [docs/DEEP_LINKING.md](docs/DEEP_LINKING.md), [docs/PUSH_NOTIFICATIONS.md](docs/PUSH_NOTIFICATIONS.md) |
+| A new screen, deep links, notification tap targets, announcement cards | [docs/DEEP_LINKING.md](docs/DEEP_LINKING.md), [docs/PUSH_NOTIFICATIONS.md](docs/PUSH_NOTIFICATIONS.md) |
 | Store screenshots (render, caption, upload) | the `mars-store-screenshots` skill, [its reference](.claude/skills/mars-store-screenshots/reference.md) |
 | Driving the app on a device with Maestro | [.maestro/README.md](.maestro/README.md) |
 | Web / WASM target | [docs/WASM_WEB_SUPPORT.md](docs/WASM_WEB_SUPPORT.md) |
@@ -89,7 +89,7 @@ slug (`sol-feed`, `dark-theme`). The file is gitignored and the next `assembleDe
 layer); every screen that shows data gets a ViewModel registered with `viewModelOf(::X)`, even when
 the data is currently static; ViewModel state is always observable (`StateFlow`/`Flow`, never a
 plain `val`) with one-shot signals as `Channel`/`SharedFlow`; navigation composables route but never
-make business decisions; top-level type names must stand alone (`Release.Change`, not `Change`); and
+make business decisions; every new screen ships with a deep link (dialogs and single photos excepted); top-level type names must stand alone (`Release.Change`, not `Change`); and
 behaviour goes in `commonMain` even when one platform's data found the problem — a platform source
 set holds only what common code cannot express, and an engine setting goes into every `actual`.
 It ends with a pre-review self-check list.

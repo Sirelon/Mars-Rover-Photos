@@ -1,9 +1,11 @@
 package com.sirelon.marsroverphotos.data.network
 
 import com.sirelon.marsroverphotos.data.network.models.ReleaseDto
+import com.sirelon.marsroverphotos.data.network.models.requiredVersion
 import com.sirelon.marsroverphotos.data.network.models.isActiveOn
 import com.sirelon.marsroverphotos.platform.AppStore
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -39,5 +41,16 @@ class ReleaseActiveFlagsTest {
             assertTrue(live.isActiveOn(store))
             assertFalse(pending.isActiveOn(store))
         }
+    }
+
+    @Test
+    fun requiredVersionIsTheHighestForcedRelease() {
+        val releases = listOf(
+            ReleaseDto(version = "5.9.0", forceUpdate = true),
+            ReleaseDto(version = "5.10.0", forceUpdate = true),
+            ReleaseDto(version = "5.11.0"),
+        )
+        assertEquals("5.10.0", releases.requiredVersion())
+        assertEquals(null, listOf(ReleaseDto(version = "5.11.0")).requiredVersion())
     }
 }

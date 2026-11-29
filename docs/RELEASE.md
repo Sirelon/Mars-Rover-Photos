@@ -29,7 +29,8 @@ build, otherwise a what's-new card for the installed build once after an update.
 update card on Android starts Play's own in-app update screen (`platform/AppUpdate`); where Play
 offers none, and on iOS, the tap opens the store listing. The update card does not require an entry
 matching the installed version exactly, but with nothing published at all there is no release to
-nudge toward. Each change names its icon with a Material Symbols ligature (`"rocket_launch"`); the
+nudge toward. A change may carry a `link`; its story page then shows an **Open** button
+([DEEP_LINKING.md](DEEP_LINKING.md) § Links in remote content). Each change names its icon with a Material Symbols ligature (`"rocket_launch"`); the
 script warns for any name missing from the `MaterialSymbol` enum, which would silently render the
 default symbol. Regenerate the JSON with the `release-notes` skill.
 
@@ -48,6 +49,27 @@ script keeps any of these flags it finds true in Firestore, so the JSON may stil
 contents of `fastlane/AuthKey_G5TTXS7GV3.p8`) and `FIRESTORE_KEY_JSON` (a service account key with
 the `roles/datastore.user` role on `mars-rover-photos`). If a secret is missing, the run fails and
 GitHub sends the owner an email.
+
+### Forcing an update
+Set `"forceUpdate": true` on a release in `scripts/release-notes.json` and publish. A value set only
+on the Firestore document works at once but is lost at the next publish, which rewrites every field
+except the `active` flags. Every build older than that version must then update before it
+can be used. When several releases carry the flag, the highest one counts.
+
+The app reads the flag only from releases active on its own store, so nobody is pushed toward a
+version their store does not serve yet. The check runs once per launch, after the release notes
+load; until then, and whenever the fetch fails, the app works as usual.
+
+- **iOS** blocks on the flag alone: a full-window "Update required" screen with one **Update**
+  button that opens the App Store listing. There is no back and no dismiss.
+- **Android** blocks only while Play itself offers the update (`AppUpdate.isUpdateOffered`). Play's
+  full-screen update opens at once, and the same blocking screen sits under it for a user who backs
+  out. Galaxy Store and sideloaded installs, a user outside a staged rollout, and debug builds
+  installed with adb get no offer from Play, so they are never blocked.
+- **Desktop** never blocks: it has no store.
+
+To lift the block, set `forceUpdate` back to `false`. The decision lives in
+`ForceUpdateViewModel`; the screen is `ForceUpdateScreen`.
 
 ## Store releases
 Cutting a release goes through the `store-release` skill (`.claude/skills/store-release/SKILL.md`),

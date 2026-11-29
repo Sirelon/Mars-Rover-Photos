@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.NavMetadataKey
 import androidx.navigation3.runtime.metadata
 import androidx.navigation3.ui.NavDisplay
+import androidx.compose.ui.platform.LocalUriHandler
 import com.sirelon.marsroverphotos.presentation.navigation.AppDestination
 import com.sirelon.marsroverphotos.presentation.navigation.LocalAppNavigator
 import com.sirelon.marsroverphotos.presentation.theme.AppMotion
@@ -35,6 +36,7 @@ internal object ImagesDestinationKey : NavMetadataKey<Boolean>
 val navigationModule = module {
     navigation<AppDestination.Rovers> {
         val navigator = LocalAppNavigator.current
+        val uriHandler = LocalUriHandler.current
         RoversScreen(
             onNavigateToPhotos = dropUnlessResumed { roverId ->
                 navigator.navigate(AppDestination.Photos(roverId))
@@ -44,6 +46,9 @@ val navigationModule = module {
             },
             onOpenWhatsNewStory = dropUnlessResumed { version ->
                 navigator.navigate(AppDestination.WhatsNewStory(version))
+            },
+            onOpenLink = dropUnlessResumed { link ->
+                navigator.openLink(link, openWeb = uriHandler::openUri)
             },
         )
     }

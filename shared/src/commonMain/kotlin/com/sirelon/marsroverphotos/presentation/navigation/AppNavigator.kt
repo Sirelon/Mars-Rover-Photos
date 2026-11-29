@@ -60,6 +60,28 @@ class AppNavigator(
         }
     }
 
+    /**
+     * Opens [link]. A tab (Rovers, Dig, Favorites, Popular, About) replaces the stack, the same as a
+     * tab-bar tap; every other screen is pushed on top of what the user is looking at.
+     */
+    fun open(link: DeepLink) {
+        val destination = link.toDestination()
+        if (destination in topLevelDestinations) selectTopLevel(destination) else navigate(destination)
+    }
+
+    /**
+     * Opens a link that arrived as text from remote content: an app deep link through [open], an
+     * `https` page through [openWeb]. Anything else is ignored — callers only offer links that pass
+     * [isOpenableLink].
+     */
+    fun openLink(link: String, openWeb: (String) -> Unit) {
+        val deepLink = parseDeepLink(link)
+        when {
+            deepLink != null -> open(deepLink)
+            isOpenableLink(link) -> openWeb(link)
+        }
+    }
+
     fun goBack(): Boolean {
         if (backStack.size <= 1) {
             return false
@@ -68,6 +90,15 @@ class AppNavigator(
         return true
     }
 }
+
+/** The destinations the tab bar / rail switches between. */
+private val topLevelDestinations = setOf(
+    AppDestination.Rovers,
+    AppDestination.Dig,
+    AppDestination.Favorite,
+    AppDestination.Popular,
+    AppDestination.About,
+)
 
 val LocalAppNavigator = staticCompositionLocalOf<AppNavigator> {
     error("AppNavigator not provided")

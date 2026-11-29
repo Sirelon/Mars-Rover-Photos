@@ -1,10 +1,16 @@
 package com.sirelon.marsroverphotos.presentation.navigation
 
 /**
- * Deep link targets supported by the app.
+ * Deep link targets supported by the app. Every public form has a URI in [parseDeepLink]; the
+ * destination each one opens, and whether it opens as a tab or on top of the stack, is
+ * [toDestination] and [AppNavigator.open].
  */
 sealed class DeepLink {
+    /** A rover's photo feed. */
     data class Rover(val id: Long) : DeepLink()
+
+    /** A rover's mission info. */
+    data class Mission(val roverId: Long) : DeepLink()
 
     /**
      * Open one image by its id. Internal only — the home-screen widget hands it over as an intent
@@ -17,4 +23,38 @@ sealed class DeepLink {
      * [version] is null or no active notes exist for it.
      */
     data class WhatsNew(val version: String? = null) : DeepLink()
+
+    data object Dig : DeepLink()
+
+    data object Favorites : DeepLink()
+
+    data object Popular : DeepLink()
+
+    data object About : DeepLink()
+
+    data object Support : DeepLink()
+
+    data object Ukraine : DeepLink()
+}
+
+/**
+ * The screen a link lands on.
+ *
+ * A [DeepLink.WhatsNew] that names a version is routed on the URI alone, without waiting to see
+ * whether the notes carry it: `WhatsNewStoryScreen` resolves the release once Firestore answers and
+ * moves on to the version list when there is nothing to show. Waiting here instead would be worse
+ * than redundant — the adaptive-layout switch on first render cancels it, so a cold launch from a
+ * notification tap would navigate nowhere.
+ */
+fun DeepLink.toDestination(): AppDestination = when (this) {
+    is DeepLink.Rover -> AppDestination.Photos(id)
+    is DeepLink.Mission -> AppDestination.Mission(roverId)
+    is DeepLink.Image -> AppDestination.Images(photoIds = listOf(id), selectedId = id)
+    is DeepLink.WhatsNew -> version?.let { AppDestination.WhatsNewStory(it) } ?: AppDestination.AllVersions
+    DeepLink.Dig -> AppDestination.Dig
+    DeepLink.Favorites -> AppDestination.Favorite
+    DeepLink.Popular -> AppDestination.Popular
+    DeepLink.About -> AppDestination.About
+    DeepLink.Support -> AppDestination.Support
+    DeepLink.Ukraine -> AppDestination.Ukraine
 }

@@ -51,4 +51,41 @@ class AppNavigatorTest {
             navigator.backStack.toList(),
         )
     }
+
+    @Test
+    fun `a tab link replaces the stack`() {
+        val navigator = navigatorOf(AppDestination.Rovers, AppDestination.Photos(roverId = 5))
+
+        navigator.open(DeepLink.Dig)
+
+        assertEquals(listOf<NavKey>(AppDestination.Dig), navigator.backStack.toList())
+    }
+
+    @Test
+    fun `a screen link is pushed on top`() {
+        val navigator = navigatorOf(AppDestination.Favorite)
+
+        navigator.open(DeepLink.Mission(roverId = 5))
+
+        assertEquals(
+            listOf<NavKey>(AppDestination.Favorite, AppDestination.Mission(roverId = 5)),
+            navigator.backStack.toList(),
+        )
+    }
+
+    @Test
+    fun `openLink sends web pages out and ignores unknown links`() {
+        val navigator = navigatorOf(AppDestination.Rovers)
+        val opened = mutableListOf<String>()
+
+        navigator.openLink("https://example.com/post", opened::add)
+        navigator.openLink("marsrover://not-a-screen", opened::add)
+        navigator.openLink("marsrover://support", opened::add)
+
+        assertEquals(listOf("https://example.com/post"), opened)
+        assertEquals(
+            listOf<NavKey>(AppDestination.Rovers, AppDestination.Support),
+            navigator.backStack.toList(),
+        )
+    }
 }

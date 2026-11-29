@@ -41,6 +41,9 @@ import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.theme.MarsRoverPhotosTheme
 import com.sirelon.marsroverphotos.presentation.theme.supportsDynamicColor
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import com.sirelon.marsroverphotos.presentation.screens.ForceUpdateScreen
+import com.sirelon.marsroverphotos.presentation.viewmodels.ForceUpdateViewModel
 import kotlin.time.Clock
 
 /**
@@ -153,6 +156,14 @@ private fun AppContent(
     deepLink: DeepLink?,
     onDeepLinkConsumed: (() -> Unit)?
 ) {
+    // Whether this build is too old to use is ForceUpdateViewModel's call. The blocking screen
+    // replaces the whole app, so nothing behind it can be reached; a pending deep link waits.
+    val forceUpdateViewModel: ForceUpdateViewModel = koinViewModel()
+    val updateRequired by forceUpdateViewModel.updateRequired.collectAsStateWithLifecycle()
+    if (updateRequired) {
+        ForceUpdateScreen(viewModel = forceUpdateViewModel)
+        return
+    }
     AppNavigation(
         modifier = Modifier.fillMaxSize(),
         deepLink = deepLink,

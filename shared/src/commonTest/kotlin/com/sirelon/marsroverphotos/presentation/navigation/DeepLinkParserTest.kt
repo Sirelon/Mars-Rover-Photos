@@ -2,7 +2,9 @@ package com.sirelon.marsroverphotos.presentation.navigation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DeepLinkParserTest {
 
@@ -58,9 +60,34 @@ class DeepLinkParserTest {
     }
 
     @Test
+    fun mission_parsesRoverId() {
+        assertEquals(DeepLink.Mission(5), parseDeepLink("marsrover://mission/5"))
+        assertEquals(DeepLink.Mission(3), parseDeepLink("https://marsroverphotos.app/mission/3"))
+        assertNull(parseDeepLink("marsrover://mission"))
+        assertNull(parseDeepLink("marsrover://mission/curiosity"))
+    }
+
+    @Test
+    fun screenLinks_parseWithoutId() {
+        assertEquals(DeepLink.Dig, parseDeepLink("marsrover://dig"))
+        assertEquals(DeepLink.Favorites, parseDeepLink("marsrover://favorites"))
+        assertEquals(DeepLink.Popular, parseDeepLink("marsrover://popular/"))
+        assertEquals(DeepLink.About, parseDeepLink("marsrover://About"))
+        assertEquals(DeepLink.Support, parseDeepLink("marsrover://support?utm_source=push"))
+        assertEquals(DeepLink.Ukraine, parseDeepLink("marsrover://ukraine"))
+    }
+
+    @Test
+    fun openableLink_acceptsAppLinksAndHttpsOnly() {
+        assertTrue(isOpenableLink("marsrover://dig"))
+        assertTrue(isOpenableLink("https://example.com/blog/post"))
+        assertFalse(isOpenableLink("http://example.com"))
+        assertFalse(isOpenableLink("marsrover://screen-from-a-newer-build"))
+        assertFalse(isOpenableLink(""))
+    }
+
+    @Test
     fun unknownKind_returnsNull() {
-        assertNull(parseDeepLink("marsrover://mission/5"))
-        assertNull(parseDeepLink("https://marsroverphotos.app/mission/5"))
         // Single-photo links are not a supported form: nothing emits them and only cached photos
         // could have been shown.
         assertNull(parseDeepLink("marsrover://photo/12345"))

@@ -3,6 +3,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.window.ComposeUIViewController
 import com.sirelon.marsroverphotos.data.support.RevenueCatAdEvents
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
+import com.sirelon.marsroverphotos.platform.APP_STORE_URL
 import com.sirelon.marsroverphotos.platform.BuildInfo
 import com.sirelon.marsroverphotos.platform.ConsentPromptGate
 import com.sirelon.marsroverphotos.platform.PushNotifications
@@ -128,7 +129,7 @@ fun MainViewController(): UIViewController {
             deepLink = deepLink,
             onDeepLinkConsumed = { pendingDeepLink.value = null },
             appVersion = BuildInfo.versionName,
-            rateAppUrl = "https://apps.apple.com/app/mars-rover-photos"
+            rateAppUrl = APP_STORE_URL
         )
     }
 }

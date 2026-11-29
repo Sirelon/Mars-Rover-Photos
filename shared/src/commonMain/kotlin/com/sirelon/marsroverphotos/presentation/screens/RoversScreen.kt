@@ -58,6 +58,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.sirelon.marsroverphotos.domain.announcements.Announcement
 import com.sirelon.marsroverphotos.domain.models.Rover
 import com.sirelon.marsroverphotos.domain.repositories.RoverCoversRepository
 import com.sirelon.marsroverphotos.presentation.theme.AppSize
@@ -71,6 +72,8 @@ import com.sirelon.marsroverphotos.presentation.ui.AppNoticeCard
 import com.sirelon.marsroverphotos.presentation.ui.appContentWidth
 import com.sirelon.marsroverphotos.presentation.viewmodels.WhatsNewCard
 import com.sirelon.marsroverphotos.presentation.viewmodels.WhatsNewViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.AnnouncementsViewModel
+import com.sirelon.marsroverphotos.presentation.ui.materialSymbolOrDefault
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
 import com.sirelon.marsroverphotos.presentation.ui.StatusBadge
@@ -102,6 +105,7 @@ fun RoversScreen(
     onNavigateToPhotos: (Long) -> Unit,
     onMissionInfoClick: (Long) -> Unit,
     onOpenWhatsNewStory: (version: String) -> Unit,
+    onOpenLink: (link: String) -> Unit,
 ) {
     val viewModel: RoversViewModel = koinViewModel()
     val rovers by viewModel.rovers.collectAsStateWithLifecycle()
@@ -121,6 +125,12 @@ fun RoversScreen(
     val scope = rememberCoroutineScope()
     LaunchedEffect(whatsNewCard) {
         if (whatsNewCard != null) whatsNewViewModel.onCardShown(whatsNewCard)
+    }
+
+    val announcementsViewModel: AnnouncementsViewModel = koinViewModel()
+    val announcements by announcementsViewModel.announcements.collectAsStateWithLifecycle()
+    LaunchedEffect(announcements) {
+        announcements.forEach(announcementsViewModel::onShown)
     }
 
     RoversContent(
@@ -154,6 +164,12 @@ fun RoversScreen(
             }
         },
         onWhatsNewCardDismiss = whatsNewViewModel::onCardDismissed,
+        announcements = announcements,
+        onAnnouncementClick = { announcement ->
+            announcementsViewModel.onOpened(announcement)
+            onOpenLink(announcement.link)
+        },
+        onAnnouncementDismiss = announcementsViewModel::onDismissed,
     )
 }
 
@@ -171,6 +187,9 @@ fun RoversContent(
     whatsNewCard: WhatsNewCard? = null,
     onWhatsNewCardClick: (WhatsNewCard) -> Unit = {},
     onWhatsNewCardDismiss: (WhatsNewCard) -> Unit = {},
+    announcements: List<Announcement> = emptyList(),
+    onAnnouncementClick: (Announcement) -> Unit = {},
+    onAnnouncementDismiss: (Announcement) -> Unit = {},
     todayOnMars: TodayOnMars? = null,
     onTodayOnMarsClick: (TodayOnMars) -> Unit = {},
 ) {
@@ -299,6 +318,16 @@ fun RoversContent(
                                 modifier = Modifier.animateItem(),
                             )
                         }
+                    }
+                    items(announcements, key = { "announcement-${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { announcement ->
+                        AppNoticeCard(
+                            icon = materialSymbolOrDefault(announcement.icon, default = MaterialSymbol.Campaign),
+                            title = announcement.title,
+                            sub = announcement.body.ifBlank { null },
+                            onClick = { onAnnouncementClick(announcement) },
+                            onDismiss = { onAnnouncementDismiss(announcement) },
+                            modifier = Modifier.animateItem(),
+                        )
                     }
                     // Hidden while searching: the user is looking for a rover by name.
                     if (todayOnMars != null && !showSearch) {

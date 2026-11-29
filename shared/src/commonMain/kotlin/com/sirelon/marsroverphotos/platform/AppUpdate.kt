@@ -15,9 +15,19 @@ interface AppUpdate {
      *         offered, no store backing, an error) — the caller should open the store listing.
      */
     suspend fun startUpdate(): Boolean
+
+    /**
+     * Whether the store would deliver an update to this install right now.
+     *
+     * @return `true` or `false` when the platform can ask its store; `null` when it cannot, and the
+     *         caller has to trust the published release notes instead.
+     */
+    suspend fun isUpdateOffered(): Boolean?
 }
 
 /** Used by targets without an in-app update flow. */
 class NoOpAppUpdate : AppUpdate {
     override suspend fun startUpdate(): Boolean = false
+
+    override suspend fun isUpdateOffered(): Boolean? = null
 }
