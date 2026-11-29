@@ -63,10 +63,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sirelon.marsroverphotos.data.paging.usesPageFeed
@@ -80,6 +82,7 @@ import com.sirelon.marsroverphotos.presentation.ui.AppEmptyState
 import com.sirelon.marsroverphotos.presentation.ui.AppOutlinedButton
 import com.sirelon.marsroverphotos.presentation.ui.AppTopBar
 import com.sirelon.marsroverphotos.presentation.ui.CenteredProgress
+import com.sirelon.marsroverphotos.presentation.ui.ImageLoadState
 import com.sirelon.marsroverphotos.presentation.ui.MarsSnackbar
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
@@ -100,6 +103,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Share of the card width a drag must pass to count as a swipe. */
 private const val SWIPE_THRESHOLD = 0.3f
@@ -113,8 +117,11 @@ private const val FLY_OFF_WIDTHS = 1.5f
 /** Rotation of the top card at a full card width of drag, in degrees. */
 private const val MAX_ROTATION = 12f
 
-/** How dark the card under the top one is while the top card rests; it clears as the top card leaves. */
-private const val UNDER_CARD_DIM = 0.4f
+/** Width over height of a card whose photo has not loaded yet. */
+private const val PLACEHOLDER_ASPECT = 4f / 3f
+
+/** How much wider than its photo the photo area must be before it counts as letterboxed. */
+private const val LETTERBOX_TOLERANCE = 1.02f
 
 /** Darkens the blurred copy behind a photo so the photo stands out from it. */
 private const val BACKDROP_SCRIM_ALPHA = 0.45f
@@ -213,9 +220,10 @@ private fun DigContent(
 }
 
 /**
- * The top card and the ones under it, with the Undo / Skip / Keep row below. The cards under the
- * top one are there so their photos load; the one right under it shows through as the top card
- * moves away, darkened until the drag reaches the threshold. The top card follows
+ * The top card and the ones under it, with the Undo / Skip / Keep row below. Each card is as tall
+ * as its photo needs, so the cards differ in height and sit centred in the deck. The cards under
+ * the top one are there so their photos load; they are invisible at rest, and the one right under
+ * the top card fades in as the top card moves away. The top card follows
  * a horizontal drag and tilts with it; past [SWIPE_THRESHOLD] (or on a quick fling) it flies off
  * and the swipe is reported, otherwise it springs back. The buttons and the arrow keys fly it off
  * the same way, so every path looks alike. Undo flies the card back in from the side it left.
@@ -347,11 +355,10 @@ private fun DigDeck(
                     .weight(1f)
                     .fillMaxWidth()
                     .onSizeChanged { deckWidth = it.width.toFloat() },
+                contentAlignment = Alignment.Center,
             ) {
                 // Drawn under-card first. Keyed by photo, so the card under the top one keeps its
                 // loaded image when it moves up.
-                val underCardShape = MaterialTheme.shapes.large
-                val underCardDim = MaterialTheme.colorScheme.scrim
                 cards.asReversed().forEach { card ->
                     key(card.photo.id) {
                         val isTop = card.photo.id == top.photo.id
@@ -407,16 +414,15 @@ private fun DigDeck(
                             } else {
                                 // Waiting under the top card: not something to read out yet.
                                 val isNext = card.photo.id == cards.getOrNull(1)?.photo?.id
-                                // Darkened, not scaled: the blurred backdrop is drawn again for
-                                // every size, so a card that grows with the drag flickers.
-                                Modifier.clearAndSetSemantics {}.cardDim(underCardShape, underCardDim) {
-                                    // Clears as the top card is dragged away.
-                                    val progress = if (isNext) {
+                                // Faded, not scaled: a blurred backdrop is drawn again for every
+                                // size, so a card that grows with the drag flickers. Invisible at
+                                // rest, because a taller card would show around a shorter top one.
+                                Modifier.clearAndSetSemantics {}.graphicsLayer {
+                                    alpha = if (isNext) {
                                         (abs(offset.value) / (deckWidth * SWIPE_THRESHOLD).coerceAtLeast(1f)).coerceIn(0f, 1f)
                                     } else {
                                         0f
                                     }
-                                    UNDER_CARD_DIM * (1f - progress)
                                 }
                             },
                         )
@@ -491,7 +497,11 @@ private fun DigEdgeGlow(progress: () -> Float, modifier: Modifier = Modifier) {
 private data class DeckSwipe(val photoId: String, val offset: Float)
 
 /**
- * One photo of the deck: the whole photo over a blurred copy of itself, with what it is under it.
+ * One photo of the deck, with what it is under it. The photo area takes the shape of the photo:
+ * the full card width, and the height the photo needs at that width. Only when the deck has less
+ * room than that is the photo letterboxed, over a blurred copy of itself. Until the photo has
+ * loaded the area has the shape of [PLACEHOLDER_ASPECT] and shows a spinner.
+ *
  * A tap calls [onOpen], which shows the photo full screen; null for the cards under the top one.
  * [dragProgress] is the drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold;
  * it fades in the matching label. [ringAlpha] is 1 once a release would swipe the card; it shows
@@ -507,9 +517,13 @@ private fun DigCard(
 ) {
     val keepRing = MaterialTheme.colorScheme.secondary
     val skipRing = MaterialTheme.colorScheme.outline
+    // How the load of the photo ended; null while it runs. It stays with the card as the card
+    // moves up the deck, so the top card has its shape from its first frame.
+    var load by remember { mutableStateOf<ImageLoadState?>(null) }
+    val aspectRatio = (load as? ImageLoadState.Loaded)?.aspectRatio ?: PLACEHOLDER_ASPECT
     AppCard(
         modifier = modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .thresholdRing(
                 shape = MaterialTheme.shapes.large,
                 width = AppSize.cardStateOutline,
@@ -520,10 +534,16 @@ private fun DigCard(
     ) {
         // A photo with labels over it: a permanently dark region, see DESIGN_SYSTEM.md › Color.
         MarsRoverPhotosTheme(darkTheme = true) {
+            // True when the deck is too short for the photo at the card width, so bars show beside it.
+            var letterboxed by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .photoHeight(aspectRatio)
+                    .onSizeChanged {
+                        letterboxed = it.height > 0 &&
+                            it.width.toFloat() / it.height > aspectRatio * LETTERBOX_TOLERANCE
+                    }
                     .clip(MaterialTheme.shapes.large)
                     .background(MaterialTheme.colorScheme.background),
             ) {
@@ -531,21 +551,22 @@ private fun DigCard(
                 val chain = remember(photo.imageUrl) { nasaImageLargeFallbackUrls(photo.imageUrl) }
                 // The key the photo grids write too, so the viewer opens on this bitmap.
                 val cacheKey = "photo_${photo.id}"
-                // Fills the space the uncropped photo leaves; reads the photo's own bitmap as its
-                // placeholder so it appears with the photo instead of after it.
-                NetworkImage(
-                    modifier = Modifier.fillMaxSize().blur(AppSize.photoBackdropBlur),
-                    contentScale = ContentScale.Crop,
-                    showPlaceholder = false,
-                    imageUrl = chain.first(),
-                    fallbackUrls = chain.drop(1),
-                    placeholderCacheKey = cacheKey,
-                )
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = BACKDROP_SCRIM_ALPHA)),
-                )
+                if (letterboxed && load is ImageLoadState.Loaded) {
+                    // Fills the bars beside the photo; reads the photo's own bitmap as its placeholder.
+                    NetworkImage(
+                        modifier = Modifier.fillMaxSize().blur(AppSize.photoBackdropBlur),
+                        contentScale = ContentScale.Crop,
+                        showPlaceholder = false,
+                        imageUrl = chain.first(),
+                        fallbackUrls = chain.drop(1),
+                        placeholderCacheKey = cacheKey,
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = BACKDROP_SCRIM_ALPHA)),
+                    )
+                }
                 NetworkImage(
                     // Grows into the full-screen viewer; only the top card can be opened.
                     modifier = Modifier.fillMaxSize().sharedPhoto(photo.id, enabled = onOpen != null),
@@ -555,6 +576,7 @@ private fun DigCard(
                     fallbackUrls = chain.drop(1),
                     contentDescription = photo.photoContentDescription(),
                     cacheKey = cacheKey,
+                    onLoadState = { load = it },
                 )
                 DragLabel(
                     text = "Keep",
@@ -586,6 +608,17 @@ private fun DigCard(
             DigCardDetails(camera = card.cameraLabel(), taken = card.takenLabel())
         }
     }
+}
+
+/**
+ * Takes the full width, and the height a photo of [aspectRatio] (width over height) needs at that
+ * width, or all the height there is when that is less.
+ */
+private fun Modifier.photoHeight(aspectRatio: Float): Modifier = layout { measurable, constraints ->
+    val width = constraints.maxWidth
+    val height = (width / aspectRatio).roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { placeable.place(0, 0) }
 }
 
 /**
@@ -632,15 +665,6 @@ private fun DigUiState.Card.takenLabel(): String {
     val date = photo.earthDate.takeIf { it.isNotBlank() }?.let(::formatDisplayDate)
     return listOfNotNull(sol, date).joinToString(" · ")
 }
-
-/** Darkens a card of [shape] with [color] at [alpha], which is read in the draw phase. */
-private fun Modifier.cardDim(shape: CornerBasedShape, color: Color, alpha: () -> Float): Modifier =
-    drawWithContent {
-        drawContent()
-        val dim = alpha()
-        if (dim <= 0f) return@drawWithContent
-        drawRoundRect(color = color, cornerRadius = CornerRadius(shape.topStart.toPx(size, this)), alpha = dim)
-    }
 
 /**
  * Outlines a card of [shape] with a ring of [width] drawn just inside its edge. [alpha] and

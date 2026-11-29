@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
@@ -104,6 +105,18 @@ fun MarsImageFavoriteToggle(
     }
 }
 
+/** How a [NetworkImage] load ended. */
+sealed interface ImageLoadState {
+    /** The image loaded; [width] and [height] are the size it was decoded at, in pixels. */
+    data class Loaded(val width: Int, val height: Int) : ImageLoadState {
+        /** Width over height; 1 when the decoder reported no size. */
+        val aspectRatio: Float get() = if (width > 0 && height > 0) width.toFloat() / height else 1f
+    }
+
+    /** Every URL of the chain failed. */
+    data object Failed : ImageLoadState
+}
+
 @Composable
 fun NetworkImage(
     modifier: Modifier = Modifier,
@@ -126,6 +139,9 @@ fun NetworkImage(
     // viewer reads without colliding on the same key — see docs/DESIGN_SYSTEM.md › Motion.
     cacheKey: String? = null,
     placeholderCacheKey: String? = null,
+    // Told how the load ended: the decoded size, or a failure once the last URL of the chain has
+    // failed. A caller uses it to size itself to the photo or to show its own error state.
+    onLoadState: ((ImageLoadState) -> Unit)? = null,
 ) {
     val context = LocalPlatformContext.current
     // The chain — and which rung we're on — resets whenever the requested image or its fallback
@@ -135,8 +151,13 @@ fun NetworkImage(
     val chain = remember(imageUrl, fallbackUrls) { nasaImageChainWorkingFirst(listOf(imageUrl) + fallbackUrls) }
     var attempt by remember(imageUrl, fallbackUrls) { mutableStateOf(0) }
     val currentUrl = chain[attempt.coerceIn(0, chain.lastIndex)]
-    val advanceToNextVariant = { if (attempt < chain.lastIndex) attempt += 1 }
-    val rememberLoadedVariant = { if (chain.size > 1) nasaImageVariantLoaded(imageUrl, currentUrl) }
+    val onLoaded: (AsyncImagePainter.State.Success) -> Unit = { state ->
+        if (chain.size > 1) nasaImageVariantLoaded(imageUrl, currentUrl)
+        onLoadState?.invoke(ImageLoadState.Loaded(state.result.image.width, state.result.image.height))
+    }
+    val onFailed: () -> Unit = {
+        if (attempt < chain.lastIndex) attempt += 1 else onLoadState?.invoke(ImageLoadState.Failed)
+    }
 
     // cacheKey/placeholderCacheKey stay fixed across attempts regardless of currentUrl, so a
     // bitmap that only loaded via a fallback variant is still stored under the same shared key
@@ -158,8 +179,8 @@ fun NetworkImage(
             modifier = modifier,
             contentScale = contentScale,
             placeholder = painterResource(Res.drawable.img_placeholder),
-            onSuccess = { rememberLoadedVariant() },
-            onError = { advanceToNextVariant() },
+            onSuccess = onLoaded,
+            onError = { onFailed() },
         )
     } else if (placeholderCacheKey != null) {
         // Memory-cached placeholder (e.g. grid thumbnail) shows instantly; crossfades to full-res.
@@ -170,8 +191,8 @@ fun NetworkImage(
             contentDescription = contentDescription,
             modifier = modifier,
             contentScale = contentScale,
-            onSuccess = { rememberLoadedVariant() },
-            onError = { advanceToNextVariant() },
+            onSuccess = onLoaded,
+            onError = { onFailed() },
         )
     } else {
         var isLoading by remember(imageUrl) { mutableStateOf(true) }
@@ -183,10 +204,11 @@ fun NetworkImage(
                 contentScale = contentScale,
                 onSuccess = {
                     isLoading = false
-                    rememberLoadedVariant()
+                    onLoaded(it)
                 },
                 onError = {
-                    if (attempt < chain.lastIndex) advanceToNextVariant() else isLoading = false
+                    if (attempt == chain.lastIndex) isLoading = false
+                    onFailed()
                 },
             )
             if (isLoading) {

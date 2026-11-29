@@ -205,8 +205,8 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   the threshold, where the scale stopped changing. A blur is rendered again for each size it is
   drawn at, and each result differs a little. Translation and rotation of the top card do not show
   it. Keep the size of a blurred layer fixed during a gesture and show depth another way: the card
-  under the top one is darkened and clears instead (`cardDim` in `screens/dig/DigScreen.kt`). It is
-  not recomposition — the scale was already read in the draw phase.
+  under the top one fades in instead (`screens/dig/DigScreen.kt`). It is not recomposition — the
+  scale was already read in the draw phase.
 
 **Driven progress / pager timers** — notes from four rounds on the What's New story bar
 (`screens/whatsnew/WhatsNewStoryScreen.kt`), each symptom looked like a different bug:
@@ -254,7 +254,7 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 | `AppEmptyState` | `ui/AppEmptyState.kt` | Shared empty/error state with optional alien mascot and action slot. |
 | `AppFloatingActionButton` | `ui/AppFloatingActionButton.kt` | Branded FAB that defaults to the Mars accent (`colorScheme.secondary`). |
 | `MarsSnackbar` | `ui/widgets.kt` | Branded snackbar host. |
-| `MarsImage` | `ui/MarsImage.kt` | Coil-backed image. `MarsImage.photoContentDescription()` builds its `NetworkImage` `contentDescription` ("Perseverance, Mastcam-Z, sol 1,234") from rover/camera/sol instead of the URL; a decorative/duplicate-label call site passes `null`. |
+| `MarsImage` | `ui/MarsImage.kt` | Coil-backed image. `MarsImage.photoContentDescription()` builds its `NetworkImage` `contentDescription` ("Perseverance, Mastcam-Z, sol 1,234") from rover/camera/sol instead of the URL; a decorative/duplicate-label call site passes `null`. `NetworkImage(onLoadState = …)` reports how the load ended as an `ImageLoadState`: `Loaded(width, height)` with an `aspectRatio`, or `Failed` once every URL of the chain has failed — for a caller that sizes itself to the photo or shows its own error state. |
 | `PlatformDatePickerDialog` | `ui/PlatformDatePicker.kt` | Compose-only cross-platform date picker dialog with min/max range support. |
 | `CenteredColumn` / `CenteredProgress` | `ui/CenteredComponents.kt` | Shared centering primitives for loading and empty states. |
 | `AppPhotoTile` | `ui/AppPhotoTile.kt` | The thumbnail tile behind the Popular hero / runner-ups / grid and the Favorites grid: clip, `photoItem` test tag, `NetworkImage` with the `~small` fallback chain, the `photo_<id>` write key + `sharedPhoto` key, and a bottom vignette. Params for `aspectRatio`, `shape`, `scrimStart`/`scrimEnd`, `inset`, and slots `badge` (top-start), `favorite` (top-end) and a `BoxScope` `content` overlay the caller aligns. Add a new photo grid by composing this, not by rebuilding the stack. |
@@ -296,17 +296,20 @@ tiers, `AppRow` without `onClick` for the supporter status, `AppOutlinedButton` 
 `AppSize` tokens: `iconBoxHero` (56dp screen-header icon tile) and `inlineProgressStroke` (2dp stroke
 for an icon-sized `CircularProgressIndicator`).
 
-**Dig deck (`screens/dig/DigScreen.kt`):** the second tab. An `AppCard` per photo: the photo
-uncropped (`ContentScale.Fit`) over a blurred `Crop` copy of itself (`AppSize.photoBackdropBlur`)
-and a `scrim` wash, inside `MarsRoverPhotosTheme(darkTheme = true)`; under it the mission name in
+**Dig deck (`screens/dig/DigScreen.kt`):** the second tab. An `AppCard` per photo, and the card
+takes the shape of its photo: the full deck width and the height the photo needs at that width
+(`photoHeight`, fed by `NetworkImage`'s `onLoadState`), centred in the deck, so cards differ in
+height. Until the photo has loaded the photo area is 4:3 with a spinner. Only when the deck is
+shorter than the photo needs is the photo letterboxed (`ContentScale.Fit`) over a blurred `Crop`
+copy of itself (`AppSize.photoBackdropBlur`, read through `placeholderCacheKey`) and a `scrim` wash.
+The photo area runs inside `MarsRoverPhotosTheme(darkTheme = true)`. Under it: the mission name in
 `onSurface` and one line of "camera · sol · date", laid out so the camera name ellipsizes first and
 the sol and date stay whole. Two cards wait under the top one so their photos have loaded by the
-time they come up; the one right under it sits at full size under a `scrim` wash (`cardDim`) that
-clears as the top card is dragged to the threshold. The backdrop reads the photo's own bitmap through `placeholderCacheKey` (writer:
-the photo's `cacheKey` `photo_<id>`), so both appear together. A tap on the top card opens that one
-photo in the full-screen viewer (`Images` with a single id): the photo carries `sharedPhoto(id)` and
-the shared `photo_<id>` key, like the photo grids, and `DigViewModel.open` saves it to Room first,
-because the viewer reads photos from Room.
+time they come up; they are invisible at rest, and the one right under the top card fades in as the
+top card is dragged to the threshold. A tap on the top card opens that one photo in the full-screen
+viewer (`Images` with a single id): the photo carries `sharedPhoto(id)` and the shared `photo_<id>`
+key, like the photo grids, and `DigViewModel.open` saves it to Room first, because the viewer reads
+photos from Room.
 - **Swipe.** The top card follows a horizontal drag, tilts, and flies off past 30% of its width or
   on a fling. The Keep / Skip buttons and the arrow keys fly it off the same way; the arrow keys
   swipe unless one of the action buttons has the focus. Undo flies the restored card back in from
