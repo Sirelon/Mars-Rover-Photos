@@ -39,6 +39,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.sirelon.marsroverphotos.presentation.review.ReviewPrompter
 import com.sirelon.marsroverphotos.presentation.viewmodels.AdGateViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.NavigationTabsViewModel
 import com.sirelon.marsroverphotos.platform.Tracker
 import com.sirelon.marsroverphotos.presentation.theme.AppMotion
 import com.sirelon.marsroverphotos.presentation.ui.AdSlot
@@ -171,6 +172,9 @@ fun AppNavigation(
     // Whether the ad slot is drawn is AdGateViewModel's call; this layer only renders it.
     val adGateViewModel: AdGateViewModel = koinViewModel()
     val showAds by adGateViewModel.showAds.collectAsStateWithLifecycle()
+    // Which tabs stay out of the bar (a feature flag that is off) is NavigationTabsViewModel's call.
+    val navigationTabsViewModel: NavigationTabsViewModel = koinViewModel()
+    val hiddenTabs by navigationTabsViewModel.hiddenTabs.collectAsStateWithLifecycle()
     // Screens self-register as fullscreen by implementing the marker interface, so a new one can't
     // ship with the chrome still drawn over it (this flag drives chromeVisible, the status-bar
     // inset animation and the Ukraine banner).
@@ -283,6 +287,7 @@ fun AppNavigation(
                     tracker.trackClick("nav_${destination.toScreenView().name}")
                     navigator.selectTopLevel(destination)
                 },
+                hiddenDestinations = hiddenTabs,
                 resetScrollKey = chromeDestination,
                 chromeVisible = !isFullscreen,
                 bottomChrome = { if (showAds) AdSlot(modifier = Modifier.fillMaxWidth()) },

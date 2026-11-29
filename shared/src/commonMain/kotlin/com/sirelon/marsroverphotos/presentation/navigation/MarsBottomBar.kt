@@ -25,6 +25,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
@@ -64,11 +65,15 @@ fun MarsNavigationSuite(
     selectedDestination: AppDestination,
     onDestinationClick: (AppDestination) -> Unit,
     modifier: Modifier = Modifier,
+    hiddenDestinations: Set<AppDestination> = emptySet(),
     resetScrollKey: Any? = null,
     chromeVisible: Boolean = true,
     bottomChrome: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    val items = remember(hiddenDestinations) {
+        marsNavigationItems.filterNot { it.destination in hiddenDestinations }
+    }
     val layoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(
         currentWindowAdaptiveInfo()
     )
@@ -101,7 +106,7 @@ fun MarsNavigationSuite(
                             scrollBehavior = scrollBehavior,
                             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                         ) {
-                            marsNavigationItems.forEach { item ->
+                            items.forEach { item ->
                                 val selected = item.destination == selectedDestination
                                 NavigationBarItem(
                                     selected = selected,
@@ -127,7 +132,7 @@ fun MarsNavigationSuite(
                     exit = shrinkHorizontally(tween(CHROME_HIDE_MS)) + fadeOut(tween(CHROME_HIDE_MS)),
                 ) {
                     NavigationRail {
-                        marsNavigationItems.forEach { item ->
+                        items.forEach { item ->
                             val selected = item.destination == selectedDestination
                             NavigationRailItem(
                                 selected = selected,

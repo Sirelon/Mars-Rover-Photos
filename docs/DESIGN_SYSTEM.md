@@ -300,6 +300,10 @@ on the top card opens that one photo in the full-screen viewer (`Images` with a 
 photo carries `sharedPhoto(id)` and the shared `photo_<id>` key, like the photo grids, and
 `DigViewModel.open` saves it to Room first, because the viewer reads photos from Room.
 Glyphs: `Style` (tab icon, a stack of cards), `Undo`.
+The tab sits behind the Remote Config boolean `dig_enabled` (`FeatureFlag.DIG`, default off; debug
+builds pin it on). `NavigationTabsViewModel` turns the flag into the set of hidden tabs, and
+`MarsNavigationSuite` drops them from the bar and the rail. Desktop, and so the store-screenshot
+renders, uses the default and hides the tab.
 
 **`AppSize` tokens (photo tiles):** `iconMicro` (12dp view-count glyph), `iconSmall` (14dp glyph
 beside caption text), `favoriteButton` (44dp) / `favoriteButtonCompact` (36dp) for the tile heart.

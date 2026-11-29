@@ -17,4 +17,10 @@ enum class FeatureFlag(val key: String, val default: Boolean, val enabledInDebug
      * rover, one tap from its feed. On by default; the remote value is the off switch.
      */
     TODAY_ON_MARS(key = "today_on_mars_enabled", default = true),
+
+    /**
+     * The Dig tab: a swipe deck of random raw photos. Off by default, so release builds hide the
+     * tab until the console switches it on; debug builds always show it.
+     */
+    DIG(key = "dig_enabled", default = false, enabledInDebug = true),
 }
