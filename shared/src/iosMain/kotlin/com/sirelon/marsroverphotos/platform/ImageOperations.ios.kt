@@ -134,7 +134,7 @@ class IosImageOperations : ImageOperations {
 
     override suspend fun shareImage(photo: MarsImage): ImageOperationResult {
         return try {
-            val appUrl = "https://apps.apple.com/app/mars-rover-photos"
+            val appUrl = APP_STORE_URL
             val shareText = buildString {
                 append("Take a look what I found on Mars!\n")
                 append(photo.imageUrl)
