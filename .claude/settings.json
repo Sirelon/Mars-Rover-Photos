@@ -30,6 +30,13 @@
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pull-master.sh",
             "timeout": 30,
             "statusMessage": "Pulling master before install..."
+          },
+          {
+            "type": "command",
+            "if": "Bash(./gradlew :shared:assemble*XCFramework*)",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pull-master.sh",
+            "timeout": 30,
+            "statusMessage": "Pulling master before the iOS framework build..."
           }
         ]
       }

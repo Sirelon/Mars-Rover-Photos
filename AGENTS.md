@@ -180,8 +180,9 @@ Check which case applies before the first commit:
 [ "$(git rev-parse --git-dir)" = "$(git rev-parse --git-common-dir)" ] && echo "main checkout" || echo "worktree"
 ```
 
-`.claude/hooks/pull-master.sh` keeps the checkout current: Claude Code runs it at session start and
-before every `run-android` / `run-ios`. On the main checkout on `master` it fast-forwards from
+`.claude/hooks/pull-master.sh` keeps the checkout current: Claude Code runs it at session start,
+before every `run-android` / `run-ios`, and before `./gradlew :shared:assemble…XCFramework` (the
+iOS install builds the framework first, so the pull must land before that build). On the main checkout on `master` it fast-forwards from
 `origin/master`. In a worktree it only fetches and reports how far the branch is behind. It never
 merges, rebases or stashes, and a failure never blocks the session.
 
