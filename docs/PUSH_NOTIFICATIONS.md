@@ -22,20 +22,10 @@ A message carries a `notification` block, which the OS renders, plus one data en
 | --- | --- |
 | `link` | a deep-link URI the app opens when the notification is tapped |
 
-Valid `link` values:
-
-| URI | Opens |
-| --- | --- |
-| `marsrover://whatsnew` | the full version-history list |
-| `marsrover://whatsnew/{version}` | the story view for that release, e.g. `marsrover://whatsnew/4.2.0` |
-| `marsrover://rover/{roverId}` | that rover's photo feed |
-
-The notes come from Firestore, so a `whatsnew` link works for users who have not updated yet. A
-link that names a version without active notes opens the version list instead of the story, so
-send a release push after the release is active (see [RELEASE.md](RELEASE.md) § Release notes).
-
-Taps route through the same path as any other deep link. [DEEP_LINKING.md](DEEP_LINKING.md) has
-the rover ID table.
+Any link in [DEEP_LINKING.md](DEEP_LINKING.md) § Links works, and taps route through the same path
+as any other deep link. A release push usually sends `marsrover://whatsnew/{version}`. A link that
+names a version without active notes opens the version list instead of the story, so send a release
+push after the release is active (see [RELEASE.md](RELEASE.md) § Release notes).
 
 ## Opt-in
 

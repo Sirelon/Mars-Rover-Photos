@@ -2,6 +2,8 @@ package com.sirelon.marsroverphotos.di
 
 import com.sirelon.marsroverphotos.presentation.viewmodels.AboutViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.AdGateViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.AnnouncementsViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.ForceUpdateViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.NavigationTabsViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.AdminPhotosViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.FavoriteImagesViewModel
@@ -23,11 +25,13 @@ import org.koin.dsl.module
 val viewModelModule = module {
     // ViewModels - using Koin viewModelOf for automatic lifecycle management
     viewModelOf(::AboutViewModel)
+    viewModelOf(::AnnouncementsViewModel)
     viewModelOf(::AdGateViewModel)
     viewModelOf(::NavigationTabsViewModel)
     viewModelOf(::AdminPhotosViewModel)
     viewModelOf(::DigViewModel)
     viewModelOf(::FavoriteImagesViewModel)
+    viewModelOf(::ForceUpdateViewModel)
     viewModelOf(::ImageViewModel)
     viewModelOf(::PhotosViewModel)
     viewModelOf(::PopularPhotosViewModel)

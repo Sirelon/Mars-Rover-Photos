@@ -20,6 +20,7 @@ class AppSettings(
         const val KEY_SHOW_CAMERA_NAME = "showCameraName"
         const val KEY_LAST_SEEN_VERSION = "lastSeenVersion"
         const val KEY_DISMISSED_UPDATE_VERSION = "dismissedUpdateVersion"
+        const val KEY_DONE_ANNOUNCEMENT_IDS = "doneAnnouncementIds"
         const val KEY_NOTIFICATIONS_ENABLED = "notificationsEnabled"
         const val KEY_NOTIFICATION_OPT_IN_PENDING = "notificationOptInPending"
         const val KEY_LAUNCH_COUNT = "launchCount"
@@ -120,6 +121,18 @@ class AppSettings(
     var dismissedUpdateVersion: String?
         get() = preferences.getString(KEY_DISMISSED_UPDATE_VERSION, "").takeIf { it.isNotEmpty() }
         set(value) { preferences.setString(KEY_DISMISSED_UPDATE_VERSION, value.orEmpty()) }
+
+    /**
+     * Ids of the announcement cards the user has opened or dismissed; each goes away for good.
+     * Stored newline-separated: a Firestore document id can hold any character but `/`, and a
+     * newline is never typed into one.
+     */
+    val doneAnnouncementIds: Set<String>
+        get() = preferences.getString(KEY_DONE_ANNOUNCEMENT_IDS, "").split('\n').filter { it.isNotEmpty() }.toSet()
+
+    fun markAnnouncementDone(id: String) {
+        preferences.setString(KEY_DONE_ANNOUNCEMENT_IDS, (doneAnnouncementIds + id).joinToString("\n"))
+    }
 
     /** How many times the app has been opened, as counted by [recordLaunch]. */
     val launchCount: Int

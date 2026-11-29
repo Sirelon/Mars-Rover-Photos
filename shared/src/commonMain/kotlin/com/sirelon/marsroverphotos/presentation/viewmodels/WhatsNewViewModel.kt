@@ -3,6 +3,7 @@ package com.sirelon.marsroverphotos.presentation.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sirelon.marsroverphotos.domain.releasenotes.Release
+import com.sirelon.marsroverphotos.domain.releasenotes.compareVersions
 import com.sirelon.marsroverphotos.domain.repositories.ReleaseNotesRepository
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
 import com.sirelon.marsroverphotos.platform.BuildInfo
@@ -36,17 +37,6 @@ data class WhatsNewUiState(
     val isLoading: Boolean = true,
     val card: WhatsNewCard? = null,
 )
-
-/** Numeric `major.minor.patch` comparison — versions in this repo are always that shape (see docs/RELEASE.md › Versioning), so a plain dotted split is enough; no need for a general semver parser. */
-private fun compareVersions(a: String, b: String): Int {
-    val partsA = a.split(".")
-    val partsB = b.split(".")
-    for (i in 0 until maxOf(partsA.size, partsB.size)) {
-        val cmp = (partsA.getOrNull(i)?.toIntOrNull() ?: 0).compareTo(partsB.getOrNull(i)?.toIntOrNull() ?: 0)
-        if (cmp != 0) return cmp
-    }
-    return 0
-}
 
 class WhatsNewViewModel(
     private val releaseNotesRepository: ReleaseNotesRepository,

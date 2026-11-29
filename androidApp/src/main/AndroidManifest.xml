@@ -28,34 +28,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Deep link support for Mars Rover Photos -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <!-- marsrover://rover/{roverId} -->
-                <data
-                    android:scheme="marsrover"
-                    android:host="rover"
-                    android:pathPattern="/.*" />
-
-            </intent-filter>
-
             <!--
-                whatsnew needs its own filter. Android pools the <data> attributes of a filter
-                rather than pairing them per tag, so the "/.*" above would apply here too and the
-                path-less marsrover://whatsnew would never match.
+                Every marsrover:// link. Scheme only, no host or path: the shared parseDeepLink
+                decides which links exist, so a new screen's link needs no change here.
             -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <!-- marsrover://whatsnew and marsrover://whatsnew/{version} -->
-                <data
-                    android:scheme="marsrover"
-                    android:host="whatsnew" />
+                <data android:scheme="marsrover" />
             </intent-filter>
 
             <!-- Web deep links (optional - for future web app) -->

@@ -35,6 +35,8 @@ private class FakeReleaseNotesRepository(
         ready.await()
         return releases
     }
+
+    override suspend fun getRequiredVersion(): String? = null
 }
 
 /**

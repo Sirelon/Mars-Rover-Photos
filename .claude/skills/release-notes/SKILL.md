@@ -185,7 +185,10 @@ Also validate every file parses — a killed agent can leave a truncated write:
 ## Step 5 — editorial pass
 
 One agent, **model: opus**, reads all `raw/*.json` and produces user-facing copy matching
-`Release.Change` (`id`, `icon`, `title`, `summary`, `detail`, optional `imageUrl`).
+`Release.Change` (`id`, `icon`, `title`, `summary`, `detail`, optional `imageUrl`, optional `link`).
+
+- `link` is a deep link from [docs/DEEP_LINKING.md](../../../docs/DEEP_LINKING.md) for a change that
+  has a screen to try it on (`marsrover://dig`). The story then shows an "Open" button on that page.
 
 - Drop `maintenance_only` releases entirely — do not pad them.
 - Filter on `user_impact`; `invisible` never reaches a user.

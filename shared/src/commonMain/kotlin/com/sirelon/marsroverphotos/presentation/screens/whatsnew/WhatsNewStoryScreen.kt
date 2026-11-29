@@ -59,6 +59,9 @@ import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.theme.AppTypography
 import com.sirelon.marsroverphotos.presentation.theme.MarsRoverPhotosTheme
 import com.sirelon.marsroverphotos.presentation.ui.AppButton
+import com.sirelon.marsroverphotos.presentation.ui.AppOutlinedButton
+import com.sirelon.marsroverphotos.presentation.navigation.isOpenableLink
+import androidx.compose.ui.platform.LocalUriHandler
 import com.sirelon.marsroverphotos.presentation.ui.AppIconBox
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
@@ -143,6 +146,16 @@ fun WhatsNewStoryScreen(version: String, startPage: Int) {
         if (exitLatch.fired) return
         exitLatch.fired = true
         navigator.goBack()
+    }
+
+    // A change's "Open" button leaves the story for the screen it links to, through the same latch:
+    // the story is done once the user follows a link, so it closes rather than waiting underneath.
+    val uriHandler = LocalUriHandler.current
+    fun openLink(link: String) {
+        if (exitLatch.fired) return
+        exitLatch.fired = true
+        navigator.goBack()
+        navigator.openLink(link, openWeb = uriHandler::openUri)
     }
 
     LaunchedEffect(Unit) {
@@ -376,6 +389,19 @@ fun WhatsNewStoryScreen(version: String, startPage: Int) {
                                             )
                                         },
                                 )
+                            }
+
+                            // Above the tap zones, so a tap on it is not read as "next page".
+                            val link = changes[page].link
+                            if (link != null && isOpenableLink(link)) {
+                                AppOutlinedButton(
+                                    onClick = { openLink(link) },
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = AppSpacing.lg),
+                                ) {
+                                    Text(text = "Open")
+                                }
                             }
                         }
                     }

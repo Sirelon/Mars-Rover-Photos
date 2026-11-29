@@ -10,11 +10,18 @@ private const val WEB_HOST = "marsroverphotos.app"
  * `onOpenURL` bridge and notification taps — so a new link form is added in one place rather than
  * once per platform.
  *
- * Supported:
+ * Supported (docs/DEEP_LINKING.md has the full table):
  * ```
  * marsrover://rover/{roverId}
+ * marsrover://mission/{roverId}
  * marsrover://whatsnew
  * marsrover://whatsnew/{version}
+ * marsrover://dig
+ * marsrover://favorites
+ * marsrover://popular
+ * marsrover://about
+ * marsrover://support
+ * marsrover://ukraine
  * https://marsroverphotos.app/rover/{roverId}
  * ```
  *
@@ -53,8 +60,24 @@ fun parseDeepLink(uri: String): DeepLink? {
 
     return when (kind) {
         "rover" -> id?.toLongOrNull()?.let { DeepLink.Rover(it) }
+        "mission" -> id?.toLongOrNull()?.let { DeepLink.Mission(it) }
         // The only form whose id is optional — a bare marsrover://whatsnew opens the version list.
         "whatsnew" -> DeepLink.WhatsNew(id)
+        "dig" -> DeepLink.Dig
+        "favorites" -> DeepLink.Favorites
+        "popular" -> DeepLink.Popular
+        "about" -> DeepLink.About
+        "support" -> DeepLink.Support
+        "ukraine" -> DeepLink.Ukraine
         else -> null
     }
 }
+
+/**
+ * Whether the app can act on [link]: one of its own deep links, or an `https` page it hands to the
+ * browser. Remote content (announcements, release notes) is authored for newer builds too, so a link
+ * this build does not know must hide its action rather than offer a tap that does nothing.
+ */
+fun isOpenableLink(link: String): Boolean = parseDeepLink(link) != null || isWebLink(link)
+
+private fun isWebLink(link: String): Boolean = link.startsWith("https://", ignoreCase = true)

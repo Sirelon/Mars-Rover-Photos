@@ -87,6 +87,8 @@ enum class MaterialSymbol(val iconName: String) {
     DinnerDining("dinner_dining"),
     Celebration("celebration"),
     Restore("restore"),
+    SystemUpdate("system_update"),
+    Campaign("campaign"),
 }
 
 /**

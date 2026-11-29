@@ -59,6 +59,13 @@ Imports point **inward**: `presentation` → `domain`, never the reverse.
   `UiState` makes them replay on every recomposition and on process restore.
 - Mutate with `_state.update { it.copy(...) }`, expose with `.asStateFlow()`.
 
+### Every screen has a deep link
+- A new screen ships with a `marsrover://` link in the same change, so a push, an announcement card
+  or a release note can send users to it. Dialogs of another screen, single photos and the admin
+  tool are the only exceptions.
+- The steps, the link table and the exceptions' reasons are in
+  [DEEP_LINKING.md](DEEP_LINKING.md) § Rule: every new screen gets a link.
+
 ### Navigation routes; it does not decide
 - `navigation/AppNavigation.kt` and the entry builders in `di/NavigationModule.kt` move between
   destinations. They must not read settings or repositories to decide **whether** to navigate.
@@ -116,6 +123,7 @@ Imports point **inward**: `presentation` → `domain`, never the reverse.
 
 - [ ] `domain/` gained no `presentation` imports; UI mapping lives in the UI layer
 - [ ] new screen has a ViewModel registered in `ViewModelModule.kt`
+- [ ] new screen has a deep link: `DeepLink`, `parseDeepLink`, a parser test, a row in DEEP_LINKING.md
 - [ ] VM state is `StateFlow`/`Flow`; one-shot signals are `Channel`/`SharedFlow`
 - [ ] no business condition in `AppNavigation.kt` or a nav entry builder
 - [ ] no new top-level type with a name that needs its package to disambiguate it

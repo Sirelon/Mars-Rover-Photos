@@ -21,6 +21,8 @@ import com.sirelon.marsroverphotos.domain.repositories.ImagesRepository
 import com.sirelon.marsroverphotos.domain.repositories.MissionRepository
 import com.sirelon.marsroverphotos.domain.repositories.PhotosRepository
 import com.sirelon.marsroverphotos.domain.repositories.ReleaseNotesRepository
+import com.sirelon.marsroverphotos.domain.repositories.AnnouncementsRepository
+import com.sirelon.marsroverphotos.data.repositories.AnnouncementsRepositoryImpl
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
 import com.sirelon.marsroverphotos.platform.FirebasePhotosImpl
 import com.sirelon.marsroverphotos.platform.IFirebasePhotos
@@ -125,6 +127,11 @@ val repositoryModule = module {
     // Caches for the process — see the class KDoc on why one instance matters here.
     single<ReleaseNotesRepository> {
         ReleaseNotesRepositoryImpl(currentAppStore)
+    }
+
+    // Caches for the process, like release notes.
+    single<AnnouncementsRepository> {
+        AnnouncementsRepositoryImpl(currentAppStore)
     }
 
     // Mission facts (Firestore — GitLive KMP). Stateless, so one instance is enough.
