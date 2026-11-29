@@ -19,10 +19,13 @@ Four stages, each one command from the repo root. Any stage runs alone, for one 
 | Upload | `LANG=en_US.UTF-8 bundle exec ruby store/tools/upload-screenshots.rb app-store\|play [--apply] [--create-version=X.Y.Z]` | the store consoles |
 
 Narrow the render with comma lists: `STORE_RENDER_SCENES`, `STORE_RENDER_DEVICES` (`iphone`, `ipad`,
-`android-phone`, `android-tablet`), `STORE_RENDER_THEMES` (`light`, `dark`). Narrow the compositor
+`android-phone`, `android-tablet`, `duo-inner`, `duo-outer`), `STORE_RENDER_THEMES` (`light`, `dark`). Narrow the compositor
 with `--target` and `--scene`. A full render (12 scenes x 4 devices x 2 themes) takes about 15
 minutes: run it in the background. `upload-screenshots.rb status` reads the consoles without
-changing anything.
+changing anything; `--only=TYPE,...` uploads chosen App Store sets.
+
+Git: `store/captures/` (about 110 MB, regenerable) and `store/previews/` are gitignored.
+`store/assets/` (about 15 MB) is committed: it records what the consoles hold.
 
 Files:
 
@@ -96,8 +99,10 @@ Done when every `copy` key in `scenes.json` exists in `copy.json` and the owner 
 ### 5. Compose
 
 Edit `scenes.json` (order = store order; the first three show in App Store search; `statusBar:
-"light"` for a scene whose top strip is dark in the light theme), then run the compositor. It stops
-a target with a missing capture and flags two slots with the same capture.
+"light"` for a scene whose top strip is dark in the light theme; each `duo` slot names its
+`display`), then run the compositor. It stops a target with a missing capture, flags two slots with
+the same capture and a headline over two lines, and shrinks a headline line that is wider than the
+caption box.
 Done when it exits 0 with no `Problems` line.
 
 ### 6. Review
@@ -108,12 +113,14 @@ Done when every image of every target passes.
 
 ### 7. Upload
 
-Dry run first; it prints every set it would replace. App Store writes only into an editable version
+Dry run first; it prints every set it would replace and every stale set it would empty. App Store writes only into an editable version
 (not in review, not on sale). When the latest is locked, `--create-version=X.Y.Z` creates the next
 draft first: use the number the next `bumpVersion` gives (a minor bump). A draft ships nothing, and
 the next release's `ios release_notes` renames it if the number differs (deliver calls Spaceship's
 `ensure_version!`). The screenshots then go live with that release. Play `--apply` commits the edit,
 which publishes the listing change at once: the owner's request to upload is the approval, once he
 has approved the captions.
-Done when the dry run matches the plan and `--apply` reports every set replaced, or the blocker is
-reported with what the owner must do.
+`--apply` waits for App Store Connect to process every image and stops on a failed one. Check that
+each store language has a listing and screenshots (`status`); report a gap, do not assume it.
+Done when the dry run matches the plan and `--apply` reports "All N screenshots processed
+(COMPLETE)" (and, on Play, the commit), or the blocker is reported with what the owner must do.

@@ -11,6 +11,7 @@ Checked 2026-11-28 on the official pages below. Re-open them before changing a s
 | `app-store/ipad-13` | 2752x2064 landscape | `APP_IPAD_PRO_3GEN_129` (iPad 13") | `ipad` 2752x2064 @2x |
 | `play-store/phone` | 1440x2560 | `phoneScreenshots` | `android-phone` 1080x2400 @2.625 |
 | `play-store/tablet` | 2560x1440 | `sevenInchScreenshots` and `tenInchScreenshots` | `android-tablet` 2560x1600 @2x |
+| `app-store/iphone-duo` | 2007x2853 and 1398x2034, mixed | `APP_IPHONE_DUO` (one set for both displays) | `duo-inner` 2007x2853 @3x (669x951 pt), `duo-outer` 1398x2034 @3x (466x678 pt) |
 
 Language: English only (`en-US` on both stores), because the app is English only (AGENTS.md).
 
@@ -25,7 +26,15 @@ https://developer.apple.com/help/app-store-connect/reference/app-information/scr
 - iPad 13" is required when the app runs on iPad. Without a size, App Store Connect scales a larger
   provided set down.
 - iPhone Duo: outer 1398x2034, inner 2007x2853. Required from April 2027 for apps built with the
-  iOS 27.1 SDK or later. Not produced yet: the ASC API has no display type for it.
+  iOS 27.1 SDK or later. The live API type is `APP_IPHONE_DUO`, one set of up to 10 that takes
+  both sizes, though the enum docs below omit it. The set alternates inner and outer slots
+  (`display` in `scenes.json`): the inner display for screens that need room, the outer one for
+  compact screens. Both displays are @3x per Xcode's iPhone Duo simulator profile
+  (iPhone Duo.simdevicetype in the system CoreSimulator profiles folder), which lists no safe
+  areas, so the renderer reuses the iPhone insets.
+- An older set wins over a scaled-down newer one on its devices: a leftover `APP_IPHONE_61` or
+  `APP_IPAD_PRO_129` set full of old images shows instead of the 6.9" or 13" set. The upload
+  script empties every set it does not fill, in every locale of the version.
 - The ASC API enum has no 6.9" or 13" value
   (https://developer.apple.com/documentation/appstoreconnectapi/screenshotdisplaytype): 6.9" goes
   into `APP_IPHONE_67`, 13" into `APP_IPAD_PRO_3GEN_129`.
@@ -69,7 +78,9 @@ or anything that reads as NASA's product.
 Read it live with `bundle exec ruby store/tools/upload-screenshots.rb status`. After the
 2026-11-28 upload: App Store 5.5.0 READY_FOR_SALE (locked, older set); draft 5.6.0
 PREPARE_FOR_SUBMISSION with en-US `APP_IPHONE_67` (8), `APP_IPHONE_65` (8) and
-`APP_IPAD_PRO_3GEN_129` (7), live with the next release; its Missions slot reads "Nine Mars
-missions" (Phoenix). Play en-US: 8 phone, 7 seven-inch and 7 ten-inch screenshots, live; its
+`APP_IPAD_PRO_3GEN_129` (7) and `APP_IPHONE_DUO` (6), live with the next release; its Missions
+slot reads "Nine Mars missions" (Phoenix). The Duo set leaves out Missions (cramped grid cards on
+the inner display, one mission on the outer) and Mission story (statistics below the fold on the
+inner display) until those screens fit. Play en-US: 8 phone, 7 seven-inch and 7 ten-inch screenshots, live; its
 Missions slot still reads "Eight Mars missions", true until Phoenix ships. Once that release is on
 Play, re-render `rovers` for the Android devices and run `play --apply`.

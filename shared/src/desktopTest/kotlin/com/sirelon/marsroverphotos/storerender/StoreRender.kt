@@ -102,6 +102,13 @@ enum class StoreDevice(
 
     // A 16:10 Android tablet in landscape, 2560x1600 @2x = 1280x800 dp.
     ANDROID_TABLET("android-tablet", 2560, 1600, 2f, 28.dp, 24.dp),
+
+    // iPhone Duo, folded: the outer display, 1398x2034 @3x = 466x678 pt (Xcode's iPhone Duo
+    // simulator profile). Insets borrowed from IPHONE: the profile does not list safe areas.
+    DUO_OUTER("duo-outer", 1398, 2034, 3f, 62.dp, 34.dp),
+
+    // iPhone Duo, unfolded: the inner display, 2007x2853 @3x = 669x951 pt.
+    DUO_INNER("duo-inner", 2007, 2853, 3f, 62.dp, 34.dp),
 }
 
 /** What colour the harness paints the system-bar strips in, to match what the app draws under them. */
@@ -176,18 +183,27 @@ object StoreRenderer {
         check(failures.isEmpty()) { "store-render failed:\n" + failures.joinToString("\n") }
     }
 
-    /** `<device>/<scene>_<theme>` for every slot in the manifest: phone lists feed both phones, tablet both tablets. */
+    /**
+     * `<device>/<scene>_<theme>` for every slot in the manifest: the phone list feeds both phones,
+     * the tablet list both tablets, and each duo slot the iPhone Duo display its `display` names.
+     */
     private fun manifestCaptures(): Set<String> {
         val manifest = Json.parseToJsonElement(File(repoRoot, "store/tools/scenes.json").readText()).jsonObject
         val devicesByList = mapOf(
             "phone" to listOf(StoreDevice.IPHONE, StoreDevice.ANDROID_PHONE),
             "tablet" to listOf(StoreDevice.IPAD, StoreDevice.ANDROID_TABLET),
+            "duo" to emptyList(),
         )
         return devicesByList.flatMap { (list, devices) ->
             manifest[list]?.jsonArray.orEmpty().flatMap { slot ->
                 val entry = slot.jsonObject
                 val capture = "${entry["scene"]!!.jsonPrimitive.content}_${entry["theme"]!!.jsonPrimitive.content}"
-                devices.map { "${it.dir}/$capture" }
+                val slotDevices = when (entry["display"]?.jsonPrimitive?.content) {
+                    "inner" -> listOf(StoreDevice.DUO_INNER)
+                    "outer" -> listOf(StoreDevice.DUO_OUTER)
+                    else -> devices
+                }
+                slotDevices.map { "${it.dir}/$capture" }
             }
         }.toSet()
     }

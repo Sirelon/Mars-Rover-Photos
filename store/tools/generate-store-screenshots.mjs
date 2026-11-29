@@ -40,6 +40,7 @@ const manifest = JSON.parse(readFileSync(join(here, "scenes.json"), "utf8"));
  * One output slot in a store console.
  * source: capture device folder. list: scene list in scenes.json. inset: status-bar / home-bar
  * strip heights in source pixels (StoreDevice.topInset/bottomInset x density). frame: bezel style.
+ * displays: per-display overrides, picked by a slot's `display` (one set that mixes two screens).
  */
 const TARGETS = {
   "iphone-6.9": {
@@ -63,7 +64,23 @@ const TARGETS = {
     store: "play-store", source: "android-tablet", list: "tablet",
     canvas: [2560, 1440], frame: "tablet", inset: [56, 48], density: 2,
   },
+  // iPhone Duo: one App Store set that alternates the unfolded and the folded display.
+  "iphone-duo": {
+    store: "app-store", list: "duo", inset: [186, 102], density: 3,
+    displays: {
+      inner: { source: "duo-inner", canvas: [2007, 2853], frame: "foldable" },
+      outer: { source: "duo-outer", canvas: [1398, 2034], frame: "iphone" },
+    },
+  },
 };
+
+/** The target as it applies to one slot: its display's overrides on top. */
+function specFor(t, entry) {
+  if (!t.displays) return t;
+  const d = t.displays[entry.display];
+  if (!d) throw new Error(`scenes.json ${t.list}/${entry.id}: display must be one of ${Object.keys(t.displays).join(", ")}`);
+  return { ...t, ...d };
+}
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, v] = a.replace(/^--/, "").split("=");
@@ -84,7 +101,7 @@ function captionFor(key) {
 /** Status-bar glyphs, drawn over the strip the renderer left free. Full signal, Wi-Fi and battery. */
 function statusBar(frame, color, heightPx, widthPx, pxPerDp) {
   const s = pxPerDp; // glyph sizes below are in dp
-  const ios = frame === "iphone" || frame === "tablet";
+  const ios = frame !== "android";
   const time = ios ? "9:41" : "12:30";
   const font = Math.round((ios ? 17 : 14) * s);
   const icons = `
@@ -98,7 +115,7 @@ function statusBar(frame, color, heightPx, widthPx, pxPerDp) {
 }
 
 function page(target, entry, capturePath) {
-  const t = TARGETS[target];
+  const t = specFor(TARGETS[target], entry);
   const [W, H] = t.canvas;
   const [srcW, srcH] = execFileSync("magick", ["identify", "-format", "%w %h", capturePath]).toString().trim().split(" ").map(Number);
   const landscape = W > H;
@@ -119,7 +136,7 @@ function page(target, entry, capturePath) {
   const scale = Math.min((availH - 2 * bezel) / srcH, (availW - 2 * bezel) / srcW);
   const screenW = Math.round(srcW * scale);
   const screenH = Math.round(srcH * scale);
-  const radius = Math.round(screenW * (t.frame === "iphone" ? 0.13 : t.frame === "android" ? 0.09 : landscape ? 0.03 : 0.07));
+  const radius = Math.round(screenW * ({ iphone: 0.13, android: 0.09, foldable: 0.06 }[t.frame] ?? (landscape ? 0.03 : 0.07)));
   const topStrip = Math.round(t.inset[0] * scale);
   const bottomStrip = Math.round(t.inset[1] * scale);
   const ink = lightGlyphs ? "#FFFFFF" : "#141414";
@@ -131,7 +148,8 @@ function page(target, entry, capturePath) {
       : "";
   const homeBar = `<div class="home" style="width:${Math.round(screenW * (landscape ? 0.18 : 0.36))}px;height:${Math.max(4, Math.round(bottomStrip * 0.14))}px;bottom:${Math.round(bottomStrip * 0.32)}px;background:${ink}"></div>`;
 
-  const headline = caption.headline.split("\n").map(esc).join("<br>");
+  // One unbroken line per "\n"; fit() below shrinks the headline until the longest line fits.
+  const headline = caption.headline.split("\n").map((l) => `<span class="line">${esc(l)}</span>`).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: Manrope; src: url("file://${fontDir}/manrope_variable.ttf"); font-weight: 200 800; }
 @font-face { font-family: Inter; src: url("file://${fontDir}/inter_variable.ttf"); font-weight: 100 900; }
@@ -147,6 +165,7 @@ body {
 }
 .text { position: absolute; top: ${textTop}px; left: 0; right: 0; text-align: center; padding: 0 ${Math.round(W * 0.07)}px; }
 h1 { font-size: ${headlineSize}px; line-height: 1.08; font-weight: 800; letter-spacing: -0.02em; }
+.line { display: block; white-space: nowrap; }
 p { margin-top: ${Math.round(subSize * 0.7)}px; font-family: Inter, sans-serif; font-size: ${subSize}px; line-height: 1.3; font-weight: 500; color: #F6C9B8; }
 .device { position: absolute; left: 50%; bottom: ${bottomMargin}px; transform: translateX(-50%);
   padding: ${bezel}px; border-radius: ${radius + bezel}px; background: #0A0C10;
@@ -166,6 +185,18 @@ p { margin-top: ${Math.round(subSize * 0.7)}px; font-family: Inter, sans-serif; 
   ${statusBar(t.frame, ink, topStrip, screenW, scale * t.density)}
   ${island}${homeBar}
 </div></div>
+<script>
+// A line wider than the caption box shrinks the whole headline, never wraps into the device.
+document.fonts.ready.then(() => {
+  const h1 = document.querySelector("h1");
+  const lines = [...h1.querySelectorAll(".line")];
+  let size = ${headlineSize};
+  while (size > ${Math.round(headlineSize * 0.6)} && lines.some((l) => l.scrollWidth > l.clientWidth)) {
+    size -= 2;
+    h1.style.fontSize = size + "px";
+  }
+});
+</script>
 </body></html>`;
 }
 
@@ -178,7 +209,7 @@ function renderPng(html, W, H, out) {
   rmSync(shot, { force: true });
   execFileSync(chrome, [
     "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-    "--force-device-scale-factor=1", "--allow-file-access-from-files",
+    "--force-device-scale-factor=1", "--allow-file-access-from-files", "--virtual-time-budget=5000",
     `--window-size=${W},${H}`, `--screenshot=${shot}`, `file://${htmlPath}`,
   ], { stdio: "ignore" });
   if (!existsSync(shot)) throw new Error(`Chrome produced no screenshot for ${out}`);
@@ -194,7 +225,7 @@ const problems = [];
 for (const [targetName, t] of Object.entries(TARGETS)) {
   if (targetFilter && !targetFilter.includes(targetName)) continue;
   const entries = manifest[t.list] ?? [];
-  const sources = entries.map((e) => join(capturesRoot, t.source, `${e.scene}_${e.theme}.png`));
+  const sources = entries.map((e) => join(capturesRoot, specFor(t, e).source, `${e.scene}_${e.theme}.png`));
   const missing = sources.filter((p) => !existsSync(p));
   if (missing.length) {
     problems.push(`${targetName}: skipped, missing ${missing.map((p) => p.replace(repoRoot + "/", "")).join(", ")}`);
@@ -211,13 +242,16 @@ for (const [targetName, t] of Object.entries(TARGETS)) {
   if (!sceneFilter) rmSync(outDir, { recursive: true, force: true });
   const outputs = [];
   entries.forEach((entry, i) => {
+    const lineCount = captionFor(entry.copy).headline.split("\n").length;
+    if (lineCount > 2) problems.push(`${targetName}: "${entry.id}" headline has ${lineCount} lines (max 2)`);
     const name = `${String(i + 1).padStart(2, "0")}-${entry.id}.jpg`;
     const out = join(outDir, name);
     if (sceneFilter && !sceneFilter.includes(entry.scene)) {
       if (existsSync(out)) outputs.push(out);
       return;
     }
-    renderPng(page(targetName, entry, sources[i]), t.canvas[0], t.canvas[1], out);
+    const [W, H] = specFor(t, entry).canvas;
+    renderPng(page(targetName, entry, sources[i]), W, H, out);
     outputs.push(out);
     written++;
   });
@@ -225,7 +259,8 @@ for (const [targetName, t] of Object.entries(TARGETS)) {
   if (args.sheet && outputs.length) {
     mkdirSync(previewsRoot, { recursive: true });
     const sheet = join(previewsRoot, `${targetName}.jpg`);
-    execFileSync("magick", [...outputs, "-resize", t.canvas[0] > t.canvas[1] ? "800x" : "x900", "+append", "-quality", "80", sheet]);
+    const landscape = (t.canvas ?? [0, 1])[0] > (t.canvas ?? [0, 1])[1];
+    execFileSync("magick", [...outputs, "-resize", landscape ? "800x" : "x900", "+append", "-quality", "80", sheet]);
     console.log(`  sheet: ${sheet.replace(repoRoot + "/", "")}`);
   }
 }
