@@ -171,3 +171,8 @@ system_logs.logarchive/
 /store/captures/
 /store/cache/
 /store/previews/
+
+# Firestore rules tests (firestore/) and Firebase CLI logs
+firestore/node_modules/
+firebase-debug.log
+firestore-debug.log

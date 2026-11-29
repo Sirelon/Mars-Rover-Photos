@@ -1,0 +1,106 @@
+rules_version = '2';
+
+// Security rules for the `mars-rover-photos` Firebase project. Deploy and test them as
+// docs/FIRESTORE.md describes.
+//
+// The app has no Firebase Auth, so every client is anonymous and `request.auth` is always null.
+// Clients may read the collections the app shows and may only bump the photo counters.
+//
+// Content collections are written from the Firebase console or by scripts with service
+// credentials (scripts/publish-release-notes.mjs, scripts/activate-live-releases.mjs). Service
+// credentials bypass these rules. Any path not matched below is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Content: read-only for clients ----
+
+    // What's New and forced updates (ReleaseNotesRepositoryImpl).
+    match /release-notes/{releaseId} {
+      allow read: if true;
+    }
+
+    // Cards on the Rovers list (AnnouncementsRepositoryImpl).
+    match /announcements/{announcementId} {
+      allow read: if true;
+    }
+
+    // Mission info per rover (MissionRepositoryImpl).
+    match /rover-missions/{roverId} {
+      allow read: if true;
+    }
+
+    // Facts shown between photos (FirebasePhotosImpl.loadEducationalFacts).
+    match /educational_facts/{factId} {
+      allow read: if true;
+    }
+
+    // Read by app versions 3.0.0 to 5.5.0 (InSight photo count). Not read by current code.
+    match /rovers/{roverId} {
+      allow read: if true;
+    }
+
+    // ---- Photo counters: read, create and bump only ----
+
+    // Popular reads the collection; every interaction writes one document (FirebasePhotosImpl).
+    // Current builds send set(merge) with FieldValue.increment. Builds up to 5.5.0 read the
+    // document, add 1 and send absolute values. Both arrive here as the resulting document, so
+    // one check covers both: each counter moves by at most one step per write.
+    match /mars-rover-photos/{photoId} {
+      allow read: if true;
+      allow create: if isNewPhoto(photoId);
+      allow update: if isCounterBump(photoId);
+      allow delete: if false;
+    }
+
+    function photoFields() {
+      return ['id', 'sol', 'name', 'imageUrl', 'earthDate', 'roverId',
+              'seeCounter', 'scaleCounter', 'saveCounter', 'shareCounter', 'favoriteCounter'];
+    }
+
+    function isNewPhoto(photoId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(photoFields())
+        && data.keys().hasAll(['id', 'sol', 'name', 'imageUrl', 'earthDate',
+                               'seeCounter', 'scaleCounter', 'saveCounter', 'shareCounter'])
+        && hasValidIdentity(data, photoId)
+        && countersMoveByOneStep(data, {});
+    }
+
+    // Old documents carry legacy keys (viewId, viewType, idStr) and store `id` as a number and
+    // `name` as null. Clients rewrite every identity field on each bump, so identity fields may
+    // change as long as the new values are valid; untouched legacy keys are left alone.
+    function isCounterBump(photoId) {
+      let data = request.resource.data;
+      return data.diff(resource.data).affectedKeys().hasOnly(photoFields())
+        && hasValidIdentity(data, photoId)
+        && countersMoveByOneStep(data, resource.data);
+    }
+
+    function hasValidIdentity(data, photoId) {
+      return data.id is string && data.id == photoId
+        && data.sol is int
+        && (data.name == null || (data.name is string && data.name.size() <= 300))
+        && data.imageUrl is string
+        && data.imageUrl.size() <= 2048
+        && data.imageUrl.matches('^https?://([A-Za-z0-9-]+[.])*nasa[.]gov/.*')
+        && data.earthDate is string && data.earthDate.size() <= 64
+        && (!('roverId' in data) || data.roverId is int);
+    }
+
+    function countersMoveByOneStep(after, before) {
+      return stepIn(after, before, 'seeCounter', 0)
+        && stepIn(after, before, 'scaleCounter', 0)
+        && stepIn(after, before, 'saveCounter', 0)
+        && stepIn(after, before, 'shareCounter', 0)
+        // Unfavoriting decrements; legacy builds can drive it below zero.
+        && stepIn(after, before, 'favoriteCounter', -1);
+    }
+
+    // The counter is an int that moved from its old value (0 when absent) by minStep..+1.
+    function stepIn(after, before, field, minStep) {
+      let newValue = after.get(field, 0);
+      let delta = newValue - before.get(field, 0);
+      return newValue is int && delta >= minStep && delta <= 1;
+    }
+  }
+}

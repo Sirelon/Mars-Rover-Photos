@@ -11,6 +11,7 @@ photos. One owner; agents do most of the work and the owner checks builds on a d
 - `iosApp/` — Swift/iOS shell, Xcode project, Firebase config
 - `webApp/` — experimental standalone WASM shell, not wired to `shared`
 - `store/` — store screenshot pipeline: compositor, captions, upload script (`mars-store-screenshots` skill)
+- `firestore/` — emulator tests for the Firestore security rules in `firestore.rules`
 
 Shared code lives in `shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/`. Screens go in
 `presentation/screens/` (a multi-file feature gets its own subpackage, like `screens/whatsnew/`), view
@@ -35,6 +36,7 @@ not show.
 | Any Compose UI | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), then run the `compose-design-system` skill on the diff |
 | Paging, `NasaApi`, a rover's photo source, the Viking or Phoenix catalogue, photos by Earth date (`DayOnMarsRepository`) | [docs/PHOTO_FEED.md](docs/PHOTO_FEED.md) |
 | Support screen, RevenueCat, feature flags, ads, UMP / ATT prompts | [docs/MONETIZATION.md](docs/MONETIZATION.md) |
+| `firestore.rules`, a new Firestore collection, or a change to what the app writes to Firestore | [docs/FIRESTORE.md](docs/FIRESTORE.md): run the emulator tests in `firestore/` before deploying |
 | When a consent prompt shows, what a purchase unlocks, an SDK that collects data | [iosApp/APP_STORE_PRIVACY_CHECKLIST.md](iosApp/APP_STORE_PRIVACY_CHECKLIST.md): the App Store answers must match the code |
 | Version number, release notes, forced updates, fastlane lanes, Galaxy Store | [docs/RELEASE.md](docs/RELEASE.md); cut a release with the `store-release` skill |
 | Looking at or driving the UI | [docs/DESKTOP_HOT_RELOAD.md](docs/DESKTOP_HOT_RELOAD.md) |
