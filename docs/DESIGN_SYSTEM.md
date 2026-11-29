@@ -273,6 +273,7 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 | `appContentWidth()` | `ui/AppContentWidth.kt` | `@Composable Modifier` that fills the width until the EXPANDED width class, then caps at `AppSize.contentMaxWidth`. Put it on the content container inside a centering parent. Used by About, Rovers, Dig, Version History. |
 | `LikeHeartOverlay` / `rememberLikeHeartState()` | `ui/LikeHeart.kt` | The large heart that pops over a photo when the user favorites it; `LikeHeartState.trigger()` fires the haptic and replays the animation. Used by the Photos grid and the viewer. |
 | `Rover.painter()` / `Rover.blurb()` | `ui/RoverPainter.kt`, `ui/RoverBlurb.kt` | The bundled artwork and the mission blurb for a rover, both keyed on the rover id. Presentation-only: neither is a field of the domain `Rover`. |
+| `excludeFromSystemGestures()` | `ui/SystemGestureExclusion.kt` | `expect` `@Composable Modifier`: keeps Android's swipe-from-the-edge "back" off an element the user drags sideways near the screen edge. It excludes a band the width of the window at the element's vertical middle, 200dp tall at most (the platform's limit); beside a taller element the edge above and below the band still answers to "back". A no-op on iOS and desktop. Used by the top card of the Dig deck. |
 | `setStatusBarAppearance(lightIcons)` | `ui/StatusBarAppearance.kt` | `expect` function: status-bar icon colour for a forced-dark fullscreen screen (see **Color** above). Android and iOS; a no-op on desktop. |
 | `AdSlot` | `ui/AdSlot.kt` | `expect` banner slot, placed once by the nav shell as `bottomChrome`. Screens never place or pad for it (see **Adaptive layout & navigation**). |
 | `MarsNavigationSuite` | `navigation/MarsBottomBar.kt` | Adaptive bottom bar ↔ nav rail (compact ↔ medium/expanded). |
@@ -320,7 +321,9 @@ key, like the photo grids, and `DigViewModel.open` saves it to Room first, becau
 photos from Room.
 - **Swipe.** The top card follows a horizontal drag, tilts, and flies off past 30% of its width or
   on a fling. The Keep / Skip buttons and the arrow keys fly it off the same way; the arrow keys
-  swipe unless one of the action buttons has the focus. Undo flies the restored card back in from
+  swipe unless one of the action buttons has the focus. On Android the top card carries
+  `excludeFromSystemGestures()`: the outer part of the card lies inside the system's back-gesture
+  zone, and without it a swipe that starts there closes the app instead of moving the card. Undo flies the restored card back in from
   the side it left (ignored while a card is still flying off, so a pending swipe cannot land on the
   restored card).
 - **Motion.** A card flying off from rest takes `AppMotion.CardSwipeMs` on `Emphasized`; one thrown

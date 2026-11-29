@@ -96,6 +96,7 @@ import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
 import com.sirelon.marsroverphotos.presentation.ui.NetworkImage
 import com.sirelon.marsroverphotos.presentation.ui.appContentWidth
+import com.sirelon.marsroverphotos.presentation.ui.excludeFromSystemGestures
 import com.sirelon.marsroverphotos.presentation.ui.photoContentDescription
 import com.sirelon.marsroverphotos.presentation.ui.sharedPhoto
 import com.sirelon.marsroverphotos.presentation.viewmodels.DigUiState
@@ -418,6 +419,9 @@ private fun DigDeck(
                         captioned = !sideBySide,
                         modifier = if (isTop) {
                             Modifier
+                                // A swipe may start at the edge of the screen, where Android's
+                                // "back" gesture would take it.
+                                .excludeFromSystemGestures()
                                 .pointerInput(card.photo.id) {
                                     val velocity = VelocityTracker()
                                     val flingSpeed = size.width * FLING_WIDTHS_PER_SECOND
