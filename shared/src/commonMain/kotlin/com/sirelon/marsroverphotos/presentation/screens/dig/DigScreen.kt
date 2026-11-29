@@ -259,10 +259,17 @@ private fun DigDeck(
     var deckWidth by remember { mutableFloatStateOf(0f) }
     var actionsFocused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    // Photos of this deck that did not load. Such a card can be skipped, not kept.
+    var failedPhotoIds by remember { mutableStateOf(emptySet<String>()) }
+    val topFailed = top.photo.id in failedPhotoIds
 
-    // The drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold.
+    // The drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold. A card that
+    // cannot be kept shows no progress toward Keep, so it never reads as about to be kept.
     val dragProgress = remember(top.photo.id) {
-        { if (arriving) 0f else offset.value / (deckWidth * SWIPE_THRESHOLD).coerceAtLeast(1f) }
+        {
+            val progress = if (arriving) 0f else offset.value / (deckWidth * SWIPE_THRESHOLD).coerceAtLeast(1f)
+            if (top.photo.id in failedPhotoIds) progress.coerceAtMost(0f) else progress
+        }
     }
     // The side a release would swipe to: 1 for Keep, -1 for Skip, 0 while the drag is short of both.
     val armed by remember(top.photo.id) {
@@ -300,6 +307,7 @@ private fun DigDeck(
     /** [velocity] is the speed the finger let go with, in px/s; 0 for a button or a key. */
     fun swipe(keep: Boolean, velocity: Float = 0f) {
         if (flying || deckWidth == 0f) return
+        if (keep && top.photo.id in failedPhotoIds) return
         flying = true
         scope.launch {
             val side = if (keep) 1f else -1f
@@ -372,6 +380,7 @@ private fun DigDeck(
                             },
                             dragProgress = if (isTop) dragProgress else NoDrag,
                             ringAlpha = { if (isTop) ringAlpha.value else 0f },
+                            onLoadFailed = { failedPhotoIds = failedPhotoIds + card.photo.id },
                             modifier = if (isTop) {
                                 Modifier
                                     .pointerInput(card.photo.id) {
@@ -385,7 +394,8 @@ private fun DigDeck(
                                             onDragEnd = {
                                                 dragging = false
                                                 val speed = velocity.calculateVelocity().x
-                                                val keep = armed == 1 || speed > flingSpeed
+                                                val canKeep = top.photo.id !in failedPhotoIds
+                                                val keep = canKeep && (armed == 1 || speed > flingSpeed)
                                                 if (keep || armed == -1 || speed < -flingSpeed) {
                                                     // A flick decides on release, short of the threshold.
                                                     if (armed == 0) {
@@ -437,6 +447,7 @@ private fun DigDeck(
             Spacer(Modifier.height(AppSpacing.lg))
             DigActions(
                 canUndo = canUndo,
+                canKeep = !topFailed,
                 dragProgress = cueProgress,
                 onKeep = { swipe(keep = true) },
                 onSkip = { swipe(keep = false) },
@@ -500,7 +511,8 @@ private data class DeckSwipe(val photoId: String, val offset: Float)
  * One photo of the deck, with what it is under it. The photo area takes the shape of the photo:
  * the full card width, and the height the photo needs at that width. Only when the deck has less
  * room than that is the photo letterboxed, over a blurred copy of itself. Until the photo has
- * loaded the area has the shape of [PLACEHOLDER_ASPECT] and shows a spinner.
+ * loaded the area has the shape of [PLACEHOLDER_ASPECT] and shows a spinner; when the photo does
+ * not load, the area says so and [onLoadFailed] is called.
  *
  * A tap calls [onOpen], which shows the photo full screen; null for the cards under the top one.
  * [dragProgress] is the drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold;
@@ -513,6 +525,7 @@ private fun DigCard(
     onOpen: (() -> Unit)?,
     dragProgress: () -> Float,
     ringAlpha: () -> Float,
+    onLoadFailed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val keepRing = MaterialTheme.colorScheme.secondary
@@ -576,8 +589,14 @@ private fun DigCard(
                     fallbackUrls = chain.drop(1),
                     contentDescription = photo.photoContentDescription(),
                     cacheKey = cacheKey,
-                    onLoadState = { load = it },
+                    onLoadState = {
+                        load = it
+                        if (it is ImageLoadState.Failed) onLoadFailed()
+                    },
                 )
+                if (load is ImageLoadState.Failed) {
+                    AppEmptyState(title = "This photo did not load.", modifier = Modifier.fillMaxSize())
+                }
                 DragLabel(
                     text = "Keep",
                     containerColor = MaterialTheme.colorScheme.secondary,
@@ -716,11 +735,12 @@ private fun BoxScope.DragLabel(
 /**
  * Undo, then Skip and Keep side by side, on the sides their swipes go to. [dragProgress] is the
  * drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold: the button the drag is
- * heading for grows and the other one fades.
+ * heading for grows and the other one fades. Keep is off ([canKeep]) for a photo that did not load.
  */
 @Composable
 private fun DigActions(
     canUndo: Boolean,
+    canKeep: Boolean,
     dragProgress: () -> Float,
     onKeep: () -> Unit,
     onSkip: () -> Unit,
@@ -745,6 +765,7 @@ private fun DigActions(
         }
         AppButton(
             onClick = onKeep,
+            enabled = canKeep,
             modifier = Modifier.weight(1f).swipeCue(dragProgress),
             // The Mars accent: on this screen it means Keep, on the button, the drag label and the ring.
             colors = ButtonDefaults.buttonColors(

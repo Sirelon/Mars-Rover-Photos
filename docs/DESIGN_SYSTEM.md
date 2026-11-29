@@ -331,6 +331,10 @@ photos from Room.
 - **Top bar.** Title "Dig", subtitle "Dig through raw photos. Keep the good ones." The subtitle
   stays on one line at a 360dp width: `AppTopBar` has a fixed height and clips a second line.
 - **Actions row:** Undo, Skip, Keep. Skip and Keep sit side by side on the sides their swipes go to.
+- **A photo that did not load.** The photo area shows `AppEmptyState` with "This photo did not
+  load." (the card learns it from `ImageLoadState.Failed`). Such a card cannot be kept: the Keep
+  button is disabled, the right arrow does nothing, and a drag to the right shows no Keep cue and
+  springs back. Skip works.
 - **Snackbar.** The "Saved to Favorites" notice is hosted inside the deck, aligned to the bottom of
   the card, so it never covers Skip and Keep.
 
