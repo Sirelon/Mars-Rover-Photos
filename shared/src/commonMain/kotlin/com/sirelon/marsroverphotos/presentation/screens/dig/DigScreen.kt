@@ -188,7 +188,18 @@ private fun DigContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             AppTopBar(
-                title = { Text(text = "Dig", style = MaterialTheme.typography.headlineMedium) },
+                title = {
+                    // The count shares the line of the title, not the action slot: an action
+                    // narrows the whole title area, and the subtitle then wraps and is clipped.
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = "Dig", style = MaterialTheme.typography.headlineMedium)
+                        Spacer(Modifier.weight(1f))
+                        if (state.keptCount > 0) {
+                            // The title area ends closer to the edge than the deck does.
+                            DigKeptCount(count = state.keptCount, modifier = Modifier.padding(end = AppSpacing.sm))
+                        }
+                    }
+                },
                 subtitle = {
                     Text(
                         "Dig through raw photos. Keep the good ones.",
@@ -221,6 +232,29 @@ private fun DigContent(
 
             else -> Box(contentModifier) { CenteredProgress() }
         }
+    }
+}
+
+/** "3 kept": how many photos this deck has kept since it opened, with the Keep heart beside it. */
+@Composable
+private fun DigKeptCount(count: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+    ) {
+        MaterialSymbolIcon(
+            symbol = MaterialSymbol.Favorite,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.secondary,
+            size = AppSize.iconInline,
+            filled = true,
+        )
+        Text(
+            text = "$count kept",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

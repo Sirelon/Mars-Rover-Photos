@@ -26,13 +26,15 @@ import kotlinx.coroutines.launch
  * The deck shown on the Dig screen. [cards] holds the photos in order: the first is on top, the
  * rest wait under it so their images load before they come up. The deck is endless — it draws more
  * photos before it runs low — so [cards] is empty only while the first draw runs
- * ([isLoading]) or after every attempt failed ([loadFailed]).
+ * ([isLoading]) or after every attempt failed ([loadFailed]). [keptCount] is how many photos this
+ * deck has kept since it opened; an undone Keep does not count.
  */
 data class DigUiState(
     val cards: List<Card> = emptyList(),
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
     val canUndo: Boolean = false,
+    val keptCount: Int = 0,
 ) {
     /** One photo of the deck and the name of the mission that took it. */
     data class Card(val photo: MarsImage, val missionName: String)
@@ -82,6 +84,7 @@ class DigViewModel(
     private val queue = ArrayDeque<DigUiState.Card>()
     private val shownIds = mutableSetOf<String>()
     private var lastSwipe: Swipe? = null
+    private var keptCount = 0
     private var lastRoverId: Long? = null
     private var drawJob: Job? = null
 
@@ -103,6 +106,7 @@ class DigViewModel(
                 Logger.e("DigViewModel", e) { "Keeping photo ${card.photo.id} failed" }
             }
         }
+        keptCount++
         tracker.trackFavorite(card.photo, from = ScreenNames.DIG, fav = true)
         trackSwipe(card, ACTION_KEEP)
         if (!appSettings.digKeepNoticeShown) {
@@ -127,6 +131,7 @@ class DigViewModel(
         lastSwipe = null
         queue.addFirst(swipe.card)
         if (swipe.kept) {
+            keptCount--
             val photo = swipe.card.photo
             viewModelScope.launch {
                 swipe.favoriteJob?.join()
@@ -235,6 +240,7 @@ class DigViewModel(
             isLoading = queue.isEmpty() && drawJob?.isActive == true,
             loadFailed = false,
             canUndo = lastSwipe != null,
+            keptCount = keptCount,
         )
     }
 

@@ -205,6 +205,40 @@ class DigViewModelTest {
     }
 
     @Test
+    fun theKeptCountFollowsKeepsAndTheirUndo() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(0, viewModel.uiState.value.keptCount)
+
+        viewModel.keep()
+        advanceUntilIdle()
+        viewModel.skip()
+        advanceUntilIdle()
+        viewModel.keep()
+        advanceUntilIdle()
+        assertEquals(2, viewModel.uiState.value.keptCount)
+
+        viewModel.undo()
+        advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.value.keptCount)
+    }
+
+    @Test
+    fun undoingASkipLeavesTheKeptCountAlone() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.keep()
+        advanceUntilIdle()
+        viewModel.skip()
+        advanceUntilIdle()
+        viewModel.undo()
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.keptCount)
+    }
+
+    @Test
     fun theSavedNoticeFiresOnTheFirstKeepOnly() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()

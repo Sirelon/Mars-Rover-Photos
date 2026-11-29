@@ -335,7 +335,10 @@ photos from Room.
   button, the Keep pill, the Keep ring and the Keep edge wash. Skip is neutral (`outline`, an
   outlined button). The selected tab label in the nav chrome is the same accent, as on every tab.
 - **Top bar.** Title "Dig", subtitle "Dig through raw photos. Keep the good ones." The subtitle
-  stays on one line at a 360dp width: `AppTopBar` has a fixed height and clips a second line.
+  stays on one line at a 360dp width: `AppTopBar` has a fixed height and clips a second line. Once
+  the deck has kept a photo, "N kept" with the Keep heart stands at the end of the title line
+  (`DigUiState.keptCount`: Keeps since the deck opened, less the undone ones). It is part of the
+  title slot, not an action: an action narrows the title area and the subtitle wraps.
 - **Actions row:** Undo, Skip, Keep. Skip and Keep sit side by side on the sides their swipes go to.
 - **Short window.** When the window height class is compact (below `HEIGHT_DP_MEDIUM_LOWER_BOUND`,
   480dp — a phone in landscape), the deck is laid out side by side: the card on the left, with no
