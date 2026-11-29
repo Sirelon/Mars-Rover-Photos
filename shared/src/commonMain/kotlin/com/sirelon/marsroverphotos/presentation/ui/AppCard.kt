@@ -26,7 +26,8 @@ import com.sirelon.marsroverphotos.presentation.theme.AppSize
  * Pass [onClick] to make the card interactive: the card applies the clickable + a desktop
  * hover-lift (resting → hover elevation) internally, so callers should hand the card an
  * [onClick] rather than wrapping it in their own `clickable`/elevation handling. When [onClick]
- * is null the card is non-interactive and keeps the default resting elevation.
+ * is null the card is non-interactive and keeps the default resting elevation. [onClickLabel] tells
+ * a screen reader what the click does ("Open full screen"); without it the reader says "activate".
  */
 @Composable
 fun AppCard(
@@ -35,6 +36,7 @@ fun AppCard(
     colors: CardColors = CardDefaults.cardColors(),
     elevation: CardElevation = CardDefaults.cardElevation(defaultElevation = AppSize.cardElevationResting),
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -48,6 +50,7 @@ fun AppCard(
         modifier.clickable(
             interactionSource = interactionSource,
             indication = LocalIndication.current,
+            onClickLabel = onClickLabel,
             onClick = onClick
         )
     } else {

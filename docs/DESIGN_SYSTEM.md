@@ -73,7 +73,9 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   `AppButton`). Do **not** name an app-wide reusable component after the screen it first appeared in
   (no `Settings*`, `About*` for shared pieces). Screens own only screen-specific composition.
 - **Icons:** `MaterialSymbolIcon` + the `MaterialSymbol` enum (`ui/MaterialSymbolIcon.kt`). Render via
-  font ligatures. To add an icon, add an enum entry — the bundled font is the **full variable Material
+  font ligatures. The glyph's name is cleared from semantics; a screen reader hears only the
+  `contentDescription`. Pass a description for an icon that stands alone (an `IconButton`), and
+  `null` for one beside its own text label, which then stays silent. To add an icon, add an enum entry — the bundled font is the **full variable Material
   Symbols Outlined set**, so standard glyphs are present (verify the ligature name if unsure).
 
 ### Adaptive layout & navigation
@@ -242,7 +244,7 @@ Stable design-system pieces (path = `shared/src/commonMain/kotlin/com/sirelon/ma
 
 | Component | File | Notes |
 | --- | --- | --- |
-| `AppCard` | `ui/AppCard.kt` | **Elevated** card (2dp), 16dp radius. Optional `onClick` makes it interactive: the card owns the `clickable` + a desktop **hover-lift** (`cardElevationResting`→`cardElevationHover` via `animateDpAsState`) internally — pass `onClick` rather than wrapping the card in your own `clickable`/elevation. Null `onClick` ⇒ non-interactive and honors the caller's `elevation` param (default resting; e.g. a 4dp header card). `AppFactCard` = secondaryContainer fact card. |
+| `AppCard` | `ui/AppCard.kt` | **Elevated** card (2dp), 16dp radius. Optional `onClick` makes it interactive (`onClickLabel` names the click for a screen reader): the card owns the `clickable` + a desktop **hover-lift** (`cardElevationResting`→`cardElevationHover` via `animateDpAsState`) internally — pass `onClick` rather than wrapping the card in your own `clickable`/elevation. Null `onClick` ⇒ non-interactive and honors the caller's `elevation` param (default resting; e.g. a 4dp header card). `AppFactCard` = secondaryContainer fact card. |
 | `AppOutlinedCard` | `ui/AppOutlinedCard.kt` | **Non-elevated** grouped card: `surfaceContainerHigh` fill + hairline outline + 16dp radius. Exports `CardShape`. Use for grouped lists/surfaces; not a flag on `AppCard`. |
 | `AppRow` / `AppRowDivider` / `AppSection` | `ui/AppRow.kt` | The list-row family. `AppRow` = leading `AppIconBox` + label + optional `sub`, with a trailing region that is either a custom `trailing` slot or — for a link row (non-null `onClick`, no `trailing`) — the app-wide chevron. **Don't hand-build that chevron**; pass `onClick` and let the row draw it. `AppRowDivider` = hairline inset past the icon-box. `AppSection` = optional `label` + an `AppOutlinedCard` of rows, with `header`/`footer` slots (a divider is inserted before `footer`) and an optional `onClick` that makes the whole card tappable (clipped to `CardShape` first, so the ripple follows the corners). Exports `AppRowIndent` for aligning content under a row's label. |
 | `AppNoticeCard` | `ui/AppNoticeCard.kt` | Dismissible notice: one `AppRow` (secondaryContainer icon-box) on an `AppSection` card, the whole card tappable via `onClick`, a close action in the trailing slot via `onDismiss`. For a nudge that takes a slot at the top of a list and goes away for good — the release card on Rovers. Never modal. |
@@ -348,6 +350,9 @@ photos from Room.
   load." (the card learns it from `ImageLoadState.Failed`). Such a card cannot be kept: the Keep
   button is disabled, the right arrow does nothing, and a drag to the right shows no Keep cue and
   springs back. Skip works.
+- **Screen reader.** After a swipe or Undo an undrawn polite live region says what happened and
+  which photo is up: "Kept. Spirit, Dec 10, 2007", "Skipped. …", "Brought back. …". The top card's
+  click is labelled "Open full screen" (`AppCard(onClickLabel = …)`).
 - **Snackbar.** The "Saved to Favorites" notice is hosted inside the deck, aligned to the bottom of
   the card, so it never covers Skip and Keep.
 

@@ -9,6 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -109,7 +113,9 @@ fun materialSymbolOrDefault(
  * to the corresponding icon glyph by the font.
  *
  * @param symbol The icon to display from [MaterialSymbol] enum
- * @param contentDescription Accessibility description for the icon
+ * @param contentDescription What a screen reader says for the icon. Null for an icon that sits
+ *   beside its own text label or is decoration: it then stays silent. The name of the glyph is
+ *   never read out.
  * @param modifier Modifier to be applied to the icon
  * @param tint Color to tint the icon
  * @param size Size of the icon (default 24.dp)
@@ -132,7 +138,14 @@ fun MaterialSymbolIcon(
     val fontSize = size.value.sp
 
     Box(
-        modifier = modifier.size(size),
+        // The glyph is a ligature: the Text below holds the name of the icon ("arrow_back"), which
+        // a screen reader must not read out. The icon speaks only through its description.
+        modifier = modifier.size(size).clearAndSetSemantics {
+            if (contentDescription != null) {
+                this.contentDescription = contentDescription
+                role = Role.Image
+            }
+        },
         contentAlignment = Alignment.Center,
     ) {
         Text(

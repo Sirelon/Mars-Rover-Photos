@@ -69,7 +69,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -301,6 +304,10 @@ private fun DigDeck(
     var deckWidth by remember { mutableFloatStateOf(0f) }
     var actionsFocused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    // What the last swipe or Undo did, until the card it leaves on top is there to be named with it.
+    var pendingAction by remember { mutableStateOf<String?>(null) }
+    // Read out by a screen reader: what just happened and which photo is on top now.
+    var announcement by remember { mutableStateOf("") }
     // Photos of this deck that did not load. Such a card can be skipped, not kept.
     var failedPhotoIds by remember { mutableStateOf(emptySet<String>()) }
     val topFailed = top.photo.id in failedPhotoIds
@@ -331,6 +338,8 @@ private fun DigDeck(
     val cueProgress = remember(top.photo.id) { { dragProgress() * cueStrength.value } }
 
     LaunchedEffect(top.photo.id) {
+        pendingAction?.let { announcement = "$it. ${top.spokenLabel()}" }
+        pendingAction = null
         cueStrength.snapTo(1f)
         if (returning?.photoId != top.photo.id) return@LaunchedEffect
         returning = null
@@ -360,6 +369,7 @@ private fun DigDeck(
             val easing = if (flightMs < AppMotion.CardSwipeMs) LinearEasing else AppMotion.Emphasized
             offset.animateTo(target, tween(flightMs, easing = easing))
             lastSwipe = DeckSwipe(top.photo.id, target)
+            pendingAction = if (keep) "Kept" else "Skipped"
             if (keep) onKeep() else onSkip()
         }
     }
@@ -374,6 +384,7 @@ private fun DigDeck(
         if (flying) return
         returning = lastSwipe
         lastSwipe = null
+        pendingAction = "Brought back"
         onUndo()
     }
 
@@ -461,6 +472,17 @@ private fun DigDeck(
                         },
                     )
                 }
+            }
+            if (announcement.isNotEmpty()) {
+                // For a screen reader only: a swipe changes the screen without moving its focus.
+                Text(
+                    text = announcement,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .graphicsLayer { alpha = 0f }
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    maxLines = 1,
+                )
             }
             // Inside the deck, so it never covers Skip and Keep.
             MarsSnackbar(
@@ -615,6 +637,7 @@ private fun DigCard(
                 color = { if (dragProgress() >= 0f) keepRing else skipRing },
             ),
         onClick = onOpen,
+        onClickLabel = "Open full screen",
     ) {
         // A photo with labels over it: a permanently dark region, see DESIGN_SYSTEM.md › Color.
         MarsRoverPhotosTheme(darkTheme = true) {
@@ -755,6 +778,11 @@ private fun DigUiState.Card.cameraLabel(): String? =
     (photo.camera?.fullName?.takeIf { it.isNotBlank() } ?: photo.camera?.name)
         ?.replace('_', ' ')
         ?.takeIf { it.isNotBlank() }
+
+/** "Curiosity, MAST RIGHT, Sol 1,234, May 26, 2016": the caption of the card as one spoken phrase. */
+private fun DigUiState.Card.spokenLabel(): String =
+    listOfNotNull(missionName, cameraLabel(), takenLabel().replace(" · ", ", ").takeIf { it.isNotEmpty() })
+        .joinToString(", ")
 
 /** "Sol 1,234 · May 26, 2016"; each part only when the photo has it. */
 private fun DigUiState.Card.takenLabel(): String {
