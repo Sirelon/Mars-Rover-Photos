@@ -85,7 +85,7 @@ All paths are relative to `shared/src/commonMain/kotlin/com/sirelon/marsroverpho
 | `DatePickerDialog` per platform | `PlatformDatePickerDialog` | `ui/PlatformDatePicker.kt` |
 | inline `sharedElement`/`sharedBounds` keys for photo↔viewer | `Modifier.sharedPhoto` / `sharedFavorite` / `navFadeEnter` | `ui/SharedPhotoTransition.kt` |
 | a literal green for "active / live" | `activeStatusColor()` — there is **no green slot** in the palette | `theme/AppColors.kt` |
-| `BoxWithConstraints` width threshold / hand-rolled column math | `currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(...)` | see §6 |
+| `BoxWithConstraints` width threshold / hand-rolled column math | `GridCells.Adaptive(minSize = <card min width token>)` for grid columns; `windowSizeClass.isWidthAtLeastBreakpoint(...)` for the width cap | see §6 |
 
 Not in the table? Search the catalog before concluding it's genuinely new:
 
@@ -177,12 +177,13 @@ presentation layer — never add such a field to a domain model or the data/API 
 | `innerPadding` dropped, or applied as container `Modifier.padding` around a lazy list | clips scrolling content; belongs in `contentPadding` (+ `consumeWindowInsets`) |
 | `verticalScroll` / `LazyColumn` as a **non-weighted** child of a `Column` | infinite height constraint — scroll dies / lazy list crashes |
 | explicit bottom `Spacer` inside a `ModalBottomSheet` | M3 already adds the inset — double gap |
-| `BoxWithConstraints` width threshold or hand-rolled column math | use `currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(...)` — the same source as the nav suite |
+| `BoxWithConstraints` width threshold or hand-rolled column math | grid columns: `GridCells.Adaptive(minSize = …)`; anything else width-dependent: `currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(...)` |
+| card grid columns from the window size class (`GridCells.Fixed(n)` keyed on a breakpoint) | the window class does not see the nav rail, so medium windows cram the cards; use `GridCells.Adaptive(minSize = …)` |
 | content stretched edge-to-edge on wide windows, or a hand-written `widthIn(max = …)` cap | `Modifier.appContentWidth()` inside a centering parent (`ui/AppContentWidth.kt`) |
 | top bar without `TopAppBarDefaults.enterAlwaysScrollBehavior()` + `nestedScroll` | inconsistent with `FavoriteScreen`/`PopularScreen`/`RoversScreen` |
 
-Breakpoint convention: **columns from MEDIUM** (`WIDTH_DP_MEDIUM_LOWER_BOUND` → `GridCells.Fixed(2)`),
-**width cap from EXPANDED** (`WIDTH_DP_EXPANDED_LOWER_BOUND` → `widthIn(max = AppSize.contentMaxWidth)`).
+Convention: **columns from the card's minimum width** (`GridCells.Adaptive(minSize = AppSize.roverRowMinWidth)`
+on Rovers), **width cap from EXPANDED** (`WIDTH_DP_EXPANDED_LOWER_BOUND` → `widthIn(max = AppSize.contentMaxWidth)`).
 See `RoversScreen.kt` (`RoversContent`) and `AboutScreen.kt`.
 
 ## 7. State / ViewModel boundary

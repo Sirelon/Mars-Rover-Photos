@@ -57,6 +57,10 @@ object AppSize {
     /** 112dp — fixed width of the full-height portrait thumbnail in a rover row. */
     val roverThumbWidth: Dp = 112.dp
 
+    /** 360dp — narrowest a rover row lays out without truncating; the Missions grid adds a column
+     *  only when each column gets this much. */
+    val roverRowMinWidth: Dp = 360.dp
+
     /** 40dp — trailing space reserved on a rover row's title line so the name/chip never
      *  collide with the overlaid top-end info button. */
     val roverInfoReserve: Dp = 40.dp

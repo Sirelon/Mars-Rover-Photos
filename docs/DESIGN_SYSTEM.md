@@ -305,6 +305,7 @@ Glyphs: `Style` (tab icon, a stack of cards), `Undo`.
 beside caption text), `favoriteButton` (44dp) / `favoriteButtonCompact` (36dp) for the tile heart.
 
 **`AppSize` tokens (Rovers):** `roverThumbWidth` (112dp portrait-thumb fixed width),
+`roverRowMinWidth` (360dp narrowest rover row; the Missions grid's adaptive column width),
 `roverInfoReserve` (40dp title-line trailing reserve clearing the overlaid info button),
 `cardElevationResting` (2dp) / `cardElevationHover` (6dp) for the hover-lift, `photoCardHeight`
 (200dp full-width photo card with text over it).
@@ -331,11 +332,13 @@ and must print `1.0M`, not `1000K`; the same trap waits at any unit boundary if 
 The same number can legitimately be formatted differently per layout (compact Mission Info stat card
 = `formatCompact`, the expanded table = `formatThousands`) — that's an affordance decision, not drift.
 
-**Adaptive layout (one source, two breakpoints):** drive both column count and width-cap from
-`currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(...)` (the same adaptive source
-as the nav suite) — never a hand-rolled `BoxWithConstraints` threshold or column math.
-- **Columns:** `isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)` → `GridCells.Fixed(2)` on
-  medium+expanded, else `Fixed(1)` on compact. (Rovers grid.)
+**Adaptive layout:** the width cap comes from the window size class; a card grid's column count
+comes from `GridCells.Adaptive` — never a hand-rolled `BoxWithConstraints` threshold or column math.
+- **Columns:** `GridCells.Adaptive(minSize = …)` with the narrowest width the card lays out in
+  (Rovers: `AppSize.roverRowMinWidth`; Favorites and Popular: their tile sizes). The window class
+  cannot set it: it does not see the nav rail, so a 669dp medium window leaves the grid about
+  557dp. *Symptom of getting it wrong:* rover rows at medium widths truncate the name to
+  "Persev…", wrap the status chip to "Complet/e" and stack "last" one letter per line.
 - **Width cap:** `Modifier.appContentWidth()` — `isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)`
   → `widthIn(max = AppSize.contentMaxWidth)`, else `fillMaxWidth()`; the parent centers it. (Cap only in EXPANDED.)
 See `RoversScreen.kt` (`RoversContent`) and `AboutScreen.kt` (full-bleed hero + capped content) for

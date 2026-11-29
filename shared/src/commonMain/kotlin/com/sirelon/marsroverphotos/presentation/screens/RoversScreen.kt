@@ -34,7 +34,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,7 +58,6 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import com.sirelon.marsroverphotos.domain.models.Rover
 import com.sirelon.marsroverphotos.domain.repositories.RoverCoversRepository
 import com.sirelon.marsroverphotos.presentation.theme.AppSize
@@ -176,9 +174,6 @@ fun RoversContent(
     todayOnMars: TodayOnMars? = null,
     onTodayOnMarsClick: (TodayOnMars) -> Unit = {},
 ) {
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    // 1 column on compact, 2 on medium AND expanded — same adaptive source as the nav suite.
-    val columns = if (windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)) 2 else 1
     // Cap+center the whole content column only in the EXPANDED width class.
     val contentWidth = Modifier.appContentWidth()
 
@@ -280,7 +275,9 @@ fun RoversContent(
                 )
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
+                    // A column per roverRowMinWidth of the width the grid gets, after the nav
+                    // rail: one on phones and medium windows, two at the expanded width cap.
+                    columns = GridCells.Adaptive(minSize = AppSize.roverRowMinWidth),
                     modifier = contentWidth.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = AppSpacing.md,
