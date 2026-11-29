@@ -208,6 +208,12 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
   under the top one fades in instead (`screens/dig/DigScreen.kt`). It is not recomposition — the
   scale was already read in the draw phase.
 
+- **"In landscape the photo is a thin strip" — a `weight(1f)` content area between fixed chrome.**
+  The top bar, the caption and the button row keep their heights, so in an 860×400dp window the
+  Dig photo was left 66dp. The width class does not see this; read the **height** class
+  (`isHeightAtLeastBreakpoint(HEIGHT_DP_MEDIUM_LOWER_BOUND)`) and move what sits under the content
+  beside it, as the Dig deck does.
+
 **Driven progress / pager timers** — notes from four rounds on the What's New story bar
 (`screens/whatsnew/WhatsNewStoryScreen.kt`), each symptom looked like a different bug:
 
@@ -331,6 +337,10 @@ photos from Room.
 - **Top bar.** Title "Dig", subtitle "Dig through raw photos. Keep the good ones." The subtitle
   stays on one line at a 360dp width: `AppTopBar` has a fixed height and clips a second line.
 - **Actions row:** Undo, Skip, Keep. Skip and Keep sit side by side on the sides their swipes go to.
+- **Short window.** When the window height class is compact (below `HEIGHT_DP_MEDIUM_LOWER_BOUND`,
+  480dp — a phone in landscape), the deck is laid out side by side: the card on the left, with no
+  caption and sized to its photo within the half it has (`aspectRatio`), and the caption of the top
+  card with the Undo / Skip / Keep row on the right.
 - **A photo that did not load.** The photo area shows `AppEmptyState` with "This photo did not
   load." (the card learns it from `ImageLoadState.Failed`). Such a card cannot be kept: the Keep
   button is disabled, the right arrow does nothing, and a drag to the right shows no Keep cue and

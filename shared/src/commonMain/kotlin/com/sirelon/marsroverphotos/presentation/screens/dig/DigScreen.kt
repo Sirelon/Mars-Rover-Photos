@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -70,6 +73,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.zIndex
+import androidx.window.core.layout.WindowSizeClass.Companion.HEIGHT_DP_MEDIUM_LOWER_BOUND
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sirelon.marsroverphotos.data.paging.usesPageFeed
 import com.sirelon.marsroverphotos.presentation.theme.AppMotion
@@ -231,6 +236,9 @@ private fun DigContent(
  * A drag shows where it is heading: the matching button grows and the other one fades, and a wash
  * comes up on that edge of the screen. Once the drag is past the threshold the card gets a ring and
  * the device ticks, so the user knows a release now swipes.
+ *
+ * In a window of compact height the card has no caption and takes the left half; the caption of
+ * the top card and the buttons take the right half.
  */
 @Composable
 private fun DigDeck(
@@ -337,6 +345,108 @@ private fun DigDeck(
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+    // A window too short to stack the card on the buttons puts the caption and the buttons beside it.
+    val sideBySide = !currentWindowAdaptiveInfo().windowSizeClass
+        .isHeightAtLeastBreakpoint(HEIGHT_DP_MEDIUM_LOWER_BOUND)
+
+    val deck: @Composable (Modifier) -> Unit = { deckModifier ->
+        Box(
+            modifier = deckModifier.onSizeChanged { deckWidth = it.width.toFloat() },
+            contentAlignment = Alignment.Center,
+        ) {
+            // Drawn under-card first. Keyed by photo, so the card under the top one keeps its
+            // loaded image when it moves up.
+            cards.asReversed().forEach { card ->
+                key(card.photo.id) {
+                    val isTop = card.photo.id == top.photo.id
+                    DigCard(
+                        card = card,
+                        // Only the top card opens: the ones under it are covered.
+                        onOpen = if (isTop) {
+                            { if (!flying) onOpen(card) }
+                        } else {
+                            null
+                        },
+                        dragProgress = if (isTop) dragProgress else NoDrag,
+                        ringAlpha = { if (isTop) ringAlpha.value else 0f },
+                        onLoadFailed = { failedPhotoIds = failedPhotoIds + card.photo.id },
+                        captioned = !sideBySide,
+                        modifier = if (isTop) {
+                            Modifier
+                                .pointerInput(card.photo.id) {
+                                    val velocity = VelocityTracker()
+                                    val flingSpeed = size.width * FLING_WIDTHS_PER_SECOND
+                                    detectHorizontalDragGestures(
+                                        onDragStart = {
+                                            velocity.resetTracking()
+                                            dragging = true
+                                        },
+                                        onDragEnd = {
+                                            dragging = false
+                                            val speed = velocity.calculateVelocity().x
+                                            val canKeep = top.photo.id !in failedPhotoIds
+                                            val keep = canKeep && (armed == 1 || speed > flingSpeed)
+                                            if (keep || armed == -1 || speed < -flingSpeed) {
+                                                // A flick decides on release, short of the threshold.
+                                                if (armed == 0) {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                                }
+                                                swipe(keep = keep, velocity = speed)
+                                            } else {
+                                                settle(velocity = speed)
+                                            }
+                                        },
+                                        onDragCancel = {
+                                            dragging = false
+                                            settle()
+                                        },
+                                    ) { change, dragAmount ->
+                                        if (flying) return@detectHorizontalDragGestures
+                                        change.consume()
+                                        velocity.addPosition(change.uptimeMillis, change.position)
+                                        scope.launch { offset.snapTo(offset.value + dragAmount) }
+                                    }
+                                }
+                                .graphicsLayer {
+                                    translationX = offset.value
+                                    rotationZ = offset.value / size.width.coerceAtLeast(1f) * MAX_ROTATION
+                                }
+                        } else {
+                            // Waiting under the top card: not something to read out yet.
+                            val isNext = card.photo.id == cards.getOrNull(1)?.photo?.id
+                            // Faded, not scaled: a blurred backdrop is drawn again for every
+                            // size, so a card that grows with the drag flickers. Invisible at
+                            // rest, because a taller card would show around a shorter top one.
+                            Modifier.clearAndSetSemantics {}.graphicsLayer {
+                                alpha = if (isNext) {
+                                    (abs(offset.value) / (deckWidth * SWIPE_THRESHOLD).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                } else {
+                                    0f
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+            // Inside the deck, so it never covers Skip and Keep.
+            MarsSnackbar(
+                snackbarHostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+    val actions: @Composable () -> Unit = {
+        DigActions(
+            canUndo = canUndo,
+            canKeep = !topFailed,
+            dragProgress = cueProgress,
+            onKeep = { swipe(keep = true) },
+            onSkip = { swipe(keep = false) },
+            onUndo = ::undo,
+            modifier = Modifier.onFocusChanged { actionsFocused = it.hasFocus },
+        )
+    }
+
     Box(
         modifier = modifier
             .focusRequester(focusRequester)
@@ -352,108 +462,32 @@ private fun DigDeck(
             },
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
-            modifier = Modifier
-                .appContentWidth()
-                .fillMaxSize()
-                .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .onSizeChanged { deckWidth = it.width.toFloat() },
-                contentAlignment = Alignment.Center,
+        val contentModifier = Modifier
+            .appContentWidth()
+            .fillMaxSize()
+            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md)
+        if (sideBySide) {
+            Row(
+                modifier = contentModifier,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.lg),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Drawn under-card first. Keyed by photo, so the card under the top one keeps its
-                // loaded image when it moves up.
-                cards.asReversed().forEach { card ->
-                    key(card.photo.id) {
-                        val isTop = card.photo.id == top.photo.id
-                        DigCard(
-                            card = card,
-                            // Only the top card opens: the ones under it are covered.
-                            onOpen = if (isTop) {
-                                { if (!flying) onOpen(card) }
-                            } else {
-                                null
-                            },
-                            dragProgress = if (isTop) dragProgress else NoDrag,
-                            ringAlpha = { if (isTop) ringAlpha.value else 0f },
-                            onLoadFailed = { failedPhotoIds = failedPhotoIds + card.photo.id },
-                            modifier = if (isTop) {
-                                Modifier
-                                    .pointerInput(card.photo.id) {
-                                        val velocity = VelocityTracker()
-                                        val flingSpeed = size.width * FLING_WIDTHS_PER_SECOND
-                                        detectHorizontalDragGestures(
-                                            onDragStart = {
-                                                velocity.resetTracking()
-                                                dragging = true
-                                            },
-                                            onDragEnd = {
-                                                dragging = false
-                                                val speed = velocity.calculateVelocity().x
-                                                val canKeep = top.photo.id !in failedPhotoIds
-                                                val keep = canKeep && (armed == 1 || speed > flingSpeed)
-                                                if (keep || armed == -1 || speed < -flingSpeed) {
-                                                    // A flick decides on release, short of the threshold.
-                                                    if (armed == 0) {
-                                                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                                    }
-                                                    swipe(keep = keep, velocity = speed)
-                                                } else {
-                                                    settle(velocity = speed)
-                                                }
-                                            },
-                                            onDragCancel = {
-                                                dragging = false
-                                                settle()
-                                            },
-                                        ) { change, dragAmount ->
-                                            if (flying) return@detectHorizontalDragGestures
-                                            change.consume()
-                                            velocity.addPosition(change.uptimeMillis, change.position)
-                                            scope.launch { offset.snapTo(offset.value + dragAmount) }
-                                        }
-                                    }
-                                    .graphicsLayer {
-                                        translationX = offset.value
-                                        rotationZ = offset.value / size.width.coerceAtLeast(1f) * MAX_ROTATION
-                                    }
-                            } else {
-                                // Waiting under the top card: not something to read out yet.
-                                val isNext = card.photo.id == cards.getOrNull(1)?.photo?.id
-                                // Faded, not scaled: a blurred backdrop is drawn again for every
-                                // size, so a card that grows with the drag flickers. Invisible at
-                                // rest, because a taller card would show around a shorter top one.
-                                Modifier.clearAndSetSemantics {}.graphicsLayer {
-                                    alpha = if (isNext) {
-                                        (abs(offset.value) / (deckWidth * SWIPE_THRESHOLD).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                                    } else {
-                                        0f
-                                    }
-                                }
-                            },
-                        )
-                    }
+                // Above the column beside it, so a card flying off to the right passes over it.
+                deck(Modifier.weight(1f).fillMaxHeight().zIndex(1f))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
+                ) {
+                    DigCardCaption(card = top)
+                    actions()
                 }
-                // Over the caption of the card, so it never covers Skip and Keep.
-                MarsSnackbar(
-                    snackbarHostState = snackbarHostState,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
             }
-            Spacer(Modifier.height(AppSpacing.lg))
-            DigActions(
-                canUndo = canUndo,
-                canKeep = !topFailed,
-                dragProgress = cueProgress,
-                onKeep = { swipe(keep = true) },
-                onSkip = { swipe(keep = false) },
-                onUndo = ::undo,
-                modifier = Modifier.onFocusChanged { actionsFocused = it.hasFocus },
-            )
+        } else {
+            Column(modifier = contentModifier) {
+                deck(Modifier.weight(1f).fillMaxWidth())
+                Spacer(Modifier.height(AppSpacing.lg))
+                actions()
+            }
         }
         DigEdgeGlow(progress = cueProgress, modifier = Modifier.matchParentSize())
     }
@@ -508,7 +542,7 @@ private fun DigEdgeGlow(progress: () -> Float, modifier: Modifier = Modifier) {
 private data class DeckSwipe(val photoId: String, val offset: Float)
 
 /**
- * One photo of the deck, with what it is under it. The photo area takes the shape of the photo:
+ * One photo of the deck, with what it is under it when [captioned]. The photo area takes the shape of the photo:
  * the full card width, and the height the photo needs at that width. Only when the deck has less
  * room than that is the photo letterboxed, over a blurred copy of itself. Until the photo has
  * loaded the area has the shape of [PLACEHOLDER_ASPECT] and shows a spinner; when the photo does
@@ -526,6 +560,7 @@ private fun DigCard(
     dragProgress: () -> Float,
     ringAlpha: () -> Float,
     onLoadFailed: () -> Unit,
+    captioned: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val keepRing = MaterialTheme.colorScheme.secondary
@@ -536,7 +571,9 @@ private fun DigCard(
     val aspectRatio = (load as? ImageLoadState.Loaded)?.aspectRatio ?: PLACEHOLDER_ASPECT
     AppCard(
         modifier = modifier
-            .fillMaxWidth()
+            // With its caption the card is as wide as the deck. Without one it is the photo, as
+            // large as the deck lets it be.
+            .then(if (captioned) Modifier.fillMaxWidth() else Modifier.aspectRatio(aspectRatio))
             .thresholdRing(
                 shape = MaterialTheme.shapes.large,
                 width = AppSize.cardStateOutline,
@@ -551,8 +588,9 @@ private fun DigCard(
             var letterboxed by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
-                    .weight(1f, fill = false)
-                    .photoHeight(aspectRatio)
+                    .then(
+                        if (captioned) Modifier.weight(1f, fill = false).photoHeight(aspectRatio) else Modifier.fillMaxSize(),
+                    )
                     .onSizeChanged {
                         letterboxed = it.height > 0 &&
                             it.width.toFloat() / it.height > aspectRatio * LETTERBOX_TOLERANCE
@@ -613,19 +651,27 @@ private fun DigCard(
                 )
             }
         }
-        Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Text(
-                text = card.missionName,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (captioned) {
+            DigCardCaption(
+                card = card,
+                modifier = Modifier.padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
             )
-            DigCardDetails(camera = card.cameraLabel(), taken = card.takenLabel())
         }
+    }
+}
+
+/** The mission that took the photo, and under it the camera, the sol and the date. */
+@Composable
+private fun DigCardCaption(card: DigUiState.Card, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+        Text(
+            text = card.missionName,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        DigCardDetails(camera = card.cameraLabel(), taken = card.takenLabel())
     }
 }
 
