@@ -1,6 +1,48 @@
 {
   "releases": [
     {
+      "version": "5.6.0",
+      "date": "2026-11-29",
+      "active": false,
+      "changes": [
+        {
+          "id": "phoenix_lander",
+          "icon": "flight_land",
+          "title": "Phoenix Mars Lander",
+          "summary": "A ninth mission: the 2008 lander that dug into Martian ice",
+          "detail": "Phoenix joins Missions with its own card and mission page. Browse its photos sol by sol and by camera, and read each photo’s description and credit. On Android you can also pick Phoenix for the home-screen widget."
+        },
+        {
+          "id": "popular_counts_5_6",
+          "icon": "local_fire_department",
+          "title": "Fairer Popular Ranking",
+          "summary": "Popular now counts views, zooms, saves and shares",
+          "detail": "Popular used to rank photos almost only by favorites. Viewing, zooming, saving and sharing a photo now count too, so the list shows what people really look at."
+        },
+        {
+          "id": "favorites_recent_5_6",
+          "icon": "favorite",
+          "title": "Recent Favorites First",
+          "summary": "The Recent sort shows your newest favorites at the top",
+          "detail": "Sorting Favorites by Recent now orders photos by when you added them, newest first. Favorites saved before this version come after the dated ones."
+        },
+        {
+          "id": "insight_dates_5_6",
+          "icon": "calendar_month",
+          "title": "Correct InSight Photo Dates",
+          "summary": "InSight photos show the day they were taken",
+          "detail": "InSight photos used to show the day NASA stored them, often days after the shot. They now show the day the photo was taken."
+        },
+        {
+          "id": "edge_retry_5_6",
+          "icon": "autorenew",
+          "title": "Retry When Photos Fail to Load",
+          "summary": "A Retry button instead of a list that just stops",
+          "detail": "When earlier or later days fail to load in the photo grid or the full-screen viewer, a Retry button now shows at the edge of the list."
+        }
+      ]
+    },
+    {
       "version": "5.5.0",
       "date": "2026-11-22",
       "active": false,
