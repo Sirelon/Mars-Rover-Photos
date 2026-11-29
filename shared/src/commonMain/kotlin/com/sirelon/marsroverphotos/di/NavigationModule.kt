@@ -16,7 +16,6 @@ import com.sirelon.marsroverphotos.presentation.navigation.LocalAppNavigator
 import com.sirelon.marsroverphotos.presentation.theme.AppMotion
 import com.sirelon.marsroverphotos.presentation.navigation.dropUnlessResumed
 import com.sirelon.marsroverphotos.presentation.screens.AboutScreen
-import com.sirelon.marsroverphotos.presentation.screens.AdminPhotosScreen
 import com.sirelon.marsroverphotos.presentation.screens.FavoriteScreen
 import com.sirelon.marsroverphotos.presentation.screens.dig.DigScreen
 import com.sirelon.marsroverphotos.presentation.screens.ImagesScreen
@@ -145,11 +144,6 @@ val navigationModule = module {
     navigation<AppDestination.Ukraine> {
         val navigator = LocalAppNavigator.current
         UkraineScreen(onBack = dropUnlessResumed { navigator.goBack() })
-    }
-
-    navigation<AppDestination.AdminPhotos> {
-        val navigator = LocalAppNavigator.current
-        AdminPhotosScreen(onBack = dropUnlessResumed { navigator.goBack() })
     }
 
     navigation<AppDestination.AllVersions> {

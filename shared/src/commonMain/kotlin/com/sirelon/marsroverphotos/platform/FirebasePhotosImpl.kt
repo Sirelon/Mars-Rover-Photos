@@ -98,11 +98,6 @@ class FirebasePhotosImpl : IFirebasePhotos {
             emptyList()
         }
     }
-
-    override suspend fun deletePhoto(photoId: String) {
-        photosCollection().document(photoId).delete()
-    }
-
 }
 
 private fun DocumentSnapshot.toFirebasePhoto() = FirebasePhoto(

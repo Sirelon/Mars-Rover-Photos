@@ -27,7 +27,6 @@ class AppDestinationSerializationTest {
         AppDestination.Mission(roverId = 5),
         AppDestination.About,
         AppDestination.Ukraine,
-        AppDestination.AdminPhotos,
         AppDestination.PhotosDateJumpPicker(roverId = 5),
         AppDestination.PhotosFilters(roverId = 5),
         AppDestination.AllVersions,

@@ -10,8 +10,7 @@ stand alone:
 
 - dialogs that belong to another screen (`PhotosDateJumpPicker`, `PhotosFilters`);
 - a single photo. A rover's photos reach the device only through its feed, so a link to one photo
-  could open it only if that photo were already cached. Link to the rover or the mission instead;
-- the internal `AdminPhotos` tool.
+  could open it only if that photo were already cached. Link to the rover or the mission instead.
 
 Adding a link takes three steps, all in shared code:
 
