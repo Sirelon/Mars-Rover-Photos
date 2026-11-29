@@ -130,12 +130,12 @@
       "why": "The full-screen viewer on a real Perseverance Mastcam-Z photo (sol 48) from the Popular feed, with save, share, favorite and info actions; the viewer zooms with a pinch."
     },
     {
-      "id": "first-photo",
+      "id": "missions",
       "display": "inner",
-      "scene": "feed_viking",
+      "scene": "rovers",
       "theme": "light",
-      "copy": "first_photo",
-      "why": "Viking 1's feed opens on Sol 0, Jul 20, 1976, and its first tile is labelled 'First Lander 1 Image': the first photograph taken on the surface of Mars."
+      "copy": "missions",
+      "why": "Unfolded, the Missions screen reads '9 missions · 2 active' over Today on Mars and full-width cards for Perseverance, Ingenuity and InSight, each with its photo count: nine missions in one app."
     },
     {
       "id": "date-jump",
@@ -146,12 +146,12 @@
       "why": "The 'Jump to a date' sheet over Perseverance's feed: a sol slider and an Earth-date picker kept in sync, with a 'Go to Sol' button for the chosen day."
     },
     {
-      "id": "favorites",
+      "id": "first-photo",
       "display": "inner",
-      "scene": "favorites",
-      "theme": "dark",
-      "copy": "favorites",
-      "why": "Favorites with 12 saved photos, their view counts, a 'Recent' sort and 'All 12 / Perseverance 2' mission chips: saved photos, sorted by mission."
+      "scene": "feed_viking",
+      "theme": "light",
+      "copy": "first_photo",
+      "why": "Viking 1's feed opens on Sol 0, Jul 20, 1976, and its first tile is labelled 'First Lander 1 Image': the first photograph taken on the surface of Mars."
     },
     {
       "id": "filters",
@@ -160,6 +160,14 @@
       "theme": "light",
       "copy": "filters",
       "why": "The Filters sheet over Perseverance's feed lists the rover's cameras as chips: FHAZ, RHAZ, NAVCAM, MCZ (Mastcam-Z), SHERLOC, SUPERCAM, SKYCAM."
+    },
+    {
+      "id": "favorites",
+      "display": "inner",
+      "scene": "favorites",
+      "theme": "dark",
+      "copy": "favorites",
+      "why": "Favorites with 12 saved photos, their view counts, a 'Recent' sort and 'All 12 / Perseverance 2' mission chips: saved photos, sorted by mission."
     }
   ]
 }
