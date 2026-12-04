@@ -171,3 +171,6 @@ system_logs.logarchive/
 /store/captures/
 /store/cache/
 /store/previews/
+
+# Python bytecode from running repo scripts
+__pycache__/
