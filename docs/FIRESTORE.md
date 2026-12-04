@@ -48,7 +48,8 @@ full write access.
 ## Test and deploy
 The tests run the rules in the Firestore emulator. They cover every read the app does, the exact
 write of each shipped app version, the document shapes found in the live data, and the writes
-that must fail. They need Node 20+ and a JDK 21+ (`firebase-tools` refuses older Java).
+that must fail. They need Node 20+ and a JDK 21+ (`firebase-tools` refuses older Java). The `Firestore rules`
+job in `.github/workflows/ci.yml` runs them on every push and pull request.
 
 ```bash
 cd firestore
