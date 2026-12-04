@@ -5,12 +5,19 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
+  contents: read
   pull-requests: write
+  # claude-code-action exchanges an OIDC token for its GitHub App token.
+  id-token: write
 
 jobs:
   androidx-notes:
     if: github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    env:
+      # Dependabot runs read Dependabot secrets, not Actions secrets: the token must be set with
+      # `gh secret set CLAUDE_CODE_OAUTH_TOKEN --app dependabot`. Without it the notes step is skipped.
+      HAS_CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
 
     steps:
       - name: Fetch Dependabot metadata
@@ -31,7 +38,9 @@ jobs:
           fi
 
       - name: Generate AndroidX release notes with Claude
-        if: steps.check.outputs.is_androidx == 'true'
+        if: steps.check.outputs.is_androidx == 'true' && env.HAS_CLAUDE_TOKEN == 'true'
+        # The notes are a courtesy comment; a failure here must not mark the bump red.
+        continue-on-error: true
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
