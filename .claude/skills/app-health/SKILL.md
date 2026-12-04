@@ -100,6 +100,12 @@ Artifact page built from the snapshot.
   Drop `test_store=true` rows. Builds before `support_transaction` shipped missed purchases.
 - Google Play pre-launch-report devices and test devices inflate new users from one country with
   near-zero retention; check that before calling it growth.
+- The same crawlers produce Crashlytics crashes. They open every manifest activity with an empty
+  intent, so library activities crash: Glance `ActionTrampolineActivity` /
+  `InvisibleActionTrampolineActivity`, Billing `ProxyBillingActivity`, Play `HsdpShimActivity`.
+  Before filing a crash, list every event from its `installation_uuid`. Signs of a crawler: an
+  `X86_64` device, an OS version the model never shipped with, several library-activity crashes
+  within a minute. SIR-221 was one.
 - The Firebase MCP cannot read Crashlytics here (its `firebasecrashlytics.googleapis.com` host
   does not resolve); crash data comes from the BigQuery export only.
 - Performance tables expire after 60 days, so `--days` above 30 loses `prev` perf data.
