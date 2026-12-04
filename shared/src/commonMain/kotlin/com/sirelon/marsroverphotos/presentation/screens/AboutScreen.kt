@@ -41,7 +41,6 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import com.sirelon.marsroverphotos.domain.settings.Theme
 import com.sirelon.marsroverphotos.presentation.review.ReviewPrompter
-import com.sirelon.marsroverphotos.platform.BuildInfo
 import com.sirelon.marsroverphotos.platform.PushPermissionStatus
 import com.sirelon.marsroverphotos.presentation.navigation.AppDestination
 import com.sirelon.marsroverphotos.presentation.navigation.LocalAboutCallbacks
@@ -107,9 +106,6 @@ fun AboutScreen() {
         onRateApp = callbacks.onRateApp,
         appVersion = callbacks.appVersion,
         rateAppUrl = callbacks.rateAppUrl,
-        onNavigateToAdmin = if (BuildInfo.isDebug) {
-            dropUnlessResumed { navigator.navigate(AppDestination.AdminPhotos) }
-        } else null,
         onNavigateToSupport = if (supportEnabled) {
             dropUnlessResumed { navigator.navigate(AppDestination.Support) }
         } else null,
@@ -130,7 +126,6 @@ private fun AboutContent(
     onRateApp: () -> Unit,
     appVersion: String,
     rateAppUrl: String,
-    onNavigateToAdmin: (() -> Unit)?,
     /** Null while the Remote Config flag is off: the row is simply absent. */
     onNavigateToSupport: (() -> Unit)?,
 ) {
@@ -292,19 +287,6 @@ private fun AboutContent(
                         sub = "Report a bug or suggest a feature",
                         onClick = { uriHandler.openUri("mailto:sasha.sirelon@gmail.com") }
                     )
-                }
-
-                if (onNavigateToAdmin != null) {
-                    AppSection(label = "Developer") {
-                        AppRow(
-                            icon = MaterialSymbol.BugReport,
-                            iconContainer = colors.errorContainer,
-                            iconTint = colors.onErrorContainer,
-                            label = "Admin: Popular Photos",
-                            sub = "Check and remove stale Firebase photos",
-                            onClick = onNavigateToAdmin
-                        )
-                    }
                 }
 
                 Footer()

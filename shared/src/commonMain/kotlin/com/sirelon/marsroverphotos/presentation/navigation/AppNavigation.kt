@@ -331,7 +331,6 @@ private fun AppDestination.topLevelDestination(): AppDestination {
         is AppDestination.Images,
         is AppDestination.Mission,
         AppDestination.Ukraine,
-        AppDestination.AdminPhotos,
         is AppDestination.PhotosDateJumpPicker,
         is AppDestination.PhotosFilters -> AppDestination.Rovers
 
@@ -364,7 +363,6 @@ internal val navBackStackConfiguration = SavedStateConfiguration {
             subclass(AppDestination.Ukraine::class, AppDestination.Ukraine.serializer())
             subclass(AppDestination.PhotosDateJumpPicker::class, AppDestination.PhotosDateJumpPicker.serializer())
             subclass(AppDestination.PhotosFilters::class, AppDestination.PhotosFilters.serializer())
-            subclass(AppDestination.AdminPhotos::class, AppDestination.AdminPhotos.serializer())
             subclass(AppDestination.AllVersions::class, AppDestination.AllVersions.serializer())
             subclass(AppDestination.WhatsNewStory::class, AppDestination.WhatsNewStory.serializer())
             subclass(AppDestination.Support::class, AppDestination.Support.serializer())

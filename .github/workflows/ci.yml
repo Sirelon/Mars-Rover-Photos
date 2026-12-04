@@ -68,3 +68,40 @@ jobs:
       - name: Compile Web (Wasm)
         run: ./gradlew :webApp:wasmJsBrowserDistribution --console=plain
         continue-on-error: true
+
+  firestore-rules:
+    name: Firestore rules
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firestore
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # firebase-tools refuses a JDK older than 21 for the emulator.
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: firestore/package-lock.json
+
+      - name: Cache the Firestore emulator
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firestore-emulator-${{ hashFiles('firestore/package-lock.json') }}
+
+      - name: Install
+        run: npm ci
+
+      - name: Test the rules in the emulator
+        run: npm test

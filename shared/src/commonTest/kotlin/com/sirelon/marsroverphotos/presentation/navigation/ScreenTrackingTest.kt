@@ -13,7 +13,6 @@ class ScreenTrackingTest {
         AppDestination.Popular,
         AppDestination.About,
         AppDestination.Ukraine,
-        AppDestination.AdminPhotos,
         AppDestination.Photos(roverId = 5),
         AppDestination.Mission(roverId = 5),
         AppDestination.PhotosDateJumpPicker(roverId = 5),

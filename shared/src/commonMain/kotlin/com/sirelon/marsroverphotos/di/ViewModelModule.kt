@@ -5,7 +5,6 @@ import com.sirelon.marsroverphotos.presentation.viewmodels.AdGateViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.AnnouncementsViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.ForceUpdateViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.NavigationTabsViewModel
-import com.sirelon.marsroverphotos.presentation.viewmodels.AdminPhotosViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.FavoriteImagesViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.ImageViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosViewModel
@@ -28,7 +27,6 @@ val viewModelModule = module {
     viewModelOf(::AnnouncementsViewModel)
     viewModelOf(::AdGateViewModel)
     viewModelOf(::NavigationTabsViewModel)
-    viewModelOf(::AdminPhotosViewModel)
     viewModelOf(::DigViewModel)
     viewModelOf(::FavoriteImagesViewModel)
     viewModelOf(::ForceUpdateViewModel)

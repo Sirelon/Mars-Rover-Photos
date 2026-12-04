@@ -316,7 +316,6 @@ private class ReadOnlyFirebasePhotos(private val real: IFirebasePhotos) : IFireb
     override suspend fun updatePhotoScaleCounter(photo: MarsImage) = Unit
     override suspend fun updatePhotoSeenCounter(photo: MarsImage) = Unit
     override suspend fun updatePhotoFavoriteCounter(photo: MarsImage, increment: Boolean) = Unit
-    override suspend fun deletePhoto(photoId: String) = Unit
 }
 
 /**
