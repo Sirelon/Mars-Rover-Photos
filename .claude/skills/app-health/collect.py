@@ -168,12 +168,15 @@ def main():
           QUALIFY ROW_NUMBER() OVER (PARTITION BY w ORDER BY events DESC) <= 8 ORDER BY w, events DESC"""
 
     # Performance: cold start and network failures.
+    # App start leaves out radio_type ETHERNET: phones have no Ethernet port, and those rows come
+    # from wired lab devices doing a first launch after a fresh install (SIR-222, see SKILL.md).
     for plat, table in PERF.items():
         q[f"app_start_{plat.lower()}"] = f"""
           SELECT {ts_win} w, COUNT(*) n,
             APPROX_QUANTILES(trace_info.duration_us, 100)[OFFSET(50)] / 1000 p50_ms,
             APPROX_QUANTILES(trace_info.duration_us, 100)[OFFSET(90)] / 1000 p90_ms
           FROM {table} WHERE {ts_range} AND event_type='DURATION_TRACE' AND event_name='_app_start'
+            AND radio_type != 'ETHERNET'
           GROUP BY 1 ORDER BY 1"""
         q[f"network_{plat.lower()}"] = f"""
           SELECT {ts_win} w, event_name host, COUNT(*) requests,
