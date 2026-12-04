@@ -47,6 +47,11 @@ full write access.
   the read fails in the app.
 - A stale read in versions up to 5.5.0 can send a counter lower than the stored value. The rules
   deny that write. It would have lost a count anyway.
+- **The counters can still be inflated.** The rules allow one step per write, not a number of
+  writes, so a script that loops valid bumps can push a photo up Popular. Firebase App Check is
+  not used. Enforcing it would reject every app version up to 5.6.x (they send no App Check token),
+  every Galaxy Store install (the re-signed APK never passes Play Integrity) and the desktop app
+  (the JVM SDK has no App Check). Revisit only if inflation is seen in Popular.
 
 ## Test and deploy
 The tests run the rules in the Firestore emulator. They cover every read the app does, the exact
@@ -60,22 +65,13 @@ npm install
 JAVA_HOME=<jdk-21-home> PATH="<jdk-21-home>/bin:$PATH" npm test
 ```
 
-Deploy from the repository root after the tests pass. `firebase deploy` fails in this project:
-it first queries the Service Usage API, which is disabled. Deploy through the Firebase Rules API
-with the `gcloud` application-default login instead (`gcloud auth application-default login`):
+Deploy from the repository root after the tests pass. Log in with an account that has rights on
+the project (`firebase login`; `firebase login:use` switches between logged-in accounts):
 
 ```bash
-TOKEN=$(gcloud auth application-default print-access-token)
-API=https://firebaserules.googleapis.com/v1/projects/mars-rover-photos
-AUTH=(-H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: mars-rover-photos" -H "Content-Type: application/json")
-# 1. Upload and compile the rules; prints the new ruleset name.
-python3 -c "import json; print(json.dumps({'source':{'files':[{'name':'firestore.rules','content':open('firestore.rules').read()}]}}))" \
-  | curl -s "${AUTH[@]}" -X POST "$API/rulesets" --data @- | python3 -c "import json,sys; print(json.load(sys.stdin)['name'])"
-# 2. Make that ruleset live.
-RULESET=projects/mars-rover-photos/rulesets/<id from step 1>
-curl -s "${AUTH[@]}" -X PATCH "$API/releases/cloud.firestore" \
-  --data "{\"release\":{\"name\":\"projects/mars-rover-photos/releases/cloud.firestore\",\"rulesetName\":\"$RULESET\"}}"
+firestore/node_modules/.bin/firebase deploy --only firestore:rules --project mars-rover-photos
 ```
 
-Step 2 replaces the live rules within about a minute. To undo it, run step 2 again with the
-previous ruleset name. The Firebase console lists every ruleset under **Firestore → Rules**.
+Add `--dry-run` to compile the rules on the server without publishing them. A deploy replaces the
+live rules within about a minute. To undo it, open **Firestore → Rules** in the Firebase console
+and publish an earlier version from its history.
