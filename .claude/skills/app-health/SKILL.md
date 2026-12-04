@@ -100,8 +100,22 @@ Artifact page built from the snapshot.
   Drop `test_store=true` rows. Builds before `support_transaction` shipped missed purchases.
 - Google Play pre-launch-report devices and test devices inflate new users from one country with
   near-zero retention; check that before calling it growth.
-- The Firebase MCP cannot read Crashlytics here (its `firebasecrashlytics.googleapis.com` host
-  does not resolve); crash data comes from the BigQuery export only.
+- The same crawlers produce Crashlytics crashes. They open every manifest activity with an empty
+  intent, so library activities crash: Glance `ActionTrampolineActivity` /
+  `InvisibleActionTrampolineActivity`, Billing `ProxyBillingActivity`, Play `HsdpShimActivity`.
+  Before filing a crash, list every event from its `installation_uuid`. Signs of a crawler: an
+  `X86_64` device, an OS version the model never shipped with, several library-activity crashes
+  within a minute. SIR-221 was one.
+- Crash data for reports comes from the BigQuery export. To close, mute or annotate an issue,
+  call the Crashlytics REST API with the gcloud account. The Firebase MCP's account gets a 403
+  on it.
+  ```bash
+  curl -X PATCH -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+    -H "x-goog-user-project: mars-rover-photos" -H "Content-Type: application/json" \
+    "https://firebasecrashlytics.googleapis.com/v1alpha/projects/mars-rover-photos/apps/1:947086751944:android:c96a933297fcdc16/issues/<ISSUE_ID>?updateMask=state" \
+    -d '{"state":"CLOSED"}'
+  ```
+  A note is a `POST` of `{"body":"…"}` to `…/issues/<ISSUE_ID>/notes`.
 - Performance tables expire after 60 days, so `--days` above 30 loses `prev` perf data.
 - `app_start_*` leaves out `radio_type = 'ETHERNET'`. On iOS those rows are wired lab devices
   around Cupertino (Sunnyvale, Los Altos, San Jose in GA4 `first_open`). They install the app,
