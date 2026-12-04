@@ -23,7 +23,10 @@ A client write to `mars-rover-photos/{photoId}` passes only when all of these ar
 - `id` equals the document id, `imageUrl` is on a `*.nasa.gov` host, and each field has its type;
 - each counter moves by 0 or +1 from its stored value. `favoriteCounter` may also move by −1.
 
-Clients cannot delete a photo. Remove stale photos from the console or with a script.
+Clients cannot delete a photo. Remove stale photos (an image that no longer loads) with
+`node scripts/prune-stale-photos.mjs`. It only reports unless you add `--delete`, and its header
+lists the options. It takes your `gcloud` login and needs no `npm install`. A full pass sends one
+HEAD request per photo, so try `--limit 1000` first.
 
 Service credentials skip the rules. These are the `gcloud` login the scripts use and the
 service account in the `Activate live releases` workflow. So the scripts and the console keep
