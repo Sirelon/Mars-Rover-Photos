@@ -39701,16 +39701,6 @@ SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$About;->se
 Lcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$About$$ExternalSyntheticLambda0;
 SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$About$$ExternalSyntheticLambda0;-><init>()V
 SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$About$$ExternalSyntheticLambda0;->invoke()Ljava/lang/Object;
-Lcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos;
-SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos;->$r8$lambda$hTqj0tvMJu9LQIayGV4mQDTrPTs()Lkotlinx/serialization/KSerializer;
-SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos;-><clinit>()V
-SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos;-><init>()V
-SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos;->_init_$_anonymous_()Lkotlinx/serialization/KSerializer;
-SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos;->get$cachedSerializer()Lkotlinx/serialization/KSerializer;
-SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos;->serializer()Lkotlinx/serialization/KSerializer;
-Lcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos$$ExternalSyntheticLambda0;
-SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos$$ExternalSyntheticLambda0;-><init>()V
-SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AdminPhotos$$ExternalSyntheticLambda0;->invoke()Ljava/lang/Object;
 Lcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AllVersions;
 SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AllVersions;->$r8$lambda$DeHurqTb3u3hXR7RWLt66IuVnm0()Lkotlinx/serialization/KSerializer;
 SPLcom/sirelon/marsroverphotos/presentation/navigation/AppDestination$AllVersions;-><clinit>()V
@@ -40728,7 +40718,6 @@ Lcom/sirelon/marsroverphotos/presentation/ui/UkraineBannerKt$$ExternalSyntheticL
 SPLcom/sirelon/marsroverphotos/presentation/ui/UkraineBannerKt$$ExternalSyntheticLambda0;-><init>()V
 SPLcom/sirelon/marsroverphotos/presentation/ui/UkraineBannerKt$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
 Lcom/sirelon/marsroverphotos/presentation/viewmodels/AboutViewModel;
-Lcom/sirelon/marsroverphotos/presentation/viewmodels/AdminPhotosViewModel;
 Lcom/sirelon/marsroverphotos/presentation/viewmodels/FavoriteImagesViewModel;
 Lcom/sirelon/marsroverphotos/presentation/viewmodels/ImageViewModel;
 Lcom/sirelon/marsroverphotos/presentation/viewmodels/PhotosViewModel;
