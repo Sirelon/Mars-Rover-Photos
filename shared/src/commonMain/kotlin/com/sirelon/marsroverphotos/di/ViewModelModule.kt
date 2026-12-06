@@ -1,5 +1,6 @@
 package com.sirelon.marsroverphotos.di
 
+import com.sirelon.marsroverphotos.presentation.viewmodels.DateJumpPickerViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.AboutViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.AdGateViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.AnnouncementsViewModel
@@ -7,6 +8,7 @@ import com.sirelon.marsroverphotos.presentation.viewmodels.ForceUpdateViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.NavigationTabsViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.FavoriteImagesViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.ImageViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosFiltersViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.PopularPhotosViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.RoversViewModel
@@ -29,9 +31,11 @@ val viewModelModule = module {
     viewModelOf(::NavigationTabsViewModel)
     viewModelOf(::DigViewModel)
     viewModelOf(::FavoriteImagesViewModel)
+    viewModelOf(::DateJumpPickerViewModel)
     viewModelOf(::ForceUpdateViewModel)
     viewModelOf(::ImageViewModel)
     viewModelOf(::PhotosViewModel)
+    viewModelOf(::PhotosFiltersViewModel)
     viewModelOf(::PopularPhotosViewModel)
     viewModelOf(::RoversViewModel)
     viewModelOf(::RoverMissionInfoViewModel)

@@ -14,7 +14,8 @@ stand alone:
 
 Adding a link takes three steps, all in shared code:
 
-1. Add a case to `DeepLink` and its destination to `toDestination()` in
+1. Add a case to `DeepLink`, its destination to `toDestination()` and the screens under it to
+   `backStack()` in
    [`DeepLink.kt`](../shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/presentation/navigation/DeepLink.kt).
 2. Add its URI to `parseDeepLink` in
    [`DeepLinkParser.kt`](../shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/presentation/navigation/DeepLinkParser.kt),
@@ -25,21 +26,27 @@ Android and iOS need no change: both hand every `marsrover://` URI to the shared
 
 ## Links
 
-| URI | Opens | How |
+| URI | Opens | Back stack from outside |
 | --- | --- | --- |
-| `marsrover://rover/{roverId}` | that rover's photo feed | pushed |
-| `marsrover://mission/{roverId}` | that rover's mission info | pushed |
-| `marsrover://whatsnew` | the version history | pushed |
-| `marsrover://whatsnew/{version}` | the story for that release, e.g. `4.2.0` | pushed |
+| `marsrover://rover/{roverId}` | that rover's photo feed | Rovers › feed |
+| `marsrover://mission/{roverId}` | that rover's mission info | Rovers › mission |
+| `marsrover://whatsnew` | the version history | About › versions |
+| `marsrover://whatsnew/{version}` | the story for that release, e.g. `4.2.0` | About › versions › story |
 | `marsrover://dig` | the Dig tab | tab |
 | `marsrover://favorites` | the Favorites tab | tab |
 | `marsrover://popular` | the Popular tab | tab |
 | `marsrover://about` | the About tab | tab |
-| `marsrover://support` | Support the Developer | pushed |
-| `marsrover://ukraine` | the Ukraine screen | pushed |
+| `marsrover://support` | Support the Developer | About › Support |
+| `marsrover://ukraine` | the Ukraine screen | Rovers › Ukraine |
 
-**Tab** replaces the back stack with that tab, the same as a tab-bar tap. **Pushed** opens on top
-of whatever the user is looking at, so Back returns there. The rule lives in `AppNavigator.open`.
+A link from outside the app (a URL, a notification tap, the widget) replaces the back stack with the
+one in the last column, so Back walks the screens the app itself passes through on the way. **Tab**
+is that tab alone, the same as a tab-bar tap. The widget's photo opens as Rovers › photo. The stacks
+are `DeepLink.backStack()` in `DeepLink.kt`; `AppNavigator.openFromOutside` applies them.
+
+A link tapped inside the app (an announcement card, a release story) goes through
+`AppNavigator.open` instead: a tab replaces the stack, and any other screen opens on top of the
+current one, so Back returns to the card or story.
 
 Host names are case-insensitive. A trailing slash, a query and a fragment are ignored
 (`marsrover://dig?utm_source=push` works).
@@ -70,6 +77,16 @@ decides; navigation does not read flags.
 The parser also reads `https://marsroverphotos.app/{kind}/{id}` for any link above
 (`https://marsroverphotos.app/rover/5`). Only `/rover/…` reaches the app from outside: Android
 declares an intent filter for that path alone, and the iOS shell declares no associated domains.
+
+### Why the parser is hand-written
+
+Navigation 3 1.2 has `UriDeepLinkMatcher` and `BackStackMatcher`, which match URI patterns to nav
+keys and can build a back stack under the target. The app does not use them. `parseDeepLink`
+returns a `DeepLink`, not a nav key, because `isOpenableLink` and the widget's internal
+`DeepLink.Image` use it too. The custom scheme also puts the target in the host, and nothing
+confirms that the matcher handles that, a case-insensitive host, and an ignored query or fragment the
+way `DeepLinkParserTest` requires. The back stack a matcher would build is a short `when` in
+`DeepLink.backStack()`.
 
 ## Links in remote content
 

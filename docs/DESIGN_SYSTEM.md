@@ -305,6 +305,9 @@ tiers, `AppRow` without `onClick` for the supporter status, `AppOutlinedButton` 
 `AppSize` tokens: `iconBoxHero` (56dp screen-header icon tile) and `inlineProgressStroke` (2dp stroke
 for an icon-sized `CircularProgressIndicator`).
 
+**Photos bottom sheets (`screens/DateJumpPickerScreen.kt`, `screens/PhotosFiltersScreen.kt`):** action
+buttons are `AppButton` / `AppOutlinedButton` at least `AppSize.sheetButtonHeight` (56dp) tall.
+
 **Dig deck (`screens/dig/DigScreen.kt`):** the second tab. An `AppCard` per photo, and the card
 takes the shape of its photo: the full deck width and the height the photo needs at that width
 (`photoHeight`, fed by `NetworkImage`'s `onLoadState`), centred in the deck, so cards differ in

@@ -115,4 +115,7 @@ object AppSize {
 
     /** 36dp — circular favorite button on a compact photo tile (grid cells). */
     val favoriteButtonCompact: Dp = 36.dp
+
+    /** 56dp — minimum height of a bottom sheet's action button (Apply, Go to Sol, Cancel). */
+    val sheetButtonHeight: Dp = 56.dp
 }

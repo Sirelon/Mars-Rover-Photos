@@ -1,9 +1,9 @@
 package com.sirelon.marsroverphotos.presentation.navigation
 
 /**
- * Deep link targets supported by the app. Every public form has a URI in [parseDeepLink]; the
- * destination each one opens, and whether it opens as a tab or on top of the stack, is
- * [toDestination] and [AppNavigator.open].
+ * Deep link targets supported by the app. Every public form has a URI in [parseDeepLink]. The
+ * destination each one opens is [toDestination]; the back stack it opens with from outside the app
+ * is [backStack].
  */
 sealed class DeepLink {
     /** A rover's photo feed. */
@@ -57,4 +57,21 @@ fun DeepLink.toDestination(): AppDestination = when (this) {
     DeepLink.About -> AppDestination.About
     DeepLink.Support -> AppDestination.Support
     DeepLink.Ukraine -> AppDestination.Ukraine
+}
+
+/**
+ * The whole back stack a link opens with when it comes from outside the app (a URL, a notification
+ * tap, the widget), bottom first. The screens under the target are the way the app itself reaches
+ * it, so Back goes where it would after getting there by hand. A tab is a stack of its own.
+ */
+fun DeepLink.backStack(): List<AppDestination> {
+    val parents = when (this) {
+        is DeepLink.Rover, is DeepLink.Mission, is DeepLink.Image, DeepLink.Ukraine ->
+            listOf(AppDestination.Rovers)
+        is DeepLink.WhatsNew ->
+            if (version == null) listOf(AppDestination.About) else listOf(AppDestination.About, AppDestination.AllVersions)
+        DeepLink.Support -> listOf(AppDestination.About)
+        DeepLink.Dig, DeepLink.Favorites, DeepLink.Popular, DeepLink.About -> emptyList()
+    }
+    return parents + toDestination()
 }

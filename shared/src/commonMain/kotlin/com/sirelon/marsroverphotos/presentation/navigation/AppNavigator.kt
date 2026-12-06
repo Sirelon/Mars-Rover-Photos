@@ -50,19 +50,22 @@ class AppNavigator(
     }
 
     fun selectTopLevel(destination: AppDestination) {
-        while (backStack.size > 1) {
-            backStack.removeLastOrNull()
-        }
-        if (backStack.isEmpty()) {
-            backStack.add(destination)
-        } else {
-            backStack[0] = destination
-        }
+        replaceStack(listOf(destination))
     }
 
     /**
-     * Opens [link]. A tab (Rovers, Dig, Favorites, Popular, About) replaces the stack, the same as a
-     * tab-bar tap; every other screen is pushed on top of what the user is looking at.
+     * Opens [link] that came from outside the app: a URL, a notification tap or the widget. The
+     * stack is replaced by [DeepLink.backStack], so Back walks the screens the app itself would
+     * have passed through.
+     */
+    fun openFromOutside(link: DeepLink) {
+        replaceStack(link.backStack())
+    }
+
+    /**
+     * Opens [link] tapped inside the app. A tab (Rovers, Dig, Favorites, Popular, About) replaces the
+     * stack, the same as a tab-bar tap; every other screen is pushed on top of what the user is
+     * looking at, so Back returns there.
      */
     fun open(link: DeepLink) {
         val destination = link.toDestination()
@@ -80,6 +83,22 @@ class AppNavigator(
             deepLink != null -> open(deepLink)
             isOpenableLink(link) -> openWeb(link)
         }
+    }
+
+    /**
+     * Swaps the whole stack for [stack]. The bottom entry is overwritten rather than the stack
+     * cleared, so the stack is never empty in between.
+     */
+    private fun replaceStack(stack: List<AppDestination>) {
+        while (backStack.size > 1) {
+            backStack.removeLastOrNull()
+        }
+        if (backStack.isEmpty()) {
+            backStack.add(stack.first())
+        } else {
+            backStack[0] = stack.first()
+        }
+        backStack.addAll(stack.drop(1))
     }
 
     fun goBack(): Boolean {

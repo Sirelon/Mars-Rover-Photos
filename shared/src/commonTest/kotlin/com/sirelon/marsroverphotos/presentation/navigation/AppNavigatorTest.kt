@@ -62,7 +62,51 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `a screen link is pushed on top`() {
+    fun `a link from outside replaces the stack with the path the app takes to it`() {
+        val cases = mapOf<DeepLink, List<AppDestination>>(
+            DeepLink.Rover(id = 5) to listOf(AppDestination.Rovers, AppDestination.Photos(roverId = 5)),
+            DeepLink.Mission(roverId = 5) to listOf(AppDestination.Rovers, AppDestination.Mission(roverId = 5)),
+            DeepLink.Image(id = "p1") to listOf(
+                AppDestination.Rovers,
+                AppDestination.Images(photoIds = listOf("p1"), selectedId = "p1"),
+            ),
+            DeepLink.Ukraine to listOf(AppDestination.Rovers, AppDestination.Ukraine),
+            DeepLink.WhatsNew() to listOf(AppDestination.About, AppDestination.AllVersions),
+            DeepLink.WhatsNew(version = "5.5.0") to listOf(
+                AppDestination.About,
+                AppDestination.AllVersions,
+                AppDestination.WhatsNewStory(version = "5.5.0"),
+            ),
+            DeepLink.Support to listOf(AppDestination.About, AppDestination.Support),
+            DeepLink.Dig to listOf(AppDestination.Dig),
+            DeepLink.Favorites to listOf(AppDestination.Favorite),
+            DeepLink.Popular to listOf(AppDestination.Popular),
+            DeepLink.About to listOf(AppDestination.About),
+        )
+        cases.forEach { (link, expected) ->
+            // Open over an unrelated, deeper stack: nothing of it may survive.
+            val navigator = navigatorOf(AppDestination.Favorite, AppDestination.Images(selectedId = "x"))
+
+            navigator.openFromOutside(link)
+
+            assertEquals(expected, navigator.backStack.toList(), "stack for $link")
+        }
+    }
+
+    @Test
+    fun `a link from outside for the screen already shown keeps one copy of it`() {
+        val navigator = navigatorOf(AppDestination.Rovers, AppDestination.Photos(roverId = 5))
+
+        navigator.openFromOutside(DeepLink.Rover(id = 5))
+
+        assertEquals(
+            listOf<NavKey>(AppDestination.Rovers, AppDestination.Photos(roverId = 5)),
+            navigator.backStack.toList(),
+        )
+    }
+
+    @Test
+    fun `a screen link tapped in the app is pushed on top`() {
         val navigator = navigatorOf(AppDestination.Favorite)
 
         navigator.open(DeepLink.Mission(roverId = 5))
