@@ -44,6 +44,7 @@ not show.
 | Startup path, photo grid, the `roverCard` / `photoGrid` test tags | [baselineprofile/README.md](baselineprofile/README.md) |
 | A new screen, deep links, notification tap targets, announcement cards | [docs/DEEP_LINKING.md](docs/DEEP_LINKING.md), [docs/PUSH_NOTIFICATIONS.md](docs/PUSH_NOTIFICATIONS.md) |
 | Store screenshots (render, caption, upload) | the `mars-store-screenshots` skill, [its reference](.claude/skills/mars-store-screenshots/reference.md) |
+| App Store In-App Events, featuring nominations, Google Play promotional content | [docs/STORE_EVENTS.md](docs/STORE_EVENTS.md); make an event with the global `store-events` skill |
 | Driving the app on a device with Maestro | [.maestro/README.md](.maestro/README.md) |
 | Web / WASM target | [docs/WASM_WEB_SUPPORT.md](docs/WASM_WEB_SUPPORT.md) |
 
