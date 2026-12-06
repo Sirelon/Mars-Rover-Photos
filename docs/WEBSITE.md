@@ -5,7 +5,7 @@ Jekyll build with the `_config.yml` theme; HTML without front matter is copied a
 
 | URL | File | What it shows |
 |---|---|---|
-| `/` | `index.html` | The app page: store links, store screenshots, the newest release's notes, earlier releases, the Play listing text |
+| `/` | `index.html` | The app page: store links (the visitor's platform's store first), store screenshots, the Play listing text, the newest release's notes, earlier releases |
 | `/privacy/` | `privacy/index.html` | The privacy policy for the apps and this website |
 
 Both files are **generated**. Edit the sources and run the generator:
@@ -67,7 +67,7 @@ stream → Web, URL `sirelon.github.io`). Its Measurement ID (`G-…`) goes in
   footer reopens it. While denied, GA4 receives cookieless pings only.
 - **Events.** GA4's automatic `page_view` (and enhanced measurement, if on for the stream), plus
   `store_click` with `store` (`google_play`, `app_store`, `galaxy_store`) and `placement` (`hero`
-  at the top, `about` at the bottom) when a visitor follows a store link.
+  at the top, `bottom` under the release notes) when a visitor follows a store link.
 - **Play installs.** The Google Play link carries `referrer=utm_source=website&utm_medium=landing`,
   so installs from the site show as source `website` in Play Console and in the app's
   `first_open` acquisition data.

@@ -63,24 +63,40 @@ function jpegSize(path) {
   throw new Error(`No JPEG size in ${path}`)
 }
 
-// The Play full description: <b>…</b> lines are headings, "• " lines are list items, the rest paragraphs.
+// The Play full description: <b>…</b> lines are headings, "• " lines are list items, the rest
+// paragraphs. Consecutive heading-plus-list groups sit side by side in one .groups grid.
 function listingToHtml(text) {
   const out = []
+  let groups = null
   let list = null
+  const flushList = () => {
+    if (!list) return
+    const ul = `<ul>\n${list.join('\n')}\n</ul>`
+    if (groups) groups[groups.length - 1].push(ul)
+    else out.push(ul)
+    list = null
+  }
+  const flushGroups = () => {
+    if (!groups) return
+    out.push(`<div class="groups">\n${groups.map((g) => `<div>\n${g.join('\n')}\n</div>`).join('\n')}\n</div>`)
+    groups = null
+  }
   for (const raw of text.split('\n')) {
     const line = raw.trim()
     const bullet = line.startsWith('• ')
-    if (list && !bullet) { out.push(`  <ul>\n${list.join('\n')}\n  </ul>`); list = null }
+    if (!bullet) flushList()
     if (!line) continue
     if (bullet) {
-      (list ??= []).push(`    <li>${escape(line.slice(2))}</li>`)
+      (list ??= []).push(`  <li>${escape(line.slice(2))}</li>`)
     } else if (/^<b>.*<\/b>$/.test(line)) {
-      out.push(`  <h3>${escape(line.slice(3, -4))}</h3>`)
+      (groups ??= []).push([`<h3>${escape(line.slice(3, -4))}</h3>`])
     } else {
-      out.push(`  <p>${escape(line)}</p>`)
+      flushGroups()
+      out.push(`<p>${escape(line)}</p>`)
     }
   }
-  if (list) out.push(`  <ul>\n${list.join('\n')}\n  </ul>`)
+  flushList()
+  flushGroups()
   return out.join('\n')
 }
 
@@ -171,7 +187,7 @@ const landing = page({
     APP_NAME: escape(appName),
     TAGLINE: escape(tagline),
     STORES: storeLinks('hero', '      '),
-    STORES_BOTTOM: storeLinks('about', '    '),
+    STORES_BOTTOM: storeLinks('bottom', '    '),
     SCREENSHOTS: screenshots(),
     LATEST_VERSION: escape(latest.version),
     LATEST_DATE: formatDate(latest.date),

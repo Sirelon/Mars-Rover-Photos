@@ -31,18 +31,19 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--bg);
+  background: radial-gradient(1100px 520px at 75% -120px, rgba(193, 68, 14, .30), transparent 70%) no-repeat, var(--bg);
   color: var(--text);
   font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 6px; }
 img { max-width: 100%; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
 .brand { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 600; }
 .brand img { width: 40px; height: 40px; border-radius: 10px; }
-.top nav a { color: var(--muted); text-decoration: none; margin-left: 18px; font-size: 15px; white-space: nowrap; }
+.top nav a { display: inline-block; padding: 12px 0; color: var(--muted); text-decoration: none; margin-left: 18px; font-size: 15px; white-space: nowrap; }
 .top nav a:hover { color: var(--text); }
 
 .hero { display: grid; grid-template-columns: 112px 1fr; gap: 28px; align-items: center; padding: 40px 0 28px; }
@@ -58,9 +59,14 @@ img { max-width: 100%; }
 .store small { font-size: 11px; letter-spacing: .02em; }
 .store strong { font-size: 19px; font-weight: 600; }
 .store:hover { border-color: #fff; }
+.store.primary { background: #fff; color: #000; border-color: #fff; }
 
-.shots { display: flex; gap: 14px; overflow-x: auto; padding: 8px 0 18px; scroll-snap-type: x mandatory; }
-.shots img { flex: 0 0 auto; width: 220px; height: auto; border-radius: 14px; scroll-snap-align: start; }
+.shots {
+  display: flex; gap: 14px; overflow-x: auto; padding: 8px 0 18px; scroll-snap-type: x mandatory;
+  -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+  mask-image: linear-gradient(to right, #000 85%, transparent);
+}
+.shots img { flex: 0 0 auto; width: 200px; height: auto; border-radius: 14px; scroll-snap-align: start; }
 
 section { padding: 28px 0; border-top: 1px solid var(--line); }
 section h2 { margin: 0 0 6px; font-size: 26px; }
@@ -74,11 +80,13 @@ summary { cursor: pointer; font-weight: 600; }
 details ul { margin: 10px 0 4px; padding-left: 20px; color: var(--muted); font-size: 15px; }
 details li strong { color: var(--text); font-weight: 600; }
 .about h3 { margin: 22px 0 6px; font-size: 19px; }
+.about .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 40px; }
+#whats-new > .stores { margin-top: 28px; }
 .about ul { padding-left: 20px; }
 .about p, .about li { color: var(--muted); }
 
 footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
-footer a { margin-right: 16px; }
+footer a, footer .linklike { display: inline-block; padding: 12px 0; margin-right: 16px; }
 footer p { margin: 10px 0 0; }
 .linklike { background: none; border: 0; padding: 0; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
 
@@ -102,8 +110,11 @@ footer p { margin: 10px 0 0; }
   .hero { grid-template-columns: 1fr; gap: 16px; padding-top: 20px; }
   .hero > img { display: none; }
   .top nav .wide { display: none; }
-  .shots img { width: 180px; }
-  .store { flex: 1 1 100%; }
+  .shots img { width: 168px; }
+  .stores { gap: 10px; }
+  .store { flex: 1 1 40%; min-width: 0; padding: 8px 14px; }
+  .store:first-child { flex-basis: 100%; }
+  .store strong { font-size: 17px; }
 }
 </style>
 </head>

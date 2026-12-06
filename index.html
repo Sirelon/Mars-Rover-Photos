@@ -32,18 +32,19 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--bg);
+  background: radial-gradient(1100px 520px at 75% -120px, rgba(193, 68, 14, .30), transparent 70%) no-repeat, var(--bg);
   color: var(--text);
   font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 6px; }
 img { max-width: 100%; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
 .brand { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 600; }
 .brand img { width: 40px; height: 40px; border-radius: 10px; }
-.top nav a { color: var(--muted); text-decoration: none; margin-left: 18px; font-size: 15px; white-space: nowrap; }
+.top nav a { display: inline-block; padding: 12px 0; color: var(--muted); text-decoration: none; margin-left: 18px; font-size: 15px; white-space: nowrap; }
 .top nav a:hover { color: var(--text); }
 
 .hero { display: grid; grid-template-columns: 112px 1fr; gap: 28px; align-items: center; padding: 40px 0 28px; }
@@ -59,9 +60,14 @@ img { max-width: 100%; }
 .store small { font-size: 11px; letter-spacing: .02em; }
 .store strong { font-size: 19px; font-weight: 600; }
 .store:hover { border-color: #fff; }
+.store.primary { background: #fff; color: #000; border-color: #fff; }
 
-.shots { display: flex; gap: 14px; overflow-x: auto; padding: 8px 0 18px; scroll-snap-type: x mandatory; }
-.shots img { flex: 0 0 auto; width: 220px; height: auto; border-radius: 14px; scroll-snap-align: start; }
+.shots {
+  display: flex; gap: 14px; overflow-x: auto; padding: 8px 0 18px; scroll-snap-type: x mandatory;
+  -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+  mask-image: linear-gradient(to right, #000 85%, transparent);
+}
+.shots img { flex: 0 0 auto; width: 200px; height: auto; border-radius: 14px; scroll-snap-align: start; }
 
 section { padding: 28px 0; border-top: 1px solid var(--line); }
 section h2 { margin: 0 0 6px; font-size: 26px; }
@@ -75,11 +81,13 @@ summary { cursor: pointer; font-weight: 600; }
 details ul { margin: 10px 0 4px; padding-left: 20px; color: var(--muted); font-size: 15px; }
 details li strong { color: var(--text); font-weight: 600; }
 .about h3 { margin: 22px 0 6px; font-size: 19px; }
+.about .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 40px; }
+#whats-new > .stores { margin-top: 28px; }
 .about ul { padding-left: 20px; }
 .about p, .about li { color: var(--muted); }
 
 footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
-footer a { margin-right: 16px; }
+footer a, footer .linklike { display: inline-block; padding: 12px 0; margin-right: 16px; }
 footer p { margin: 10px 0 0; }
 .linklike { background: none; border: 0; padding: 0; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
 
@@ -103,8 +111,11 @@ footer p { margin: 10px 0 0; }
   .hero { grid-template-columns: 1fr; gap: 16px; padding-top: 20px; }
   .hero > img { display: none; }
   .top nav .wide { display: none; }
-  .shots img { width: 180px; }
-  .store { flex: 1 1 100%; }
+  .shots img { width: 168px; }
+  .stores { gap: 10px; }
+  .store { flex: 1 1 40%; min-width: 0; padding: 8px 14px; }
+  .store:first-child { flex-basis: 100%; }
+  .store strong { font-size: 17px; }
 }
 </style>
 </head>
@@ -128,7 +139,7 @@ footer p { margin: 10px 0 0; }
   </div>
 </div>
 
-<div class="shots" aria-label="Screenshots">
+<div class="shots" role="region" aria-label="Screenshots" tabindex="0">
   <img src="store/assets/play-store/phone/01-sol-by-sol.jpg" alt="Every sol, as the rover saw it: Raw images, labelled by camera, day by day" width="1440" height="2560" loading="lazy">
   <img src="store/assets/play-store/phone/02-missions.jpg" alt="Nine Mars missions in one app: Perseverance, Curiosity, Ingenuity, Viking and more" width="1440" height="2560" loading="lazy">
   <img src="store/assets/play-store/phone/03-first-photo.jpg" alt="The first photo taken on Mars: Viking 1, July 20, 1976" width="1440" height="2560" loading="lazy">
@@ -139,9 +150,42 @@ footer p { margin: 10px 0 0; }
   <img src="store/assets/play-store/phone/08-filters.jpg" alt="Filter by camera: Hazcams, Navcam, Mastcam-Z, SuperCam and more" width="1440" height="2560" loading="lazy">
 </div>
 
+<section class="about" id="about">
+  <h2>About the app</h2>
+<p>Mars Rover Photos shows you real images from the surface of Mars, straight from NASA's mission archives. Browse the latest raw images from Perseverance and Curiosity, see Mars from the Ingenuity helicopter, or go back to the first photograph ever taken on Mars, captured by Viking 1 in 1976.</p>
+<div class="groups">
+<div>
+<h3>Eight Mars missions in one app</h3>
+<ul>
+  <li>Perseverance and Curiosity: the latest raw images, as the rovers send them home</li>
+  <li>Ingenuity: 14,553 images from the first aircraft to fly on another planet</li>
+  <li>Spirit and Opportunity: highlights from the twin Mars Exploration Rovers</li>
+  <li>InSight: the lander that listened for marsquakes</li>
+  <li>Viking 1 and Viking 2: 2,914 frames from the 1976–1982 archive</li>
+</ul>
+</div>
+<div>
+<h3>Explore Mars your way</h3>
+<ul>
+  <li>Jump to any sol (Martian day) or Earth date</li>
+  <li>Filter Mars rover photos by camera</li>
+  <li>Popular: the most-viewed Mars photos from people around the world</li>
+  <li>Favorites: save the shots you love and revisit them offline</li>
+  <li>Full-screen viewer with pinch to zoom</li>
+  <li>Save Mars photos to your device or share them</li>
+  <li>Home screen widget with a Mars photo</li>
+  <li>&quot;Did You Know?&quot; facts about the Red Planet and each mission</li>
+  <li>Dark and light themes, tablet and landscape support</li>
+</ul>
+</div>
+</div>
+<p>Whether you follow every sol of Perseverance, study planetary science, or just want to see what another planet looks like, Mars Rover Photos puts NASA's Mars imagery in your pocket.</p>
+<p>Images courtesy of NASA/JPL-Caltech. This app is not produced by or affiliated with NASA; it uses publicly available NASA imagery and data.</p>
+</section>
+
 <section id="whats-new">
   <h2>What's new in 5.6.0</h2>
-  <p class="meta">Version 5.6.0 · November 29, 2026</p>
+  <p class="meta">Released November 29, 2026</p>
   <ul class="changes">
     <li><h3>Phoenix Mars Lander</h3><p>Phoenix joins Missions with its own card and mission page. Browse its photos sol by sol and by camera, and read each photo’s description and credit. On Android you can also pick Phoenix for the home-screen widget.</p></li>
     <li><h3>Fairer Popular Ranking</h3><p>Popular used to rank photos almost only by favorites. Viewing, zooming, saving and sharing a photo now count too, so the list shows what people really look at.</p></li>
@@ -185,39 +229,29 @@ footer p { margin: 10px 0 0; }
       <li><strong>Visual Polish</strong>: Rover cards and Mission Info headers line up</li>
     </ul>
   </details>
-</section>
-
-<section class="about" id="about">
-  <h2>About the app</h2>
-  <p>Mars Rover Photos shows you real images from the surface of Mars, straight from NASA's mission archives. Browse the latest raw images from Perseverance and Curiosity, see Mars from the Ingenuity helicopter, or go back to the first photograph ever taken on Mars, captured by Viking 1 in 1976.</p>
-  <h3>Eight Mars missions in one app</h3>
-  <ul>
-    <li>Perseverance and Curiosity: the latest raw images, as the rovers send them home</li>
-    <li>Ingenuity: 14,553 images from the first aircraft to fly on another planet</li>
-    <li>Spirit and Opportunity: highlights from the twin Mars Exploration Rovers</li>
-    <li>InSight: the lander that listened for marsquakes</li>
-    <li>Viking 1 and Viking 2: 2,914 frames from the 1976–1982 archive</li>
-  </ul>
-  <h3>Explore Mars your way</h3>
-  <ul>
-    <li>Jump to any sol (Martian day) or Earth date</li>
-    <li>Filter Mars rover photos by camera</li>
-    <li>Popular: the most-viewed Mars photos from people around the world</li>
-    <li>Favorites: save the shots you love and revisit them offline</li>
-    <li>Full-screen viewer with pinch to zoom</li>
-    <li>Save Mars photos to your device or share them</li>
-    <li>Home screen widget with a Mars photo</li>
-    <li>&quot;Did You Know?&quot; facts about the Red Planet and each mission</li>
-    <li>Dark and light themes, tablet and landscape support</li>
-  </ul>
-  <p>Whether you follow every sol of Perseverance, study planetary science, or just want to see what another planet looks like, Mars Rover Photos puts NASA's Mars imagery in your pocket.</p>
-  <p>Images courtesy of NASA/JPL-Caltech. This app is not produced by or affiliated with NASA; it uses publicly available NASA imagery and data.</p>
   <div class="stores">
-    <a class="store" href="https://play.google.com/store/apps/details?id=com.sirelon.marsroverphotos&amp;referrer=utm_source%3Dwebsite%26utm_medium%3Dlanding" data-store="google_play" data-placement="about"><small>Get it on</small><strong>Google Play</strong></a>
-    <a class="store" href="https://apps.apple.com/app/id6781330375" data-store="app_store" data-placement="about"><small>Download on the</small><strong>App Store</strong></a>
-    <a class="store" href="https://galaxystore.samsung.com/detail/com.sirelon.marsroverphotos" data-store="galaxy_store" data-placement="about"><small>Available on</small><strong>Galaxy Store</strong></a>
+    <a class="store" href="https://play.google.com/store/apps/details?id=com.sirelon.marsroverphotos&amp;referrer=utm_source%3Dwebsite%26utm_medium%3Dlanding" data-store="google_play" data-placement="bottom"><small>Get it on</small><strong>Google Play</strong></a>
+    <a class="store" href="https://apps.apple.com/app/id6781330375" data-store="app_store" data-placement="bottom"><small>Download on the</small><strong>App Store</strong></a>
+    <a class="store" href="https://galaxystore.samsung.com/detail/com.sirelon.marsroverphotos" data-store="galaxy_store" data-placement="bottom"><small>Available on</small><strong>Galaxy Store</strong></a>
   </div>
 </section>
+
+<script>
+// Puts the visitor's own store first and marks it primary: App Store on iPhone and iPad,
+// Google Play on Android. Elsewhere the order stays as written.
+(function () {
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var id = ios ? 'app_store' : /Android/.test(ua) ? 'google_play' : null;
+  if (!id) return;
+  document.querySelectorAll('.stores').forEach(function (row) {
+    var link = row.querySelector('[data-store="' + id + '"]');
+    if (!link) return;
+    link.classList.add('primary');
+    row.insertBefore(link, row.firstChild);
+  });
+})();
+</script>
 
 </main>
 <footer>
