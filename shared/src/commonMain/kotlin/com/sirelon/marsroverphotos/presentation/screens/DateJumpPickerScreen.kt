@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import com.sirelon.marsroverphotos.presentation.navigation.AppDestination
@@ -317,14 +316,14 @@ private fun ActionRow(
     ) {
         AppOutlinedButton(
             onClick = onDismiss,
-            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+            modifier = Modifier.weight(1f).heightIn(min = AppSize.sheetButtonHeight),
         ) {
             Text(stringResource(Res.string.cancel))
         }
         AppButton(
             onClick = onConfirm,
             enabled = confirmEnabled,
-            modifier = Modifier.weight(2f).heightIn(min = 56.dp),
+            modifier = Modifier.weight(2f).heightIn(min = AppSize.sheetButtonHeight),
         ) {
             Text(confirmText)
         }

@@ -11,13 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -28,11 +26,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import com.sirelon.marsroverphotos.domain.models.mission.RoverMissionData
 import com.sirelon.marsroverphotos.presentation.navigation.CameraFilterResult
+import com.sirelon.marsroverphotos.presentation.theme.AppSize
+import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
+import com.sirelon.marsroverphotos.presentation.ui.AppButton
+import com.sirelon.marsroverphotos.presentation.ui.AppOutlinedButton
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosFiltersViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -65,9 +66,9 @@ fun PhotosFiltersScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = AppSpacing.xl)
+                .padding(bottom = AppSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)
         ) {
             Text(
                 text = "Filters",
@@ -82,8 +83,8 @@ fun PhotosFiltersScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     FilterChip(
                         selected = pendingCameras.isEmpty(),
@@ -115,9 +116,9 @@ fun PhotosFiltersScreen(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(
+            AppOutlinedButton(
                 onClick = onOpenDateJumpPicker,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = AppSize.sheetButtonHeight),
             ) {
                 Text("Jump to date")
             }
@@ -148,9 +149,9 @@ fun PhotosFiltersScreen(
             HorizontalDivider()
 
             // ── Apply ────────────────────────────────────────────────────────────
-            Spacer(modifier = Modifier.height(4.dp))
-            Button(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            Spacer(modifier = Modifier.height(AppSpacing.xs))
+            AppButton(
+                modifier = Modifier.fillMaxWidth().heightIn(min = AppSize.sheetButtonHeight),
                 onClick = {
                     resultBus.sendResult(CameraFilterResult.key(roverId), CameraFilterResult(pendingCameras))
                     onDismiss()
