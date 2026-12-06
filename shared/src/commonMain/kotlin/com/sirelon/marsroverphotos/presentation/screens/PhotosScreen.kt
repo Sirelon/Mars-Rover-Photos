@@ -113,6 +113,10 @@ import com.sirelon.marsroverphotos.presentation.ui.sharedFavorite
 import com.sirelon.marsroverphotos.presentation.ui.sharedPhoto
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.navigation3.runtime.result.ResultEffect
+import com.sirelon.marsroverphotos.presentation.navigation.AppDestination
+import com.sirelon.marsroverphotos.presentation.navigation.CameraFilterResult
+import com.sirelon.marsroverphotos.presentation.navigation.DateJumpResult
 
 // ── State-holder composable ───────────────────────────────────────────────────
 
@@ -121,16 +125,17 @@ import org.koin.compose.viewmodel.koinViewModel
  * delegates layout to the private [PhotosScreen] UI overload.
  *
  * The feed is an infinite, bidirectional sol-paged list (`gridItemsFlow`). The floating date
- * chip mirrors the top-visible day and opens the Sol/Earth pickers (separate nav entries that
- * share this screen's [PhotosViewModel]).
+ * chip mirrors the top-visible day and opens the date-jump picker; the filters sheet opens from
+ * the top bar. Both are separate nav entries: they open with a snapshot of the feed and send the
+ * user's choice back as a [DateJumpResult] or [CameraFilterResult].
  */
 @Composable
 fun PhotosScreen(
     roverId: Long,
     onNavigateToImages: (clickedId: String, cameras: Set<String>) -> Unit,
     onBack: () -> Unit,
-    onOpenDateJumpPicker: () -> Unit,
-    onOpenFilters: () -> Unit,
+    onOpenDateJumpPicker: (from: AppDestination.PhotosDateJumpPicker.Position) -> Unit,
+    onOpenFilters: (cameras: Set<String>, sol: Long) -> Unit,
     modifier: Modifier = Modifier,
     cameraFilter: String? = null,
     onClearCameraFilter: () -> Unit = {},
@@ -142,6 +147,18 @@ fun PhotosScreen(
 
     LaunchedEffect(cameraFilter) {
         viewModel.applyNavCameraFilter(cameraFilter)
+    }
+
+    // The choices made in this feed's dialogs. A Sol result is ignored by page rovers and a Page
+    // result by sol rovers, inside the ViewModel.
+    ResultEffect<DateJumpResult>(resultKey = DateJumpResult.key(roverId)) { result ->
+        when (result) {
+            is DateJumpResult.Sol -> viewModel.loadBySol(result.sol)
+            is DateJumpResult.Page -> viewModel.loadByPage(result.page)
+        }
+    }
+    ResultEffect<CameraFilterResult>(resultKey = CameraFilterResult.key(roverId)) { result ->
+        viewModel.setCameraFilters(result.cameras)
     }
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -276,8 +293,16 @@ fun PhotosScreen(
         onFavoriteClick = viewModel::toggleFavorite,
         favoriteOverrides = viewModel.favoriteOverrides,
         onBack = onBack,
-        onOpenDateJumpPicker = onOpenDateJumpPicker,
-        onOpenFilters = onOpenFilters,
+        onOpenDateJumpPicker = {
+            onOpenDateJumpPicker(
+                if (state.showSolControls) {
+                    AppDestination.PhotosDateJumpPicker.Position.Sol(state.sol)
+                } else {
+                    AppDestination.PhotosDateJumpPicker.Position.Page(visiblePage, state.totalPagePhotos)
+                }
+            )
+        },
+        onOpenFilters = { onOpenFilters(state.cameraFilters, state.sol) },
         modifier = modifier,
     )
 }

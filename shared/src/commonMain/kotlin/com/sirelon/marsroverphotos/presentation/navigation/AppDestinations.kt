@@ -65,13 +65,32 @@ sealed interface AppDestination : NavKey {
     @Serializable
     data object Ukraine : AppDestination
 
-    /** Dialog destination: combined sol+earth date or page jump picker. Shares PhotosViewModel with [Photos]. */
+    /**
+     * Dialog destination: the "jump to a date" (sol rovers) or "jump to a page" (page rovers) sheet
+     * over [Photos]. [from] is where the feed stood when the sheet opened; the choice goes back to
+     * the feed as a [DateJumpResult].
+     */
     @Serializable
-    data class PhotosDateJumpPicker(val roverId: Long) : DialogDestination
+    data class PhotosDateJumpPicker(val roverId: Long, val from: Position) : DialogDestination {
+        @Serializable
+        sealed interface Position {
+            /** Top-visible sol of a sol-paged feed. */
+            @Serializable
+            data class Sol(val sol: Long) : Position
 
-    /** Dialog destination: filters sheet (camera, date, appearance). Shares PhotosViewModel with [Photos]. */
+            /** Top-visible page of a page-paged feed, and the feed's photo count (0 while unknown). */
+            @Serializable
+            data class Page(val page: Int, val totalPhotos: Int) : Position
+        }
+    }
+
+    /**
+     * Dialog destination: the filters sheet (camera, date, appearance) over [Photos]. [cameras] and
+     * [sol] are the feed's state when the sheet opened; the camera choice goes back to the feed as a
+     * [CameraFilterResult]. Sol rovers only.
+     */
     @Serializable
-    data class PhotosFilters(val roverId: Long) : DialogDestination
+    data class PhotosFilters(val roverId: Long, val cameras: Set<String>, val sol: Long) : DialogDestination
 
     /** Full-screen scrollable list of all past releases. */
     @Serializable

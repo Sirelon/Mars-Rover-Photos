@@ -96,11 +96,11 @@ fun AppNavigation(
     val currentDestination = backStack.lastOrNull() as? AppDestination ?: initialBackStack.last()
     val chromeDestination = backStack.lastOrNull { it !is AppDestination.DialogDestination } as? AppDestination
         ?: currentDestination
-    // The Photos flow (screen + Sol/Earth dialogs) shares one PhotosViewModel via the Photos
-    // entry's ViewModelStore. The Photos entry uses a camera-independent contentKey so the VM
-    // survives camera-filter changes; the dialog entries name it as their parent and resolve the
-    // same PhotosViewModel through LocalSharedViewModelStoreOwner. These three are declared as raw
-    // NavEntry (Koin's navigation<> DSL can't set contentKey); everything else comes from Koin.
+    // The Photos entry uses a camera-independent contentKey, so its PhotosViewModel (stored per
+    // contentKey) survives camera-filter changes. Its two dialogs open with a snapshot of the feed
+    // in their key and send the user's choice back through the ResultEventBus. These three are
+    // declared as raw NavEntry (Koin's navigation<> DSL can't set contentKey); everything else
+    // comes from Koin.
     val koinProvider = koinEntryProvider<NavKey>()
     val entryProvider: (NavKey) -> NavEntry<NavKey> = { key ->
         when (key) {
@@ -126,11 +126,11 @@ fun AppNavigation(
                         navigator.replaceTop(AppDestination.Photos(key.roverId, camera = null))
                     },
                     onBack = dropUnlessResumed { navigator.goBack() },
-                    onOpenDateJumpPicker = dropUnlessResumed {
-                        navigator.navigate(AppDestination.PhotosDateJumpPicker(key.roverId))
+                    onOpenDateJumpPicker = dropUnlessResumed { from ->
+                        navigator.navigate(AppDestination.PhotosDateJumpPicker(key.roverId, from))
                     },
-                    onOpenFilters = dropUnlessResumed {
-                        navigator.navigate(AppDestination.PhotosFilters(key.roverId))
+                    onOpenFilters = dropUnlessResumed { cameras, sol ->
+                        navigator.navigate(AppDestination.PhotosFilters(key.roverId, cameras, sol))
                     },
                 )
             }
@@ -138,11 +138,11 @@ fun AppNavigation(
             is AppDestination.PhotosDateJumpPicker -> NavEntry<NavKey>(
                 key = key,
                 contentKey = "${photosContentKey(key.roverId)}/date-jump",
-                metadata = SharedViewModelStoreNavEntryDecorator.parent(photosContentKey(key.roverId)) +
-                    DialogOverlaySceneStrategy.dialogOverlay(),
+                metadata = DialogOverlaySceneStrategy.dialogOverlay(),
             ) {
                 DateJumpPickerScreen(
-                    viewModel = koinViewModel(viewModelStoreOwner = LocalSharedViewModelStoreOwner.current),
+                    roverId = key.roverId,
+                    from = key.from,
                     onDismiss = dropUnlessResumed { navigator.goBack() },
                 )
             }
@@ -150,15 +150,19 @@ fun AppNavigation(
             is AppDestination.PhotosFilters -> NavEntry<NavKey>(
                 key = key,
                 contentKey = "${photosContentKey(key.roverId)}/filters",
-                metadata = SharedViewModelStoreNavEntryDecorator.parent(photosContentKey(key.roverId)) +
-                    DialogOverlaySceneStrategy.dialogOverlay(),
+                metadata = DialogOverlaySceneStrategy.dialogOverlay(),
             ) {
                 PhotosFiltersScreen(
-                    viewModel = koinViewModel(viewModelStoreOwner = LocalSharedViewModelStoreOwner.current),
                     roverId = key.roverId,
+                    cameras = key.cameras,
                     onDismiss = dropUnlessResumed { navigator.goBack() },
                     onOpenDateJumpPicker = dropUnlessResumed {
-                        navigator.replaceTop(AppDestination.PhotosDateJumpPicker(key.roverId))
+                        navigator.replaceTop(
+                            AppDestination.PhotosDateJumpPicker(
+                                key.roverId,
+                                AppDestination.PhotosDateJumpPicker.Position.Sol(key.sol),
+                            )
+                        )
                     },
                 )
             }
@@ -319,8 +323,8 @@ private class DestinationLatch {
 }
 
 /**
- * Stable, camera-independent contentKey for a rover's Photos entry. Used as the Photos
- * entry's contentKey and named by its dialog entries as their shared-ViewModelStore parent.
+ * Stable, camera-independent contentKey for a rover's Photos entry, and the prefix of its dialog
+ * entries' contentKeys.
  */
 private fun photosContentKey(roverId: Long): String = "photos-$roverId"
 

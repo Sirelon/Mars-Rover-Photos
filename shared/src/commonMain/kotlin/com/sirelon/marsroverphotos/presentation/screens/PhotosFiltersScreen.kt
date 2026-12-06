@@ -30,30 +30,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.result.LocalResultEventBus
 import com.sirelon.marsroverphotos.domain.models.mission.RoverMissionData
-import com.sirelon.marsroverphotos.domain.settings.AppSettings
-import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosViewModel
-import org.koin.compose.koinInject
+import com.sirelon.marsroverphotos.presentation.navigation.CameraFilterResult
+import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosFiltersViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Filters bottom sheet — camera selection, date navigation shortcuts, and appearance toggles.
- * Camera selection is staged locally; changes only take effect when Apply is tapped.
- * Shares [PhotosViewModel] with the Photos back-stack entry via [LocalSharedViewModelStoreOwner].
+ * Opens with the feed's [cameras]. Camera selection is staged locally; Apply sends it back to that
+ * rover's feed as a [CameraFilterResult]. The appearance toggle writes straight to the setting.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PhotosFiltersScreen(
-    viewModel: PhotosViewModel,
     roverId: Long,
+    cameras: Set<String>,
     onDismiss: () -> Unit,
     onOpenDateJumpPicker: () -> Unit,
-    appSettings: AppSettings = koinInject(),
+    viewModel: PhotosFiltersViewModel = koinViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val cameras = RoverMissionData.getCamerasForRover(roverId)
+    val showCameraName by viewModel.showCameraName.collectAsStateWithLifecycle()
+    val roverCameras = RoverMissionData.getCamerasForRover(roverId)
+    val resultBus = LocalResultEventBus.current
 
     // Pending camera selection — committed only when Apply is tapped.
-    var pendingCameras by remember(uiState.cameraFilters) { mutableStateOf(uiState.cameraFilters) }
+    var pendingCameras by remember(cameras) { mutableStateOf(cameras) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -73,7 +75,7 @@ fun PhotosFiltersScreen(
             )
 
             // ── Camera ──────────────────────────────────────────────────────────
-            if (cameras.isNotEmpty()) {
+            if (roverCameras.isNotEmpty()) {
                 Text(
                     text = "Camera",
                     style = MaterialTheme.typography.titleSmall,
@@ -88,7 +90,7 @@ fun PhotosFiltersScreen(
                         onClick = { pendingCameras = emptySet() },
                         label = { Text("All") },
                     )
-                    cameras.forEach { camera ->
+                    roverCameras.forEach { camera ->
                         val selected = camera.name in pendingCameras
                         FilterChip(
                             selected = selected,
@@ -138,8 +140,8 @@ fun PhotosFiltersScreen(
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Switch(
-                    checked = uiState.showCameraName,
-                    onCheckedChange = { appSettings.showCameraName = it },
+                    checked = showCameraName,
+                    onCheckedChange = viewModel::setShowCameraName,
                 )
             }
 
@@ -150,7 +152,7 @@ fun PhotosFiltersScreen(
             Button(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 onClick = {
-                    viewModel.setCameraFilters(pendingCameras)
+                    resultBus.sendResult(CameraFilterResult.key(roverId), CameraFilterResult(pendingCameras))
                     onDismiss()
                 },
             ) {

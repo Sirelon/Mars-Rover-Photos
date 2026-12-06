@@ -71,6 +71,17 @@ The parser also reads `https://marsroverphotos.app/{kind}/{id}` for any link abo
 (`https://marsroverphotos.app/rover/5`). Only `/rover/…` reaches the app from outside: Android
 declares an intent filter for that path alone, and the iOS shell declares no associated domains.
 
+### Why the parser is hand-written
+
+Navigation 3 1.2 has `UriDeepLinkMatcher` and `BackStackMatcher`, which match URI patterns to nav
+keys and can build a back stack under the target. The app does not use them. `parseDeepLink`
+returns a `DeepLink`, not a nav key, because `isOpenableLink` and the widget's internal
+`DeepLink.Image` use it too. The custom scheme also puts the target in the host, and nothing
+confirms that the matcher handles that, a case-insensitive host, and an ignored query or fragment the
+way `DeepLinkParserTest` requires. The matcher would pay off only if a link should open with a
+back stack under it, for example `marsrover://mission/5` with the rover's feed below it. Today a
+link that is not a tab opens on top of the current screen.
+
 ## Links in remote content
 
 Firestore content carries links as text. Each build checks the text with `isOpenableLink`: a link

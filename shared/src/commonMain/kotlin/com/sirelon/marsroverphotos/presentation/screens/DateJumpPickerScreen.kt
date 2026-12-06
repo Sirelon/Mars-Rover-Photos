@@ -20,7 +20,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -32,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.result.LocalResultEventBus
+import com.sirelon.marsroverphotos.presentation.navigation.AppDestination
+import com.sirelon.marsroverphotos.presentation.navigation.DateJumpResult
 import com.sirelon.marsroverphotos.presentation.theme.AppSize
 import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.theme.AppTypography
@@ -43,7 +45,8 @@ import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
 import com.sirelon.marsroverphotos.presentation.ui.PlatformDatePickerDialog
 import com.sirelon.marsroverphotos.presentation.ui.localDateToUtcMillis
 import com.sirelon.marsroverphotos.presentation.ui.utcMillisToLocalDate
-import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.DateJumpPickerViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.totalPagesFor
 import com.sirelon.marsroverphotos.shared.resources.Res
 import com.sirelon.marsroverphotos.shared.resources.cancel
 import com.sirelon.marsroverphotos.shared.resources.go_to_page_fmt
@@ -56,36 +59,44 @@ import com.sirelon.marsroverphotos.shared.resources.page_of_fmt
 import com.sirelon.marsroverphotos.shared.resources.select
 import com.sirelon.marsroverphotos.shared.resources.select_date
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Combined "Jump to a date" (sol-mode) or "Jump to a page" (page-mode) bottom sheet.
- * Replaces the separate SolPickerScreen and EarthDatePickerScreen.
- * Shares [PhotosViewModel] with the Photos back-stack entry.
+ * Opens at [from], the feed's position when the sheet was opened, and sends the choice back to
+ * that rover's feed as a [DateJumpResult].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateJumpPickerScreen(
-    viewModel: PhotosViewModel,
+    roverId: Long,
+    from: AppDestination.PhotosDateJumpPicker.Position,
     onDismiss: () -> Unit,
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val resultBus = LocalResultEventBus.current
+    val send = { result: DateJumpResult ->
+        resultBus.sendResult(DateJumpResult.key(roverId), result)
+        onDismiss()
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        if (uiState.showSolControls) {
-            SolDateContent(viewModel = viewModel, onDismiss = onDismiss)
-        } else {
-            PageContent(
-                totalPagePhotos = uiState.totalPagePhotos,
-                maxPage = uiState.totalPages,
-                currentPage = viewModel.visiblePage.collectAsStateWithLifecycle().value,
+        when (from) {
+            is AppDestination.PhotosDateJumpPicker.Position.Sol -> SolDateContent(
+                roverId = roverId,
+                currentSol = from.sol,
                 onDismiss = onDismiss,
-                onConfirm = { page ->
-                    viewModel.loadByPage(page)
-                    onDismiss()
-                },
+                onConfirm = { sol -> send(DateJumpResult.Sol(sol)) },
+            )
+
+            is AppDestination.PhotosDateJumpPicker.Position.Page -> PageContent(
+                totalPagePhotos = from.totalPhotos,
+                maxPage = totalPagesFor(from.totalPhotos),
+                currentPage = from.page,
+                onDismiss = onDismiss,
+                onConfirm = { page -> send(DateJumpResult.Page(page)) },
             )
         }
     }
@@ -93,21 +104,19 @@ fun DateJumpPickerScreen(
 
 @Composable
 private fun SolDateContent(
-    viewModel: PhotosViewModel,
+    roverId: Long,
+    currentSol: Long,
     onDismiss: () -> Unit,
+    onConfirm: (sol: Long) -> Unit,
+    viewModel: DateJumpPickerViewModel = koinViewModel(),
 ) {
-    var minSol by remember { mutableLongStateOf(0L) }
-    var maxSol by remember { mutableLongStateOf(1L) }
-    LaunchedEffect(Unit) {
-        // Resolve both bounds before publishing either: a recomposition that saw the new minSol
-        // against the old maxSol would coerce into an empty range and throw.
-        val lower = viewModel.minSol()
-        val upper = viewModel.maxSol().coerceAtLeast(lower + 1)
-        minSol = lower
-        maxSol = upper
+    LaunchedEffect(roverId) {
+        viewModel.setRoverId(roverId)
     }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val minSol = uiState.minSol
+    val maxSol = uiState.maxSol
 
-    val currentSol by viewModel.solFlow.collectAsState(initial = 0L)
     var selectedSol by remember(currentSol) { mutableLongStateOf(currentSol) }
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -177,18 +186,15 @@ private fun SolDateContent(
         ActionRow(
             confirmText = stringResource(Res.string.go_to_sol_fmt, selectedSol),
             onDismiss = onDismiss,
-            onConfirm = {
-                viewModel.loadBySol(selectedSol)
-                onDismiss()
-            },
+            onConfirm = { onConfirm(selectedSol) },
         )
     }
 
     if (showDatePicker) {
         PlatformDatePickerDialog(
             selectedDate = utcMillisToLocalDate(viewModel.earthTime(selectedSol)),
-            minDate = utcMillisToLocalDate(viewModel.minDate()),
-            maxDate = utcMillisToLocalDate(viewModel.maxDate()),
+            minDate = utcMillisToLocalDate(uiState.minDateMillis),
+            maxDate = utcMillisToLocalDate(uiState.maxDateMillis),
             onDateSelected = { date ->
                 selectedSol = viewModel.solFromDate(localDateToUtcMillis(date))
                 showDatePicker = false

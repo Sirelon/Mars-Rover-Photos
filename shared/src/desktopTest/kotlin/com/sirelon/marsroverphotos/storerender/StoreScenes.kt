@@ -43,7 +43,7 @@ val storeScenes: List<StoreScene> = listOf(
         backStack = listOf(
             AppDestination.Rovers,
             AppDestination.Photos(PERSEVERANCE),
-            AppDestination.PhotosFilters(PERSEVERANCE),
+            AppDestination.PhotosFilters(PERSEVERANCE, cameras = emptySet(), sol = 22L),
         ),
         strips = StripStyle.Sheet,
         feedSols = mapOf(PERSEVERANCE to 22L),
@@ -53,7 +53,7 @@ val storeScenes: List<StoreScene> = listOf(
         backStack = listOf(
             AppDestination.Rovers,
             AppDestination.Photos(PERSEVERANCE),
-            AppDestination.PhotosDateJumpPicker(PERSEVERANCE),
+            AppDestination.PhotosDateJumpPicker(PERSEVERANCE, AppDestination.PhotosDateJumpPicker.Position.Sol(22L)),
         ),
         strips = StripStyle.Sheet,
         feedSols = mapOf(PERSEVERANCE to 22L),

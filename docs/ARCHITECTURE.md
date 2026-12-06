@@ -82,6 +82,19 @@ Imports point **inward**: `presentation` → `domain`, never the reverse.
   ViewModel through `AppSettings` — not by a `LaunchedEffect` in the navigation composable. Logic
   parked in nav is untestable and duplicates a responsibility that already has an owner.
 
+### A dialog takes its inputs from its key and returns a result
+- Each back-stack entry has its own `ViewModelStore`, keyed by the entry's contentKey
+  (`rememberAppNavEntryDecorators` in `navigation/AppNavEntryDecorators.kt`). A dialog does not
+  reach into the ViewModel of the screen under it.
+- What only that screen knows travels in the dialog's nav key: `PhotosDateJumpPicker.from` is the
+  feed's top-visible sol or page, `PhotosFilters.cameras` its camera filter. What the dialog can
+  load itself comes from its own ViewModel (`DateJumpPickerViewModel`, `PhotosFiltersViewModel`).
+- The choice goes back through Navigation 3's `ResultEventBus`:
+  `LocalResultEventBus.current.sendResult(key, result)` in the dialog, `ResultEffect` under the same
+  key in the screen, which hands it to its ViewModel. The result types and their keys are in
+  `navigation/PhotosPickerResults.kt`. Each key names the rover, so a result reaches the feed it was
+  picked for.
+
 ### Repositories cache; ViewModels don't count on being alone
 - Content the app shows but does not compute — rovers, popular photos, educational facts, release
   notes — lives in Firestore and is reached through a `domain/repositories` interface with a

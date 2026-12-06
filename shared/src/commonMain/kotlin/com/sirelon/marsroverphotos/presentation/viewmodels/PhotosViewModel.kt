@@ -30,7 +30,6 @@ import com.sirelon.marsroverphotos.presentation.screens.feedModeParam
 import com.sirelon.marsroverphotos.utils.Logger
 import com.sirelon.marsroverphotos.utils.RoverDateUtil
 import com.sirelon.marsroverphotos.utils.formatDisplayDate
-import kotlin.time.Clock
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -172,9 +171,6 @@ class PhotosViewModel(
         }
     }.cachedIn(viewModelScope)
 
-    /** Current sol — reflects the top-visible day. Consumed by the date-jump picker. */
-    val solFlow: Flow<Long> = visibleSolEmitter.filterNotNull()
-
     /**
      * Single-observable UI state for the screen chrome.
      * For page-mode rovers (Spirit/Opportunity), [PhotosUiState.showSolControls] is false and
@@ -200,9 +196,6 @@ class PhotosViewModel(
                 earthDate = earthDateStr(sol),
                 maxSol = rover.maxSol.coerceAtLeast(1L),
                 cameraFilters = cameraFilters,
-                datePickerSelectedMillis = earthTime(sol),
-                datePickerMinMillis = minDate(),
-                datePickerMaxMillis = maxDate(),
                 showCameraName = showCameraName,
                 showSolControls = true,
             )
@@ -420,48 +413,12 @@ class PhotosViewModel(
         applyPageFeed(roverId, anchorPage = page)
     }
 
-    /** Converts an Earth date (epoch millis) to the nearest sol. Returns 0 if dateUtil is not ready. */
-    fun solFromDate(timeMillis: Long): Long =
-        dateUtil?.solFromDate(timeMillis) ?: run {
-            Logger.w("PhotosViewModel") { "DateUtil not initialized, returning sol 0" }
-            0L
-        }
-
-    fun earthDateStr(sol: Long): String {
-        val time = earthTime(sol)
-        val isoDate = dateUtil?.parseTime(time) ?: run {
+    private fun earthDateStr(sol: Long): String {
+        val util = dateUtil ?: run {
             Logger.w("PhotosViewModel") { "DateUtil not initialized, returning empty date string" }
             return ""
         }
-        return formatDisplayDate(isoDate)
-    }
-
-    fun earthTime(sol: Long = getSol()) = dateUtil?.dateFromSol(sol) ?: run {
-        Logger.w("PhotosViewModel") { "DateUtil not initialized, returning current time" }
-        Clock.System.now().toEpochMilliseconds()
-    }
-
-    fun maxDate() = dateUtil?.roverLastDate ?: run {
-        Logger.w("PhotosViewModel") { "DateUtil not initialized, returning current time for max date" }
-        Clock.System.now().toEpochMilliseconds()
-    }
-
-    suspend fun maxSol() = roverFlow.first().maxSol
-
-    suspend fun minSol() = RoverMissionData.getMinSol(roverFlow.first().id)
-
-    /**
-     * Earliest date the pickers offer. This is the mission's first *photographed* sol, which for
-     * every rover is landing day and so resolves to the same value as before. Ingenuity is the
-     * exception — it did not fly until sol 43.
-     */
-    fun minDate(): Long {
-        val util = dateUtil ?: run {
-            Logger.w("PhotosViewModel") { "DateUtil not initialized, returning current time for min date" }
-            return Clock.System.now().toEpochMilliseconds()
-        }
-        val roverId = roverIdEmitter.value ?: return util.roverLandingDate
-        return util.dateFromSol(RoverMissionData.getMinSol(roverId))
+        return formatDisplayDate(util.parseTime(util.dateFromSol(sol)))
     }
 
     /** [anchorPage] = explicit 1-based page to open at; null lets the source pick a random one. */
@@ -507,8 +464,6 @@ class PhotosViewModel(
         _scrollToTopEvents.tryEmit(Unit)
     }
 
-    private fun getSol(): Long = visibleSolEmitter.value ?: 0L
-
     private fun factForSol(sol: Long, pool: List<EducationalFact>): EducationalFact? {
         if (pool.isEmpty() || sol % FACT_EVERY_N_DAYS != 0L) return null
         val raw = ((sol / FACT_EVERY_N_DAYS) % pool.size).toInt()
@@ -545,9 +500,6 @@ data class PhotosUiState(
     val earthDate: String = "",
     val maxSol: Long = 1L,
     val cameraFilters: Set<String> = emptySet(),
-    val datePickerSelectedMillis: Long = 0L,
-    val datePickerMinMillis: Long = 0L,
-    val datePickerMaxMillis: Long = 0L,
     val showCameraName: Boolean = true,
     /** False for page-mode rovers (Spirit/Opportunity) — hides sol nav, date picker, camera filter. */
     val showSolControls: Boolean = true,
@@ -556,10 +508,13 @@ data class PhotosUiState(
 ) {
     /** Total API pages for page-mode rovers (≥ 1), derived from [totalPagePhotos]. */
     val totalPages: Int
-        get() {
-            val pageSize = ImagesSearchPagingSource.PAGE_SIZE
-            return if (totalPagePhotos > 0) (totalPagePhotos + pageSize - 1) / pageSize else 1
-        }
+        get() = totalPagesFor(totalPagePhotos)
+}
+
+/** API pages a page-mode feed of [totalPhotos] photos spans; 1 while the count is unknown (0). */
+fun totalPagesFor(totalPhotos: Int): Int {
+    val pageSize = ImagesSearchPagingSource.PAGE_SIZE
+    return if (totalPhotos > 0) (totalPhotos + pageSize - 1) / pageSize else 1
 }
 
 /**
