@@ -204,7 +204,7 @@ fun AppNavigation(
 
     LaunchedEffect(deepLink) {
         val target = deepLink ?: return@LaunchedEffect
-        navigator.open(target)
+        navigator.openFromOutside(target)
         onDeepLinkConsumed?.invoke()
     }
 
