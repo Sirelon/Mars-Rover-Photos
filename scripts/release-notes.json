@@ -1,6 +1,40 @@
 {
   "releases": [
     {
+      "version": "5.7.0",
+      "date": "2026-12-06",
+      "active": false,
+      "push": {
+        "title": "Dig is here",
+        "body": "Swipe through random raw Mars photos and keep the best ones.",
+        "link": "marsrover://whatsnew/5.7.0?utm_source=push"
+      },
+      "changes": [
+        {
+          "id": "dig_5_7",
+          "icon": "style",
+          "title": "Dig",
+          "summary": "Swipe through random raw photos and keep the best",
+          "detail": "A new Dig tab deals raw photos from every mission, one card at a time. Swipe right or tap Keep to save a photo to Favorites, swipe left to skip, and undo if you change your mind. Each card shows the rover, camera, sol and date.",
+          "link": "marsrover://dig"
+        },
+        {
+          "id": "screen_reader_icons_5_7",
+          "icon": "visibility",
+          "title": "Better With Screen Readers",
+          "summary": "Screen readers no longer read icon names aloud",
+          "detail": "With TalkBack or VoiceOver on, buttons used to be read as raw icon names like “arrow_back”. Icons are now silent, so you hear only the labels that matter."
+        },
+        {
+          "id": "stability_5_7",
+          "icon": "bug_report",
+          "title": "Under the Hood",
+          "summary": "Library updates and stability fixes",
+          "detail": "This version updates the libraries the app is built on and fixes small issues, for a smoother and more reliable app."
+        }
+      ]
+    },
+    {
       "version": "5.6.0",
       "date": "2026-11-29",
       "active": false,

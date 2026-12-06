@@ -364,7 +364,8 @@ photos from Room.
 
 Glyphs: `Style` (tab icon, a stack of cards), `Undo`.
 The tab sits behind the Remote Config boolean `dig_enabled` (`FeatureFlag.DIG`, default off; debug
-builds pin it on). `NavigationTabsViewModel` turns the flag into the set of hidden tabs, and
+builds pin it on). Remote Config turns it on for app 5.7.0 and newer through the conditions
+`Android 5.7.0 and newer` and `iOS 5.7.0 and newer`; 5.6.0 builds keep it off. `NavigationTabsViewModel` turns the flag into the set of hidden tabs, and
 `MarsNavigationSuite` drops them from the bar and the rail. Desktop, and so the store-screenshot
 renders, uses the default and hides the tab.
 

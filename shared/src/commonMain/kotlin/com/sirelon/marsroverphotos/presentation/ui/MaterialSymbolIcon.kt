@@ -89,6 +89,7 @@ enum class MaterialSymbol(val iconName: String) {
     Restore("restore"),
     SystemUpdate("system_update"),
     Campaign("campaign"),
+    AccessibilityNew("accessibility_new"),
 }
 
 /**
