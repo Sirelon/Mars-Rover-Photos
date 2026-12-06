@@ -230,9 +230,12 @@ Verify, then publish:
 node scripts/publish-release-notes.mjs --dry-run   # counts + icon warnings, writes nothing
 ./gradlew detekt :shared:desktopTest :shared:compileAndroidMain   # only if you touched Kotlin
 node scripts/publish-release-notes.mjs            # one atomic commit of every release
+node scripts/build-site.mjs                       # the website's "What's new" reads the same JSON
 ```
 
 Publishing is what ships the notes. A release left unpublished shows no What's New card at all.
+Commit the rebuilt `index.html` with the JSON ([docs/WEBSITE.md](../../../docs/WEBSITE.md)); CI
+fails while the two disagree.
 
 The scratch in `.claude/tmp/release-notes/` is gitignored and has no use after this step. Leave it, or ask
 the owner before deleting it: he does not want an agent to run `rm` unasked. Only the three
@@ -243,7 +246,7 @@ committed docs are durable. Re-running the pipeline regenerates everything else.
 - **Never invent a release item.** `maintenance_only: true` is a correct, welcome answer. Most
   releases in this repo are dependency bumps.
 - **Scope is the shipped app**: `shared/`, `androidApp/`, `iosApp/`, `desktopApp/`, `webApp/`.
-  Out: `index.html` (marketing site), `docs/`, `.maestro/`, CI, markdown.
+  Out: the website (`index.html`, `privacy/`, `_website/`), `docs/`, `.maestro/`, CI, markdown.
   App Store metadata (privacy manifest, SKAdNetwork) is `internal`.
 - **Never push tags.** Creating local tags is fine; pushing needs explicit user permission.
 - Existing entries in `scripts/release-notes.json` have been wrong before — the list once declared a

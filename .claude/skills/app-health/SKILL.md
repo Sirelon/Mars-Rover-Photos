@@ -56,6 +56,10 @@ Write `<store>/reports/<end-date>.md` with these sections, in order:
 4. **Reliability** — crash issues (new in `cur`, gone since `prev`), feed_error / feed_loaded,
    ad_load_failed rate, network hosts with failed share > 5 %.
 5. **Audience** — version adoption of the latest release, top countries, acquisition sources.
+   Add a **Website** line from `website`: visitors, page views and `store_click` per store, now vs
+   prev. Empty `website` → "Website: no data" (no Web data stream yet, or it is left out of the
+   BigQuery export; [docs/WEBSITE.md](../../../docs/WEBSITE.md) § Analytics). App metrics exclude
+   `platform = 'WEB'` rows.
 6. **Insights** — 3–6 findings. Each one: the observation with its numbers → the likely cause
    (marked _hypothesis_ when unverified) → a concrete action.
 7. **Watch list** — items to re-check next run, each with the number to beat.

@@ -86,6 +86,9 @@ live in `Design/store-banners/<slug>/`. Their imagery source is NASA's public-do
 `https://images-assets.nasa.gov/image/<nasa_id>/<nasa_id>~orig.jpg` (check its size in the
 `metadata.json` beside it), and use mission photos only, never NASA logos or insignia.
 
+The website's "What's new" reads `scripts/release-notes.json` too, so the release commit carries a
+rebuilt `index.html` ([WEBSITE.md](WEBSITE.md)).
+
 Releases are tagged on the version-bump commit (`git tag 5.0.0`), which is what makes
 `<prev tag>..HEAD` a trustworthy range for the next release's notes. Tags are created locally;
 pushing one needs explicit permission.

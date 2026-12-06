@@ -12,6 +12,7 @@ photos. One owner; agents do most of the work and the owner checks builds on a d
 - `webApp/` — experimental standalone WASM shell, not wired to `shared`
 - `store/` — store screenshot pipeline: compositor, captions, upload script (`mars-store-screenshots` skill)
 - `firestore/` — emulator tests for the Firestore security rules in `firestore.rules`
+- `_website/` — sources of the GitHub Pages site (`index.html`, `privacy/index.html`), built by `scripts/build-site.mjs`
 
 Shared code lives in `shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/`. Screens go in
 `presentation/screens/` (a multi-file feature gets its own subpackage, like `screens/whatsnew/`), view
@@ -39,6 +40,7 @@ not show.
 | `firestore.rules`, a new Firestore collection, or a change to what the app writes to Firestore | [docs/FIRESTORE.md](docs/FIRESTORE.md): run the emulator tests in `firestore/` before deploying |
 | When a consent prompt shows, what a purchase unlocks, an SDK that collects data | [iosApp/APP_STORE_PRIVACY_CHECKLIST.md](iosApp/APP_STORE_PRIVACY_CHECKLIST.md): the App Store answers must match the code |
 | Version number, release notes, forced updates, fastlane lanes, Galaxy Store | [docs/RELEASE.md](docs/RELEASE.md); cut a release with the `store-release` skill |
+| The website, the privacy policy text, website analytics | [docs/WEBSITE.md](docs/WEBSITE.md): `index.html` and `privacy/index.html` are generated, so edit `_website/` and run `node scripts/build-site.mjs` |
 | Looking at or driving the UI | [docs/DESKTOP_HOT_RELOAD.md](docs/DESKTOP_HOT_RELOAD.md) |
 | iOS build, Xcode project, SwiftPM linkage | [iosApp/README.md](iosApp/README.md) |
 | Startup path, photo grid, the `roverCard` / `photoGrid` test tags | [baselineprofile/README.md](baselineprofile/README.md) |
@@ -67,6 +69,9 @@ Run from the repository root so the Gradle wrapper supplies the pinned toolchain
 - `./gradlew detekt` — lints and autocorrects `androidApp` and the root project per
   `config/detekt/detekt.yml`. It does not source `shared/`, so a clean run says nothing about shared
   code; check shared UI against the design-system rules by reading the diff.
+- `node scripts/build-site.mjs` — rebuilds the website from its sources; `--check` says whether it
+  is current. Run it after changing `scripts/release-notes.json`, the store listing text, the store
+  screenshots or anything in `_website/`.
 - `python3 scripts/check-docs.py` — lists doc references that no longer resolve: links, file paths
   and class names in backticks. Run it after you rename or remove a file or a class. It cannot see
   a sentence that is false, so it supplements reading the doc.

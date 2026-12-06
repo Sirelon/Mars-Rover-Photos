@@ -1,0 +1,27 @@
+<div class="consent" id="consent" role="dialog" aria-label="Analytics cookies" hidden>
+  <p>This site uses Google Analytics cookies to count visits and see which store links people use. Nothing is used for ads. <a href="%%ROOT%%privacy/#website">Details</a></p>
+  <button type="button" class="yes" data-consent="granted">Allow</button><button type="button" class="no" data-consent="denied">Decline</button>
+</div>
+<script>
+(function () {
+  var box = document.getElementById('consent');
+  function stored() { try { return localStorage.getItem('mrp-consent'); } catch (e) { return null; } }
+  function choose(value) {
+    try { localStorage.setItem('mrp-consent', value); } catch (e) {}
+    gtag('consent', 'update', {analytics_storage: value});
+    box.hidden = true;
+  }
+  if (!stored()) box.hidden = false;
+  box.addEventListener('click', function (e) {
+    var value = e.target.getAttribute('data-consent');
+    if (value) choose(value);
+  });
+  var settings = document.getElementById('cookie-settings');
+  if (settings) settings.addEventListener('click', function () { box.hidden = false; });
+  // Which store a visitor leaves for: the event GA4 reports as store_click.
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[data-store]');
+    if (link) gtag('event', 'store_click', {store: link.getAttribute('data-store'), placement: link.getAttribute('data-placement')});
+  });
+})();
+</script>

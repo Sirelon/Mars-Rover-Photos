@@ -72,7 +72,11 @@ def main():
     prev_end = cur_start - dt.timedelta(days=1)
     prev_start = prev_end - dt.timedelta(days=n - 1)
     win = (f"IF(PARSE_DATE('%Y%m%d', event_date) >= DATE '{cur_start}', 'cur', 'prev')")
-    ga_range = f"_TABLE_SUFFIX BETWEEN '{ymd(prev_start)}' AND '{ymd(end)}'"
+    # The GA4 property also holds the website's Web data stream (docs/WEBSITE.md). App metrics
+    # leave its rows out; q["website"] reads only them.
+    days_range = f"_TABLE_SUFFIX BETWEEN '{ymd(prev_start)}' AND '{ymd(end)}'"
+    ga_range = f"{days_range} AND platform != 'WEB'"
+    web_range = f"{days_range} AND platform = 'WEB'"
     ts_range = (f"event_timestamp >= TIMESTAMP('{prev_start}') AND "
                 f"event_timestamp < TIMESTAMP('{end + dt.timedelta(days=1)}')")
     ts_win = f"IF(DATE(event_timestamp) >= DATE '{cur_start}', 'cur', 'prev')"
@@ -138,6 +142,7 @@ def main():
     q["versions"] = f"""
       SELECT platform, app_info.version version, COUNT(DISTINCT user_pseudo_id) users
       FROM {GA} WHERE _TABLE_SUFFIX BETWEEN '{ymd(end - dt.timedelta(days=6))}' AND '{ymd(end)}'
+        AND platform != 'WEB'
       GROUP BY 1, 2 ORDER BY users DESC"""
 
     q["countries"] = f"""
@@ -150,6 +155,22 @@ def main():
         IFNULL(traffic_source.medium, '(none)') medium, COUNT(DISTINCT user_pseudo_id) new_users
       FROM {GA} WHERE {ga_range} AND event_name='first_open' GROUP BY 1, 2, 3, 4
       ORDER BY new_users DESC"""
+
+    # The website: visitors, page views and store_click per store. Visitors count only those whose
+    # analytics cookies were allowed; page views and clicks include the cookieless pings.
+    q["website"] = f"""
+      WITH e AS (
+        SELECT {win} w, user_pseudo_id u, event_name n,
+          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='store') store
+        FROM {GA} WHERE {web_range})
+      SELECT w,
+        COUNT(DISTINCT u) visitors,
+        COUNTIF(n='page_view') page_views,
+        COUNTIF(n='store_click') store_clicks,
+        COUNTIF(n='store_click' AND store='google_play') google_play,
+        COUNTIF(n='store_click' AND store='app_store') app_store,
+        COUNTIF(n='store_click' AND store='galaxy_store') galaxy_store
+      FROM e GROUP BY w ORDER BY w"""
 
     # Crashes, per platform whose Crashlytics export table exists.
     crash_tables = bq("SELECT table_name FROM `mars-rover-photos.firebase_crashlytics.INFORMATION_SCHEMA.TABLES`")

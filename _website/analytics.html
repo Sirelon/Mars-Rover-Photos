@@ -1,0 +1,13 @@
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+// Consent Mode v2. The site serves no ads, so the ad signals stay denied everywhere. Analytics
+// cookies are off by default in the EEA, the UK and Switzerland until the visitor allows them,
+// and on elsewhere; the banner's choice overrides either default.
+gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+gtag('consent', 'default', {analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+try { var mrpConsent = localStorage.getItem('mrp-consent'); if (mrpConsent) gtag('consent', 'update', {analytics_storage: mrpConsent}); } catch (e) {}
+gtag('js', new Date());
+gtag('config', '%%GA_ID%%');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=%%GA_ID%%"></script>
