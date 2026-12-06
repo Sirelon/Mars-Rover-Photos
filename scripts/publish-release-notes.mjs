@@ -98,26 +98,27 @@ const token = execFileSync('gcloud', ['auth', 'print-access-token'], { encoding:
 
 // The JSON's flags are the values a release starts with. activate-live-releases.mjs turns them on
 // in Firestore as the stores serve the version, so a true there wins over the JSON. A full-document
-// write would otherwise reset them, since the JSON carries no store flags at all.
+// write would otherwise reset them, since the JSON carries no store flags at all. The same script
+// stamps `pushSentAt` once it has sent a release's push; it is kept so the push never goes twice.
 const FLAGS = ['active', 'activeAndroid', 'activeIos']
 const listing = await fetch(
   `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${COLLECTION}` +
     '?pageSize=300' +
-    FLAGS.map((f) => `&mask.fieldPaths=${f}`).join(''),
+    [...FLAGS, 'pushSentAt'].map((f) => `&mask.fieldPaths=${f}`).join(''),
   { headers: { Authorization: `Bearer ${token}` } },
 )
 if (!listing.ok) {
   console.error(`Firestore list failed (${listing.status}):\n${await listing.text()}`)
   process.exit(1)
 }
+const listed = (await listing.json()).documents ?? []
 const liveFlags = new Map(
-  ((await listing.json()).documents ?? []).map((d) => [
-    d.name.split('/').pop(),
-    FLAGS.filter((f) => d.fields?.[f]?.booleanValue === true),
-  ]),
+  listed.map((d) => [d.name.split('/').pop(), FLAGS.filter((f) => d.fields?.[f]?.booleanValue === true)]),
 )
+const pushSentAt = new Map(listed.filter((d) => d.fields?.pushSentAt).map((d) => [d.name.split('/').pop(), d.fields.pushSentAt]))
 for (const write of writes) {
   const version = write.update.name.split('/').pop()
+  if (pushSentAt.has(version)) write.update.fields.pushSentAt = pushSentAt.get(version)
   for (const flag of liveFlags.get(version) ?? []) {
     if (write.update.fields[flag]?.booleanValue !== true) {
       write.update.fields[flag] = { booleanValue: true }

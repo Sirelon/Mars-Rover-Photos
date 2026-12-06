@@ -38,7 +38,7 @@ KNOWN_PATHS = {
     # layout of the app before the Kotlin Multiplatform migration (release-notes skill)
     "app/build.gradle", "feature/popular", "PopularPhotosActivity.kt",
     # not a path
-    "roles/datastore.user", "path/File.kt", "shared/commonMain",
+    "roles/datastore.user", "roles/firebasecloudmessaging.admin", "path/File.kt", "shared/commonMain",
     "Release.Change.title/summary/detail",
 }
 

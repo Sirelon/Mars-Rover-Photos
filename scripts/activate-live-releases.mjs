@@ -12,12 +12,16 @@
 // Store does, `active` when both do (see FLAGS). For each flag, only releases newer than the newest
 // one with that flag on are candidates, so an older release switched off by hand stays off.
 //
-// The script writes only these flags. publish-release-notes.mjs keeps any of them it finds true in
-// Firestore, so the two scripts never undo each other.
+// The script writes only these flags and `pushSentAt`. publish-release-notes.mjs keeps any flag it
+// finds true in Firestore, and `pushSentAt`, so the two scripts never undo each other.
+//
+// A release with a `push` map ({ title, body, link }) is announced once: when `active` is on (both
+// stores serve it) and `pushSentAt` is not set, the run sends it to the FCM topic `mars-updates`, then
+// stamps `pushSentAt`. A send that fails is retried by the next run. See docs/PUSH_NOTIFICATIONS.md.
 //
 // Credentials come from the environment in CI and from the gitignored fastlane/ files locally:
 //   GOOGLE_PLAY_KEY_JSON   Play service account JSON (default: fastlane/google-play-key.json)
-//   FIRESTORE_KEY_JSON     service account with Firestore write access (default: your gcloud login)
+//   FIRESTORE_KEY_JSON     service account with Firestore write and FCM send access (default: your gcloud login)
 //   ASC_PRIVATE_KEY        App Store Connect .p8 contents (default: fastlane/AuthKey_<ASC_KEY_ID>.p8)
 // No npm install needed (Node 18+).
 
@@ -32,6 +36,7 @@ const PACKAGE = 'com.sirelon.marsroverphotos'
 const ASC_KEY_ID = 'G5TTXS7GV3' // also in fastlane/Fastfile
 const ASC_ISSUER_ID = '8873b38c-775e-4a3e-baf5-4e2bada765a8'
 const COLLECTION = 'release-notes'
+const PUSH_TOPIC = 'mars-updates' // the app subscribes here on opt-in (PushNotifications)
 
 // Each flag and the store version that must reach a release before the flag turns on. The app reads
 // its own store's flag (ReleaseDto.isActiveOn); `active` is for builds without store flags, and
@@ -149,10 +154,11 @@ async function appStoreVersions() {
   return { live: newest(inState('READY_FOR_DISTRIBUTION')), awaitingRelease: inState('PENDING_DEVELOPER_RELEASE') }
 }
 
-const firestoreToken = async () =>
+const serviceToken = async (scope) =>
   process.env.FIRESTORE_KEY_JSON
-    ? googleToken(process.env.FIRESTORE_KEY_JSON, 'https://www.googleapis.com/auth/datastore')
+    ? googleToken(process.env.FIRESTORE_KEY_JSON, scope)
     : execFileSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' }).trim()
+const firestoreToken = () => serviceToken('https://www.googleapis.com/auth/datastore')
 
 const documentsUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`
 
@@ -173,7 +179,8 @@ if (awaitingRelease.length > 0) {
 }
 
 const { documents = [] } = await request(
-  `${documentsUrl}/${COLLECTION}?pageSize=300` + FLAGS.map((f) => `&mask.fieldPaths=${f.field}`).join(''),
+  `${documentsUrl}/${COLLECTION}?pageSize=300` +
+    [...FLAGS.map((f) => f.field), 'push', 'pushSentAt'].map((f) => `&mask.fieldPaths=${f}`).join(''),
   { headers: { Authorization: `Bearer ${token}` } },
   'Firestore list',
 )
@@ -181,9 +188,16 @@ const releases = documents.map((d) => {
   const read = (field) => d.fields?.[field]?.booleanValue
   const active = read('active') ?? true // the app reads a missing `active` as true
   // A missing store flag falls back to `active`, exactly as ReleaseDto.isActiveOn does in the app.
+  const push = d.fields?.push?.mapValue?.fields
   return {
     version: d.name.split('/').pop(),
     flags: { active, activeAndroid: read('activeAndroid') ?? active, activeIos: read('activeIos') ?? active },
+    push: push && {
+      title: push.title?.stringValue,
+      body: push.body?.stringValue,
+      link: push.link?.stringValue,
+    },
+    pushSent: d.fields?.pushSentAt !== undefined,
   }
 })
 
@@ -205,31 +219,75 @@ for (const { field, label, live } of FLAGS) {
 }
 
 const summary = [...updates].map(([version, fields]) => `${version} (${fields.join(', ')})`).join('; ')
-if (updates.size === 0) {
+// Releases whose push is due once this run's flags land: on in both stores, not announced yet.
+const duePushes = releases.filter(
+  (r) => r.push && !r.pushSent && (r.flags.active || updates.get(r.version)?.includes('active')),
+)
+for (const r of releases.filter((r) => r.push && !(r.push.title && r.push.body))) {
+  console.log(`::error::${r.version}: push needs a title and a body; it will not be sent.`)
+  process.exitCode = 1
+}
+const sendable = duePushes.filter((r) => r.push.title && r.push.body)
+
+if (updates.size === 0 && sendable.length === 0) {
   console.log('Nothing to activate.')
   process.exit()
 }
 if (dryRun) {
-  console.log(`[dry run] would set: ${summary}`)
+  if (updates.size > 0) console.log(`[dry run] would set: ${summary}`)
+  for (const r of sendable) console.log(`[dry run] would push ${r.version} to ${PUSH_TOPIC}: ${JSON.stringify(r.push)}`)
   process.exit()
 }
 
-const result = await request(
-  `${documentsUrl}:commit`,
-  {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      writes: [...updates].map(([version, fields]) => ({
-        update: {
-          name: `${documentsUrl.split('/v1/')[1]}/${COLLECTION}/${version}`,
-          fields: Object.fromEntries(fields.map((f) => [f, { booleanValue: true }])),
-        },
-        updateMask: { fieldPaths: fields },
-        currentDocument: { exists: true },
-      })),
-    }),
-  },
-  'Firestore commit',
-)
-console.log(`Set ${result.writeResults?.length ?? 0} document(s): ${summary}`)
+if (updates.size > 0) {
+  const result = await request(
+    `${documentsUrl}:commit`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        writes: [...updates].map(([version, fields]) => ({
+          update: {
+            name: `${documentsUrl.split('/v1/')[1]}/${COLLECTION}/${version}`,
+            fields: Object.fromEntries(fields.map((f) => [f, { booleanValue: true }])),
+          },
+          updateMask: { fieldPaths: fields },
+          currentDocument: { exists: true },
+        })),
+      }),
+    },
+    'Firestore commit',
+  )
+  console.log(`Set ${result.writeResults?.length ?? 0} document(s): ${summary}`)
+}
+
+// Sent before the stamp: a failed stamp repeats the push on the next run, a failed send is retried.
+if (sendable.length > 0) {
+  const fcmToken = await serviceToken('https://www.googleapis.com/auth/firebase.messaging')
+  for (const { version, push } of sendable) {
+    const message = {
+      topic: PUSH_TOPIC,
+      notification: { title: push.title, body: push.body },
+      ...(push.link ? { data: { link: push.link } } : {}),
+    }
+    const sent = await request(
+      `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${fcmToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message }),
+      },
+      `FCM send for ${version}`,
+    )
+    await request(
+      `${documentsUrl}/${COLLECTION}/${version}?updateMask.fieldPaths=pushSentAt&currentDocument.exists=true`,
+      {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { pushSentAt: { timestampValue: new Date().toISOString() } } }),
+      },
+      `Firestore pushSentAt for ${version}`,
+    )
+    console.log(`Pushed ${version} to ${PUSH_TOPIC}: ${sent.name}`)
+  }
+}

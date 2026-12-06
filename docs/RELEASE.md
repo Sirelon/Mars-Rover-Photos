@@ -47,13 +47,15 @@ script keeps any of these flags it finds true in Firestore, so the JSON may stil
 `active: false` for a live release. The workflow needs three repository secrets:
 `GOOGLE_PLAY_KEY_JSON` (the contents of `fastlane/google-play-key.json`), `ASC_PRIVATE_KEY` (the
 contents of `fastlane/AuthKey_G5TTXS7GV3.p8`) and `FIRESTORE_KEY_JSON` (a service account key with
-the `roles/datastore.user` role on `mars-rover-photos`). If a secret is missing, the run fails and
+the `roles/datastore.user` and `roles/firebasecloudmessaging.admin` roles on `mars-rover-photos`;
+it is `release-activator@mars-rover-photos.iam.gserviceaccount.com`). The same run sends a release's
+push once both stores serve it ([PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md) § Release push). If a secret is missing, the run fails and
 GitHub sends the owner an email.
 
 ### Forcing an update
 Set `"forceUpdate": true` on a release in `scripts/release-notes.json` and publish. A value set only
 on the Firestore document works at once but is lost at the next publish, which rewrites every field
-except the `active` flags. Every build older than that version must then update before it
+except the `active` flags and `pushSentAt`. Every build older than that version must then update before it
 can be used. When several releases carry the flag, the highest one counts.
 
 The app reads the flag only from releases active on its own store, so nobody is pushed toward a

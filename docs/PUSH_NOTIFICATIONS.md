@@ -64,6 +64,29 @@ counts. Re-check the App Store privacy answers at the same time.
 
 ## Sending
 
+### Release push
+
+A release in `scripts/release-notes.json` may carry a `push` map, published with the notes:
+
+```json
+"push": {
+  "title": "Dig is here",
+  "body": "Swipe through random raw Mars photos and keep the best ones.",
+  "link": "marsrover://whatsnew/5.7.0?utm_source=push"
+}
+```
+
+`scripts/activate-live-releases.mjs` sends it to `mars-updates` in the first run where the release's
+`active` flag is on, which means Play production and the App Store both serve the version. It then
+stamps `pushSentAt` on the Firestore document, and a release with that stamp is never pushed again.
+The workflow runs every three hours, so the push lands up to three hours after the second store goes
+live. A failed send fails the run and is retried by the next one. `--dry-run` prints the pushes it
+would send.
+
+The check is `active` plus no `pushSentAt`, so a `push` added to a release that is already live goes
+out at the next run. Link to `whatsnew/{version}`: the notes come from Firestore, so the link opens
+on builds that do not have the new feature yet.
+
 ### Firebase console
 
 Messaging → new campaign → compose title and body → **Target: Topic** `mars-updates` → under
