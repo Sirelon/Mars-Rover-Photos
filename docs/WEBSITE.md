@@ -18,6 +18,20 @@ node scripts/build-site.mjs --check   # writes nothing; exits 1 if either page i
 A push to `master` publishes them within a minute or two. CI runs `--check` (job *Website* in
 `.github/workflows/ci.yml`), so a change to any source below fails CI until the pages are rebuilt.
 
+## Setup not finished
+
+Tracked in Linear [SIR-224](https://linear.app/sirelon/issue/SIR-224). Remove each item once it is
+done, and this section with the last one.
+
+1. The site sources are on branch `claude/modest-hypatia-erv045`, not yet on `master`, so the live
+   site is still the old privacy-only page.
+2. The stores still list the root URL as the privacy policy URL. Once the branch is on `master`, the
+   owner changes it to `/privacy/` in all three stores (§ Privacy policy URL).
+3. `ga4MeasurementId` in `_website/site.json` is empty, so the pages carry no analytics. The owner
+   creates the Web data stream and sets the id (§ Analytics).
+4. The GA4 BigQuery link does not export the web stream yet, so `app-health` reports
+   "Website: no data". Optional.
+
 ## Sources
 
 | Source | Feeds |
