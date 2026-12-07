@@ -262,4 +262,13 @@ dependencies {
     add("kspIosArm64", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
     add("kspDesktop", libs.androidx.room.compiler)
+
+    constraints {
+        // dev.gitlive:firebase-java-sdk (the desktop Firebase shim) asks for protobuf-javalite
+        // 3.25.3 through grpc-protobuf-lite. Versions below 3.25.5 carry CVE-2024-7254, so the
+        // desktop classpath is held at the patched 3.25.x. Android resolves 4.x on its own.
+        add("desktopMainImplementation", "com.google.protobuf:protobuf-javalite:3.25.5") {
+            because("CVE-2024-7254 is fixed in 3.25.5")
+        }
+    }
 }
