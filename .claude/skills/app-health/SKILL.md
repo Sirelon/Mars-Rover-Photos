@@ -1,6 +1,6 @@
 ---
 name: app-health
-description: Report how the app is doing from Firebase data (GA4, Crashlytics, Performance via BigQuery) — users, retention, activation funnel, crashes, performance — compared with the previous period and the last stored report, plus insights and actions. Use when the user asks "how is the app going", for an app health / analytics / metrics report, or what changed since the last check.
+description: Report how the app is doing from Firebase data (GA4, Crashlytics, Performance via BigQuery) — users, retention, activation funnel, how people use the app (screens, rovers, new features such as Dig), crashes, performance — compared with the previous period and the last stored report, plus insights and actions. Use when the user asks "how is the app going", for an app health / analytics / metrics report, or what changed since the last check.
 ---
 
 # App health report
@@ -53,13 +53,25 @@ Write `<store>/reports/<end-date>.md` with these sections, in order:
    users, Android crashed installs, app-start p50 per platform. Split Android / iOS where they
    differ. Derive avg DAU from `daily`, rates from their parts.
 3. **Funnel** — first_open → rover_selected → photo_seen → fullscreen → fav/save/share, % of step 1.
-4. **Reliability** — crash issues (new in `cur`, gone since `prev`), feed_error / feed_loaded,
+4. **Product usage** — how people use the app, `cur` vs `prev`:
+   - *Screens* (`screens`): users per screen as % of active users, top to bottom. Name a screen
+     that gained or lost reach, and a screen that appears for the first time.
+   - *Rovers* (`rovers`): table Rover · feed users · photos seen · fav/save/share · engagement
+     min, sorted by photos seen, with each rover's share of all photos seen. `none` is photos
+     seen outside a rover feed (Popular, Favorites, Dig): report it as its own row.
+   - *Actions by screen* (`actions`): where favorites, saves, shares and zooms happen.
+   - *Newest feature*: the feature of the latest release (from its release notes or the tag's
+     diff). For Dig (`dig_users`, `dig_eligible`): drop testers and robots first (see Gotchas),
+     then adoption = Dig users ÷ users on 5.7.0+, swipes per Dig user, keep share
+     (keeps ÷ swipes), users back on 2+ days. State how many rows you dropped and why. When a
+     later release adds a feature, add its event to `collect.py` the way Dig is done.
+5. **Reliability** — crash issues (new in `cur`, gone since `prev`), feed_error / feed_loaded,
    ad_load_failed rate, network hosts with failed share > 5 %.
-5. **Audience** — version adoption of the latest release, top countries, acquisition sources.
-6. **Insights** — 3–6 findings. Each one: the observation with its numbers → the likely cause
+6. **Audience** — version adoption of the latest release, top countries, acquisition sources.
+7. **Insights** — 3–6 findings, at least one about product usage. Each one: the observation with its numbers → the likely cause
    (marked _hypothesis_ when unverified) → a concrete action.
-7. **Watch list** — items to re-check next run, each with the number to beat.
-8. **Since last report** — every Watch list item from the previous report: resolved, worse, or
+8. **Watch list** — items to re-check next run, each with the number to beat.
+9. **Since last report** — every Watch list item from the previous report: resolved, worse, or
    unchanged, with numbers.
 
 Insight quality bar: a finding names a number and a delta; a cause traces to a release, a
@@ -126,3 +138,19 @@ Artifact page built from the snapshot.
   12-03: 63 repeat launches, p50 309 ms, p90 1.2 s; 8 first launches, p50 0.9 s, max 7.1 s.
   Firebase iOS SDK already drops prewarmed starts (`ActivePrewarm`, `FPRAppActivityTracker.m`),
   so prewarming does not explain a slow iOS start.
+- Feature usage counts are small enough that testers and robots swamp them. Before reporting a
+  feature, read the `dig_users` rows: the owner's devices use the app daily and may run a debug
+  build (debug builds show Dig regardless of the flag; a 5.5.0 / 5.6.0 row with swipes is one);
+  Play pre-launch robots show up on release day with no country, often several of one model
+  (`IN2025` on 5.7.0) and a handful of swipes each. App Review can open a feature on iOS days
+  after submission. Drop those and say how many you dropped.
+- Dig is shown by the Remote Config flag `dig_enabled` (`domain/featureflags/FeatureFlag.kt`),
+  true for app 5.7.0 and newer. Its swipe event is `dig_swipe` with `action` = keep / skip / undo
+  and `rover_id`; a keep also sends `FavoritePhoto` with `screen = dig`.
+- `rovers` credits events to the rover of the session's latest `screen_view`, so a few events
+  that land just after a screen change go to the previous screen's rover. Read shares, not exact
+  counts. Rover ids: `domain/models/RoverConstants.kt`; the name map lives in `collect.py`.
+- One device can own most of a window's engagement minutes: an iPhone in Ukraine on 5.3.0 logged
+  ~4,080 min in 4 days of Nov 2026 (the app left open), which shows up as iOS engagement ×12 and as
+  Opportunity's `engagement_min` in `rovers`. When engagement for a platform or rover jumps, list
+  the top users by `engagement_time_msec` and leave the outlier out.

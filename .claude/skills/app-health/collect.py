@@ -151,6 +151,78 @@ def main():
       FROM {GA} WHERE {ga_range} AND event_name='first_open' GROUP BY 1, 2, 3, 4
       ORDER BY new_users DESC"""
 
+    # --- Product usage -------------------------------------------------------------------------
+    # Screen reach: users and views per screen (`firebase_screen` = ScreenNames in
+    # presentation/navigation/ScreenTracking.kt). A new screen shows up here with no code change.
+    q["screens"] = f"""
+      SELECT {win} w, platform,
+        IFNULL((SELECT value.string_value FROM UNNEST(event_params) WHERE key='firebase_screen'), '(none)') screen,
+        COUNT(*) views, COUNT(DISTINCT user_pseudo_id) users
+      FROM {GA} WHERE {ga_range} AND event_name='screen_view'
+      GROUP BY 1, 2, 3 ORDER BY w, users DESC"""
+
+    # Photo actions by the screen they happen on (photos feed, viewer, favorites, popular, dig).
+    q["actions"] = f"""
+      SELECT {win} w, event_name,
+        IFNULL((SELECT value.string_value FROM UNNEST(event_params) WHERE key='firebase_screen'), '(none)') screen,
+        COUNT(*) c, COUNT(DISTINCT user_pseudo_id) u
+      FROM {GA} WHERE {ga_range}
+        AND event_name IN ('PhotoSeen','tap_fullscreen_photo','Scale','FavoritePhoto','SavePhoto','SharePhoto','dig_swipe')
+      GROUP BY 1, 2, 3 ORDER BY w, event_name, c DESC"""
+
+    # Per rover: every event is credited to the rover of the session's latest screen_view
+    # (`rover_id` param on photos / photo_detail / mission_info / filters). Screens without a
+    # rover (Popular, Favorites, Dig) credit 'none'. PhotoSeen has no rover param of its own.
+    rover_name = ("CASE r WHEN '3' THEN 'Perseverance' WHEN '4' THEN 'InSight' WHEN '5' THEN 'Curiosity' "
+                  "WHEN '6' THEN 'Opportunity' WHEN '7' THEN 'Spirit' WHEN '8' THEN 'Viking 1' "
+                  "WHEN '9' THEN 'Viking 2' WHEN '10' THEN 'Ingenuity' WHEN '11' THEN 'Phoenix' "
+                  "ELSE IFNULL(r, 'none') END")
+    q["rovers"] = f"""
+      WITH e AS (
+        SELECT {win} w, user_pseudo_id u, event_timestamp ts, event_name n,
+          (SELECT value.int_value FROM UNNEST(event_params) WHERE key='ga_session_id') sid,
+          (SELECT value.int_value FROM UNNEST(event_params) WHERE key='engagement_time_msec') eng,
+          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='firebase_screen') screen,
+          IF(event_name='screen_view',
+             IFNULL((SELECT value.string_value FROM UNNEST(event_params) WHERE key='rover_id'), 'none'),
+             NULL) sv_rover
+        FROM {GA} WHERE {ga_range}),
+      a AS (
+        SELECT *, LAST_VALUE(sv_rover IGNORE NULLS) OVER (
+          PARTITION BY u, sid ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) r
+        FROM e)
+      SELECT w, {rover_name} rover,
+        COUNT(DISTINCT IF(n='screen_view' AND screen='photos', u, NULL)) feed_users,
+        COUNTIF(n='screen_view' AND screen='photos') feed_opens,
+        COUNT(DISTINCT IF(n='PhotoSeen', u, NULL)) seen_users,
+        COUNTIF(n='PhotoSeen') photos_seen,
+        COUNTIF(n IN ('FavoritePhoto','SavePhoto','SharePhoto')) fav_save_share,
+        ROUND(SUM(IFNULL(eng, 0)) / 60000, 1) engagement_min
+      FROM a WHERE r IS NOT NULL GROUP BY 1, 2 ORDER BY w, photos_seen DESC"""
+
+    # Dig deck (feature flag `dig_enabled`, on for app 5.7.0+). One row per user who opened Dig or
+    # swiped, with device and country so the report can drop testers and store robots, plus the
+    # eligible audience: users on 5.7.0 or newer.
+    ver = ("(SAFE_CAST(SPLIT(app_info.version, '.')[SAFE_OFFSET(0)] AS INT64) * 10000 + "
+           "IFNULL(SAFE_CAST(SPLIT(app_info.version, '.')[SAFE_OFFSET(1)] AS INT64), 0) * 100)")
+    q["dig_users"] = f"""
+      SELECT platform, user_pseudo_id user, ANY_VALUE(geo.country) country,
+        ANY_VALUE(device.mobile_model_name) model, MAX(app_info.version) version,
+        MIN(event_date) first_day, COUNT(DISTINCT event_date) days,
+        COUNTIF(event_name='screen_view') opens,
+        COUNTIF(event_name='dig_swipe') swipes,
+        COUNTIF(event_name='dig_swipe' AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='action')='keep') keeps,
+        COUNTIF(event_name='dig_swipe' AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='action')='skip') skips,
+        COUNTIF(event_name='dig_swipe' AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='action')='undo') undos
+      FROM {GA} WHERE _TABLE_SUFFIX BETWEEN '{ymd(cur_start)}' AND '{ymd(end)}'
+        AND (event_name='dig_swipe' OR (event_name='screen_view'
+             AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='firebase_screen')='dig'))
+      GROUP BY 1, 2 ORDER BY swipes DESC LIMIT 200"""
+    q["dig_eligible"] = f"""
+      SELECT platform, COUNT(DISTINCT user_pseudo_id) users
+      FROM {GA} WHERE _TABLE_SUFFIX BETWEEN '{ymd(cur_start)}' AND '{ymd(end)}' AND {ver} >= 50700
+      GROUP BY 1"""
+
     # Crashes, per platform whose Crashlytics export table exists.
     crash_tables = bq("SELECT table_name FROM `mars-rover-photos.firebase_crashlytics.INFORMATION_SCHEMA.TABLES`")
     exported = {r["table_name"].rsplit("_", 1)[-1] for r in crash_tables}
