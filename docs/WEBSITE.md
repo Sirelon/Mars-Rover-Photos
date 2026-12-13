@@ -41,7 +41,7 @@ done, and this section with the last one.
 | `_website/privacy.html` | The privacy policy text |
 | `_website/site.css` | Styles, inlined into both pages |
 | `_website/analytics.html`, `_website/consent.html` | The GA4 tag and the consent banner, included only when `ga4MeasurementId` is set |
-| `_website/site.json` | Site URL, GA4 Measurement ID, store links, screenshot folder, how many earlier releases to list |
+| `_website/site.json` | Site URL, GA4 Measurement ID, store links, screenshot folder, how many earlier releases to list. Each store's logo is an SVG path in `storeIcons` in `scripts/build-site.mjs`, so a new store needs one there |
 | `scripts/release-notes.json` | "What's new": the first entry in full, the next `earlierReleases` collapsed |
 | `fastlane/listing/android/en-US/` | App name (the part of `title.txt` before the colon), tagline (`short_description.txt`), "About the app" (`full_description.txt`) |
 | `store/assets/play-store/phone/*.jpg` | Screenshots, in file order; alt text from the slot's caption (`store/tools/scenes.json` → `store/copy/copy.json`) |

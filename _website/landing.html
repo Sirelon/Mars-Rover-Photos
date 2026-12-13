@@ -9,8 +9,14 @@
   </div>
 </div>
 
-<div class="shots" role="region" aria-label="Screenshots" tabindex="0">
+<div class="gallery">
+  <div class="shots" id="shots" role="region" aria-label="Screenshots" tabindex="0">
 %%SCREENSHOTS%%
+  </div>
+  <div class="gallery-nav">
+    <button type="button" data-dir="-1" aria-controls="shots" aria-label="Previous screenshots"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-dir="1" aria-controls="shots" aria-label="Next screenshots"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
 </div>
 
 <section class="about" id="about">
@@ -44,5 +50,26 @@
     link.classList.add('primary');
     row.insertBefore(link, row.firstChild);
   });
+})();
+
+// Screenshot strip: the arrow buttons scroll it by most of its visible width and turn off at
+// either end, so a mouse without a horizontal wheel reaches every screenshot.
+(function () {
+  var strip = document.getElementById('shots');
+  var buttons = document.querySelectorAll('.gallery-nav button');
+  if (!strip || !buttons.length) return;
+  function update() {
+    var max = strip.scrollWidth - strip.clientWidth - 2;
+    buttons[0].disabled = strip.scrollLeft <= 2;
+    buttons[1].disabled = strip.scrollLeft >= max;
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      strip.scrollBy({left: Number(b.getAttribute('data-dir')) * strip.clientWidth * 0.8});
+    });
+  });
+  strip.addEventListener('scroll', update, {passive: true});
+  window.addEventListener('resize', update);
+  update();
 })();
 </script>
