@@ -27,9 +27,7 @@ done, and this section with the last one.
    not yet on `master`, so the live site is still the old privacy-only page.
 2. The stores still list the root URL as the privacy policy URL. Once the pull request is merged, the
    owner changes it to `/privacy/` in all three stores (§ Privacy policy URL).
-3. `ga4MeasurementId` in `_website/site.json` is empty, so the pages carry no analytics. The owner
-   creates the Web data stream and sets the id (§ Analytics).
-4. The GA4 BigQuery link does not export the web stream yet, so `app-health` reports
+3. The GA4 BigQuery link does not export the web stream yet, so `app-health` reports
    "Website: no data". Optional.
 
 ## Sources
@@ -69,10 +67,10 @@ When the policy text changes, edit `_website/privacy.html`, keep
 
 ## Analytics
 
-Google Analytics 4, in the app's Firebase GA4 property, through a **Web data stream** (Firebase
-console → Project settings → Integrations → Google Analytics, or GA4 Admin → Data streams → Add
-stream → Web, URL `sirelon.github.io`). Its Measurement ID (`G-…`) goes in
-`_website/site.json` → `ga4MeasurementId`. Empty means the pages carry no tag and no banner.
+Google Analytics 4, in the app's Firebase GA4 property, through the **Web data stream** of the
+Firebase web app *Mars Rover Photos Website* (`1:947086751944:web:69fef1e17cadd025140dfd`). Its
+Measurement ID, `G-HMSP3HWS4R`, is `ga4MeasurementId` in `_website/site.json`
+(`firebase apps:sdkconfig WEB <app id>` prints it). Empty means the pages carry no tag and no banner.
 
 - **Consent Mode v2.** `ad_storage`, `ad_user_data` and `ad_personalization` are denied
   everywhere: the site shows no ads. `analytics_storage` is denied by default in the EEA, the UK

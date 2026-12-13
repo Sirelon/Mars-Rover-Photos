@@ -1,7 +1,7 @@
 {
   "_readme": "Settings for the website that scripts/build-site.mjs generates (docs/WEBSITE.md). Set ga4MeasurementId to the G-… id of the Web data stream in the app's Firebase GA4 property; empty means no analytics tag and no consent banner.",
   "siteUrl": "https://sirelon.github.io/Mars-Rover-Photos/",
-  "ga4MeasurementId": "",
+  "ga4MeasurementId": "G-HMSP3HWS4R",
   "sourceUrl": "https://github.com/sirelon/Mars-Rover-Photos",
   "stores": [
     {
