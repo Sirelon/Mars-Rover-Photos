@@ -23,9 +23,9 @@ A push to `master` publishes them within a minute or two. CI runs `--check` (job
 Tracked in Linear [SIR-224](https://linear.app/sirelon/issue/SIR-224). Remove each item once it is
 done, and this section with the last one.
 
-1. The site sources are on branch `claude/modest-hypatia-erv045`, not yet on `master`, so the live
-   site is still the old privacy-only page.
-2. The stores still list the root URL as the privacy policy URL. Once the branch is on `master`, the
+1. The site sources are in [pull request #260](https://github.com/Sirelon/Mars-Rover-Photos/pull/260),
+   not yet on `master`, so the live site is still the old privacy-only page.
+2. The stores still list the root URL as the privacy policy URL. Once the pull request is merged, the
    owner changes it to `/privacy/` in all three stores (§ Privacy policy URL).
 3. `ga4MeasurementId` in `_website/site.json` is empty, so the pages carry no analytics. The owner
    creates the Web data stream and sets the id (§ Analytics).
