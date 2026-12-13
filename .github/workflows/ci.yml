@@ -69,6 +69,23 @@ jobs:
         run: ./gradlew :webApp:wasmJsBrowserDistribution --console=plain
         continue-on-error: true
 
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # index.html and privacy/index.html are generated (docs/WEBSITE.md).
+      - name: Check the generated pages match their sources
+        run: node scripts/build-site.mjs --check
+
   firestore-rules:
     name: Firestore rules
     runs-on: ubuntu-latest

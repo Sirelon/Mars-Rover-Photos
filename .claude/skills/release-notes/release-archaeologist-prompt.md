@@ -29,7 +29,7 @@ wins.
 ## RULE 2 — the shipped app only
 
 In scope: `shared/`, `androidApp/`, `iosApp/`, `desktopApp/`, `webApp/`.
-OUT of scope — never report as a release item: `index.html` and the marketing site, `docs/`,
+OUT of scope — never report as a release item: the website (`index.html`, `privacy/`, `_website/`), `docs/`,
 `.maestro/`, CI config, README/markdown. App Store metadata (privacy manifests,
 SKAdNetwork) is `internal`, not user-facing.
 
