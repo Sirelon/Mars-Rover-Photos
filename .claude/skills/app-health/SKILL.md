@@ -71,6 +71,10 @@ Write `<store>/reports/<end-date>.md` with these sections, in order:
    ~60 s and logs each failure, so name the device when `top_user_failed` is most of
    `failed_events`.
 6. **Audience** — version adoption of the latest release, top countries, acquisition sources.
+   Add a **Website** line from `website`: visitors, page views and `store_click` per store, now vs
+   prev. Empty `website` → "Website: no data" (no Web data stream yet, or it is left out of the
+   BigQuery export; [docs/WEBSITE.md](../../../docs/WEBSITE.md) § Analytics). App metrics exclude
+   `platform = 'WEB'` rows.
 7. **Insights** — 3–6 findings, at least one about product usage. Each one: the observation with its numbers → the likely cause
    (marked _hypothesis_ when unverified) → a concrete action.
 8. **Watch list** — items to re-check next run, each with the number to beat.

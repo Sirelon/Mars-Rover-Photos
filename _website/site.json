@@ -1,0 +1,28 @@
+{
+  "_readme": "Settings for the website that scripts/build-site.mjs generates (docs/WEBSITE.md). Set ga4MeasurementId to the G-… id of the Web data stream in the app's Firebase GA4 property; empty means no analytics tag and no consent banner.",
+  "siteUrl": "https://sirelon.github.io/Mars-Rover-Photos/",
+  "ga4MeasurementId": "",
+  "sourceUrl": "https://github.com/sirelon/Mars-Rover-Photos",
+  "stores": [
+    {
+      "id": "google_play",
+      "label": "Google Play",
+      "prefix": "Get it on",
+      "url": "https://play.google.com/store/apps/details?id=com.sirelon.marsroverphotos&referrer=utm_source%3Dwebsite%26utm_medium%3Dlanding"
+    },
+    {
+      "id": "app_store",
+      "label": "App Store",
+      "prefix": "Download on the",
+      "url": "https://apps.apple.com/app/id6781330375"
+    },
+    {
+      "id": "galaxy_store",
+      "label": "Galaxy Store",
+      "prefix": "Available on",
+      "url": "https://galaxystore.samsung.com/detail/com.sirelon.marsroverphotos"
+    }
+  ],
+  "screenshots": "store/assets/play-store/phone",
+  "earlierReleases": 4
+}

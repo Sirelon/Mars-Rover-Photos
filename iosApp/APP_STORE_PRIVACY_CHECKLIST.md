@@ -42,7 +42,9 @@ Declarations MUST match `PrivacyInfo.xcprivacy` and the bundled SDKs (AdMob, Fir
 - [ ] The four IAPs are submitted together with the version (first IAP review).
 
 ## B3 — Privacy Policy URL  (mandatory for ad-serving apps)
-- [ ] App Store Connect → App Information → **Privacy Policy URL**.
+- [ ] App Store Connect → App Information → **Privacy Policy URL** is
+      `https://sirelon.github.io/Mars-Rover-Photos/privacy/`. The policy text is
+      `_website/privacy.html` ([docs/WEBSITE.md](../docs/WEBSITE.md)).
 - [ ] The policy text must mention AdMob, the IDFA, and third-party advertising.
 - [ ] The policy text must mention RevenueCat and the in-app purchases (section "In-App Purchases").
 

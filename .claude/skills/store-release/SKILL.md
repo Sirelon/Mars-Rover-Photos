@@ -12,8 +12,8 @@ description: >-
 # Release
 
 One entry point for shipping. It owns the version bump, this release's release notes (both the
-in-app What's New and the store changelog), the builds, the uploads, the review submissions, and
-the local tag.
+in-app What's New and the store changelog), the website update, the builds, the uploads, the review
+submissions, and the local tag.
 
 **Scope: three stores, every release.** The owner set this on 2026-11-22: a release goes to all
 three stores without asking, and the App Store version is submitted for review with automatic
@@ -213,6 +213,17 @@ node scripts/publish-release-notes.mjs --dry-run   # counts + icon warnings, wri
 node scripts/publish-release-notes.mjs            # background; one atomic Firestore commit
 ```
 
+**Rebuild the website** from the same entry. It goes into the release commit in step 6 and goes
+live when the owner pushes `master` ([docs/WEBSITE.md](../../../docs/WEBSITE.md)):
+
+```bash
+node scripts/build-site.mjs        # index.html: "What's new in <version>", plus listing text and screenshots
+git diff --stat index.html         # the new version's notes must be in it
+```
+
+Run it again after any later change to the entry, the listing text in `fastlane/listing/android/`
+or the store screenshots. CI's *Website* job fails on a page that no longer matches its sources.
+
 The update card is keyed off the newest `active` release compared against the installed build, not off an
 entry matching the installed version exactly — a user on 5.1.5 gets nudged toward a published 5.2.0
 even though 5.1.5 itself has no entry. What an inactive version *does* block is the card ever
@@ -375,11 +386,12 @@ fails after the listing moved to UPDATING can be re-run; the lane accepts that s
 
 ## Step 6 — commit and tag
 
-Now the tree holds the bump, the notes JSON, and any icon addition. Verify, then commit them
-together and tag that commit:
+Now the tree holds the bump, the notes JSON, any icon addition and the rebuilt website. Verify,
+then commit them together and tag that commit:
 
 ```bash
 ./gradlew detekt :shared:desktopTest :shared:compileAndroidMain
+node scripts/build-site.mjs --check     # the site shows this release's notes
 git commit -am "Release <version>"
 git tag <version>
 ```
@@ -393,8 +405,10 @@ permission, and the user verifies a release on-device first.
 - The version, and the store text, once — both stores got the same string.
 - Which things landed: Play internal upload, Play changelog, Play listing text, TestFlight,
   Firestore, App Store Connect metadata (What's New, Promotional Text and the listing text on the
-  version draft), App Store review submission, Galaxy Store review submission.
-- That the release commit and tag are **local and unpushed**.
+  version draft), App Store review submission, Galaxy Store review submission, the website rebuilt
+  in the release commit.
+- That the release commit and tag are **local and unpushed**, and the website updates when the
+  owner pushes `master`.
 - Anything still manual: Play production promotion, and the store forms in
   [PITFALLS.md](PITFALLS.md) that nothing here checks. The scheduled workflow sets `active: true`
   once both stores serve the version (see "Marking a release available" in step 3).

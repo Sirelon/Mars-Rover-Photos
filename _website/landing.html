@@ -1,0 +1,48 @@
+<div class="hero">
+  <img src="assets/icon.png" alt="%%APP_NAME%% app icon" width="112" height="112">
+  <div>
+    <h1>%%APP_NAME%%</h1>
+    <p>%%TAGLINE%%</p>
+    <div class="stores">
+%%STORES%%
+    </div>
+  </div>
+</div>
+
+<div class="shots" role="region" aria-label="Screenshots" tabindex="0">
+%%SCREENSHOTS%%
+</div>
+
+<section class="about" id="about">
+  <h2>About the app</h2>
+%%ABOUT%%
+</section>
+
+<section id="whats-new">
+  <h2>What's new in %%LATEST_VERSION%%</h2>
+  <p class="meta">Released %%LATEST_DATE%%</p>
+  <ul class="changes">
+%%LATEST_CHANGES%%
+  </ul>
+%%EARLIER%%
+  <div class="stores">
+%%STORES_BOTTOM%%
+  </div>
+</section>
+
+<script>
+// Puts the visitor's own store first and marks it primary: App Store on iPhone and iPad,
+// Google Play on Android. Elsewhere the order stays as written.
+(function () {
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var id = ios ? 'app_store' : /Android/.test(ua) ? 'google_play' : null;
+  if (!id) return;
+  document.querySelectorAll('.stores').forEach(function (row) {
+    var link = row.querySelector('[data-store="' + id + '"]');
+    if (!link) return;
+    link.classList.add('primary');
+    row.insertBefore(link, row.firstChild);
+  });
+})();
+</script>
