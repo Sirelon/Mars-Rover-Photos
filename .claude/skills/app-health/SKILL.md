@@ -66,7 +66,10 @@ Write `<store>/reports/<end-date>.md` with these sections, in order:
      (keeps ÷ swipes), users back on 2+ days. State how many rows you dropped and why. When a
      later release adds a feature, add its event to `collect.py` the way Dig is done.
 5. **Reliability** — crash issues (new in `cur`, gone since `prev`), feed_error / feed_loaded,
-   ad_load_failed rate, network hosts with failed share > 5 %.
+   ad fill per user from `ads` (filled ÷ requested, never_filled users, impressions), network
+   hosts with failed share > 5 %. Event-based failure rates mislead: the banner refreshes every
+   ~60 s and logs each failure, so name the device when `top_user_failed` is most of
+   `failed_events`.
 6. **Audience** — version adoption of the latest release, top countries, acquisition sources.
 7. **Insights** — 3–6 findings, at least one about product usage. Each one: the observation with its numbers → the likely cause
    (marked _hypothesis_ when unverified) → a concrete action.

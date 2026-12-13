@@ -223,6 +223,26 @@ def main():
       FROM {GA} WHERE _TABLE_SUFFIX BETWEEN '{ymd(cur_start)}' AND '{ymd(end)}' AND {ver} >= 50700
       GROUP BY 1"""
 
+    # Ad fill per user, not per event: a banner the SDK refreshes every ~60 s logs a failure each
+    # time, so one device that never gets an ad can own most `ad_load_failed` events. `requested`
+    # is users with any ad_loaded or ad_load_failed; `filled` got at least one ad; `never_filled`
+    # only failed. `top_user_failed` is the biggest single user's share of failure events.
+    q["ads"] = f"""
+      WITH u AS (
+        SELECT {win} w, platform p, user_pseudo_id u,
+          COUNTIF(event_name='ad_loaded') loaded, COUNTIF(event_name='ad_load_failed') failed,
+          COUNTIF(event_name='ad_impression') impressions
+        FROM {GA} WHERE {ga_range} AND event_name IN ('ad_loaded','ad_load_failed','ad_impression')
+        GROUP BY 1, 2, 3)
+      SELECT w, p platform,
+        COUNTIF(loaded + failed > 0) requested,
+        COUNTIF(loaded > 0) filled,
+        COUNTIF(loaded = 0 AND failed > 0) never_filled,
+        COUNTIF(impressions > 0) impression_users,
+        SUM(loaded) loaded_events, SUM(failed) failed_events, SUM(impressions) impressions,
+        MAX(failed) top_user_failed
+      FROM u GROUP BY 1, 2 ORDER BY 1, 2"""
+
     # Crashes, per platform whose Crashlytics export table exists.
     crash_tables = bq("SELECT table_name FROM `mars-rover-photos.firebase_crashlytics.INFORMATION_SCHEMA.TABLES`")
     exported = {r["table_name"].rsplit("_", 1)[-1] for r in crash_tables}
