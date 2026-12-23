@@ -36,7 +36,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +73,7 @@ import com.sirelon.marsroverphotos.presentation.navigation.ScreenNames
 import com.sirelon.marsroverphotos.presentation.screens.support.REMOVE_ADS_CARD_KEY
 import com.sirelon.marsroverphotos.presentation.screens.support.RemoveAdsCard
 import com.sirelon.marsroverphotos.presentation.ui.AppNoticeCard
+import com.sirelon.marsroverphotos.presentation.ui.KeepGridAtTop
 import com.sirelon.marsroverphotos.presentation.ui.appContentWidth
 import com.sirelon.marsroverphotos.presentation.viewmodels.WhatsNewCard
 import com.sirelon.marsroverphotos.presentation.viewmodels.WhatsNewViewModel
@@ -234,14 +234,9 @@ fun RoversContent(
     val showSearch = searchActive || searchQuery.isNotBlank()
     val focusRequester = remember { FocusRequester() }
 
-    // A keyed grid holds on to its first visible item, so a card inserted above it lands off
-    // screen. The card arrives after the list is drawn: a list still at the top stays at the top.
+    // The card arrives after the list is drawn.
     val gridState = rememberLazyGridState()
-    DisposableEffect(showRemoveAdsCard) {
-        val atTop = gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
-        if (showRemoveAdsCard && atTop) gridState.requestScrollToItem(0)
-        onDispose {}
-    }
+    KeepGridAtTop(gridState, showRemoveAdsCard)
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(

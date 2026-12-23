@@ -55,6 +55,7 @@ import com.sirelon.marsroverphotos.presentation.ui.AppPhotoFavoriteButton
 import com.sirelon.marsroverphotos.presentation.ui.AppPhotoTile
 import com.sirelon.marsroverphotos.presentation.ui.AppTopBar
 import com.sirelon.marsroverphotos.presentation.ui.AppViewCount
+import com.sirelon.marsroverphotos.presentation.ui.KeepGridAtTop
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
 import com.sirelon.marsroverphotos.presentation.ui.photoContentDescription
@@ -147,6 +148,8 @@ private fun FavoritePhotosContent(
     var sortMenuExpanded by remember { mutableStateOf(false) }
     // Treat null stats as "still loading" — do not show the empty state yet.
     val isAllEmpty = stats != null && stats.savedCount == 0
+    // Stats, chips and the card load separately, in any order.
+    KeepGridAtTop(gridState, stats != null, chips.size > 1, showRemoveAdsCard)
     val isFilterEmpty = !isAllEmpty && items.itemCount == 0 && items.loadState.refresh !is LoadState.Loading
 
     Scaffold(
@@ -257,7 +260,7 @@ private fun FavoritePhotosContent(
                         )
                     }
                 }
-                if (showRemoveAdsCard && !isFilterEmpty) {
+                if (showRemoveAdsCard && stats != null && !isFilterEmpty) {
                     item(key = REMOVE_ADS_CARD_KEY, span = { GridItemSpan(maxLineSpan) }) {
                         RemoveAdsCard(
                             onShown = onRemoveAdsCardShown,

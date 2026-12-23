@@ -9,8 +9,9 @@ import com.sirelon.marsroverphotos.presentation.theme.AppSize
 /**
  * Design-system dismissible notice — a single [AppRow] on an outlined card, for a nudge that
  * takes one slot in a list and goes away when dismissed (a release card, an announcement, the
- * "Remove ads" card). How long it stays away is the caller's rule. The whole card is tappable through [onClick]; [onDismiss] adds a close action
- * in the trailing slot. Never modal: it takes a slot in the list, not the screen.
+ * "Remove ads" card). How long it stays away is the caller's rule. The whole card is tappable
+ * through [onClick]; [onDismiss] adds a close action in the trailing slot. Never modal: it takes a
+ * slot in the list, not the screen.
  */
 @Composable
 fun AppNoticeCard(
