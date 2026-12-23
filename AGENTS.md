@@ -34,7 +34,7 @@ not show.
 |---|---|
 | A screen, ViewModel, domain model or repository | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Any Compose UI | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), then run the `compose-design-system` skill on the diff |
-| Paging, `NasaApi`, a rover's photo source, the Viking or Phoenix catalogue, photos by Earth date (`DayOnMarsRepository`) | [docs/PHOTO_FEED.md](docs/PHOTO_FEED.md) |
+| Paging, `NasaApi`, a rover's photo source, the Viking, Phoenix or Pathfinder catalogue, photos by Earth date (`DayOnMarsRepository`) | [docs/PHOTO_FEED.md](docs/PHOTO_FEED.md) |
 | Support screen, RevenueCat, feature flags, ads, UMP / ATT prompts | [docs/MONETIZATION.md](docs/MONETIZATION.md) |
 | `firestore.rules`, a new Firestore collection, or a change to what the app writes to Firestore | [docs/FIRESTORE.md](docs/FIRESTORE.md): run the emulator tests in `firestore/` before deploying |
 | When a consent prompt shows, what a purchase unlocks, an SDK that collects data | [iosApp/APP_STORE_PRIVACY_CHECKLIST.md](iosApp/APP_STORE_PRIVACY_CHECKLIST.md): the App Store answers must match the code |

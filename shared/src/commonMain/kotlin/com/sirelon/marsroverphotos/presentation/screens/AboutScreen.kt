@@ -273,7 +273,7 @@ private fun AboutContent(
                         iconContainer = live.copy(alpha = 0.15f),
                         iconTint = live,
                         label = "PDS Imaging Node",
-                        sub = "Viking and Phoenix lander archives",
+                        sub = "Viking, Pathfinder and Phoenix archives",
                         onClick = { uriHandler.openUri("https://pds-imaging.jpl.nasa.gov/") }
                     )
                     AppRowDivider()

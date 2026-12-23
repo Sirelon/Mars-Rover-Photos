@@ -6,9 +6,11 @@ import com.sirelon.marsroverphotos.domain.models.CURIOSITY_ID
 import com.sirelon.marsroverphotos.domain.models.INGENUITY_ID
 import com.sirelon.marsroverphotos.domain.models.INSIGHT_ID
 import com.sirelon.marsroverphotos.domain.models.OPPORTUNITY_ID
+import com.sirelon.marsroverphotos.domain.models.PATHFINDER_ID
 import com.sirelon.marsroverphotos.domain.models.PERSEVERANCE_ID
 import com.sirelon.marsroverphotos.domain.models.PHOENIX_ID
 import com.sirelon.marsroverphotos.domain.models.Rover
+import com.sirelon.marsroverphotos.domain.models.SOJOURNER_ID
 import com.sirelon.marsroverphotos.domain.models.SPIRIT_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_1_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_2_ID
@@ -17,9 +19,11 @@ import com.sirelon.marsroverphotos.shared.resources.img_curiosity
 import com.sirelon.marsroverphotos.shared.resources.img_ingenuity
 import com.sirelon.marsroverphotos.shared.resources.img_insight
 import com.sirelon.marsroverphotos.shared.resources.img_opportunity
+import com.sirelon.marsroverphotos.shared.resources.img_pathfinder
 import com.sirelon.marsroverphotos.shared.resources.img_perseverance
 import com.sirelon.marsroverphotos.shared.resources.img_phoenix
 import com.sirelon.marsroverphotos.shared.resources.img_placeholder
+import com.sirelon.marsroverphotos.shared.resources.img_sojourner
 import com.sirelon.marsroverphotos.shared.resources.img_spirit
 import com.sirelon.marsroverphotos.shared.resources.img_viking1
 import com.sirelon.marsroverphotos.shared.resources.img_viking2
@@ -52,6 +56,11 @@ private fun Rover.drawableResource(): DrawableResource {
         INGENUITY_ID -> Res.drawable.img_ingenuity
         // NASA's artist concept (PIA09344): like Viking, Phoenix never photographed itself whole.
         PHOENIX_ID -> Res.drawable.img_phoenix
+        // PIA00611: the lander's own first look around, with its deflated airbags, its solar panel
+        // and Sojourner still parked on it.
+        PATHFINDER_ID -> Res.drawable.img_pathfinder
+        // PIA01122: Sojourner on the surface, photographed by the lander.
+        SOJOURNER_ID -> Res.drawable.img_sojourner
         else -> Res.drawable.img_placeholder
     }
 }

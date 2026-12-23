@@ -6,9 +6,11 @@ import com.sirelon.marsroverphotos.domain.models.CURIOSITY_ID
 import com.sirelon.marsroverphotos.domain.models.INGENUITY_ID
 import com.sirelon.marsroverphotos.domain.models.INSIGHT_ID
 import com.sirelon.marsroverphotos.domain.models.OPPORTUNITY_ID
+import com.sirelon.marsroverphotos.domain.models.PATHFINDER_ID
 import com.sirelon.marsroverphotos.domain.models.PERSEVERANCE_ID
 import com.sirelon.marsroverphotos.domain.models.PHOENIX_ID
 import com.sirelon.marsroverphotos.domain.models.Rover
+import com.sirelon.marsroverphotos.domain.models.SOJOURNER_ID
 import com.sirelon.marsroverphotos.domain.models.SPIRIT_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_1_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_2_ID
@@ -243,8 +245,36 @@ class RoversRepositoryImpl(
                 totalPhotos = 1924
             )
 
+            // Mars Pathfinder and its Sojourner rover (both complete). One spacecraft, one landing,
+            // two missions in the list. The bounds describe the bundled catalogues; the archive
+            // counts the landing day as sol 1 (see RoverMissionData.getMinSol).
+            val pathfinder = Rover(
+                id = PATHFINDER_ID,
+                name = "Pathfinder",
+                drawableName = "img_pathfinder",
+                landingDate = "1997-07-04",
+                launchDate = "1996-12-04",
+                status = "complete",
+                maxSol = 83,
+                maxDate = "1997-09-27",
+                totalPhotos = 1220
+            )
+
+            val sojourner = Rover(
+                id = SOJOURNER_ID,
+                name = "Sojourner",
+                drawableName = "img_sojourner",
+                landingDate = "1997-07-04",
+                launchDate = "1996-12-04",
+                status = "complete",
+                maxSol = 81,
+                maxDate = "1997-09-25",
+                totalPhotos = 513
+            )
+
             roverDao.insertRovers(
-                perseverance, insight, curiosity, opportunity, spirit, viking1, viking2, ingenuity, phoenix
+                perseverance, insight, curiosity, opportunity, spirit, viking1, viking2, ingenuity, phoenix,
+                pathfinder, sojourner
             )
             // Force-update Insight's mission-complete bounds for upgraded installs that
             // had stale active/wrong-sol data from a previous version (insertRovers ignores conflicts).

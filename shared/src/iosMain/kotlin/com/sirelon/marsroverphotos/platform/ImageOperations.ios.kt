@@ -5,6 +5,7 @@ package com.sirelon.marsroverphotos.platform
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
 import com.sirelon.marsroverphotos.data.network.createAppHttpClient
 import com.sirelon.marsroverphotos.utils.Logger
+import com.sirelon.marsroverphotos.utils.imageFileExtension
 import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
 import kotlinx.cinterop.addressOf
@@ -86,7 +87,7 @@ class IosImageOperations : ImageOperations {
 
             // Write bytes to a temp file so PHPhotoLibrary can import from a file URL.
             val uuid = NSUUID.UUID().UUIDString
-            val tempPath = "${NSTemporaryDirectory()}mars_photo_$uuid.jpg"
+            val tempPath = "${NSTemporaryDirectory()}mars_photo_$uuid.${imageFileExtension(bytes)}"
             if (!writeBytesToFile(bytes, tempPath)) {
                 return ImageOperationResult.Error("Failed to write temp image file")
             }

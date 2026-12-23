@@ -28,8 +28,8 @@ import kotlinx.datetime.toLocalDateTime
  * Bottom sheet displaying detailed information about a Mars rover photo.
  *
  * Shows:
- * - Description (Perseverance, Viking and Phoenix)
- * - Credit (Perseverance, Viking and Phoenix)
+ * - Description (Perseverance and the bundled catalogues)
+ * - Credit (Perseverance and the bundled catalogues)
  * - Camera information
  * - Sol and Earth date
  * - Usage statistics
@@ -57,12 +57,12 @@ fun PhotoInfoBottomSheet(
                 modifier = Modifier.padding(bottom = AppSpacing.sm)
             )
 
-            // Description section (Perseverance, Viking and Phoenix)
+            // Description section (Perseverance and the bundled catalogues)
             image.description?.takeIf { it.isNotBlank() }?.let { description ->
                 InfoSection(title = "Description", content = description)
             }
 
-            // Credit section (Perseverance, Viking and Phoenix)
+            // Credit section (Perseverance and the bundled catalogues)
             image.credit?.takeIf { it.isNotBlank() }?.let { credit ->
                 InfoSection(title = "Credit", content = credit)
             }

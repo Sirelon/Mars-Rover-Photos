@@ -62,6 +62,8 @@
     <string name="rover_blurb_viking2">Watched frost settle over Utopia Planitia for three Martian winters.</string>
     <string name="rover_blurb_ingenuity">The first aircraft to fly on another world.</string>
     <string name="rover_blurb_phoenix">Dug through arctic soil to reach water ice below.</string>
+    <string name="rover_blurb_pathfinder">Landed on airbags and set the first rover loose on Mars.</string>
+    <string name="rover_blurb_sojourner">The first rover on Mars, just 10.6 kg on six wheels.</string>
 
     <!-- Rovers screen header + search -->
     <string name="rovers_title">Missions</string>

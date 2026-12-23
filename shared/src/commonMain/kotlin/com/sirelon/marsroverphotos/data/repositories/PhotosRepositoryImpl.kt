@@ -6,16 +6,19 @@ import com.sirelon.marsroverphotos.data.network.toMarsImages
 import com.sirelon.marsroverphotos.data.paging.MER_KEYWORDS
 import com.sirelon.marsroverphotos.data.paging.pageQuery
 import com.sirelon.marsroverphotos.data.paging.usesPageFeed
+import com.sirelon.marsroverphotos.data.pathfinder.PathfinderCatalog
 import com.sirelon.marsroverphotos.data.phoenix.PhoenixCatalog
 import com.sirelon.marsroverphotos.data.viking.VikingCatalog
 import com.sirelon.marsroverphotos.domain.models.CURIOSITY_ID
 import com.sirelon.marsroverphotos.domain.models.DayPhotos
 import com.sirelon.marsroverphotos.domain.models.INGENUITY_ID
 import com.sirelon.marsroverphotos.domain.models.OPPORTUNITY_ID
+import com.sirelon.marsroverphotos.domain.models.PATHFINDER_ID
 import com.sirelon.marsroverphotos.domain.models.PERSEVERANCE_ID
 import com.sirelon.marsroverphotos.domain.models.PHOENIX_ID
 import com.sirelon.marsroverphotos.domain.models.PhotosQueryRequest
 import com.sirelon.marsroverphotos.domain.models.Rover
+import com.sirelon.marsroverphotos.domain.models.SOJOURNER_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_1_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_2_ID
 import com.sirelon.marsroverphotos.domain.models.mission.RoverMissionData
@@ -29,8 +32,9 @@ import kotlinx.datetime.LocalDate
  * Implementation of PhotosRepository.
  *
  * Chooses where a rover's photos come from: the NASA raw-image APIs for every active or
- * recently-ended mission, and the bundled [VikingCatalog] and [PhoenixCatalog] for the Viking and
- * Phoenix landers, whose archives have no API to query.
+ * recently-ended mission, and the bundled [VikingCatalog], [PhoenixCatalog] and [PathfinderCatalog]
+ * for the Viking and Phoenix landers and for Pathfinder and its Sojourner rover, whose archives have
+ * no API to query.
  *
  * Created on 21.02.2021 20:19 for Mars-Rover-Photos.
  */
@@ -47,6 +51,7 @@ class PhotosRepositoryImpl(
     private val api: RestApi,
     private val vikingCatalog: VikingCatalog,
     private val phoenixCatalog: PhoenixCatalog = PhoenixCatalog(),
+    private val pathfinderCatalog: PathfinderCatalog = PathfinderCatalog(),
     /**
      * Judges a raw-feed candidate for a rover card ([CoverFrameCheck] in the app). Null takes the
      * newest candidate unchecked.
@@ -62,6 +67,7 @@ class PhotosRepositoryImpl(
         return when (query.roverId) {
             VIKING_1_ID, VIKING_2_ID -> vikingCatalog.photosForSol(query.roverId, query.sol, query.camera)
             PHOENIX_ID -> phoenixCatalog.photosForSol(query.sol, query.camera)
+            PATHFINDER_ID, SOJOURNER_ID -> pathfinderCatalog.photosForSol(query.roverId, query.sol, query.camera)
             else -> api.getRoversPhotos(query)
         }
     }
@@ -86,8 +92,10 @@ class PhotosRepositoryImpl(
     /**
      * Per source: the active rovers (Perseverance, Curiosity) with their newest color-camera frame
      * that passes [isGoodCover] (complete and in color; at most [MAX_COVER_CHECKS] tried, none
-     * passing means null); the closed InSight and Ingenuity missions with their final frame; the Viking
-     * and Phoenix catalogues with the last frame of their last sol.
+     * passing means null); the closed InSight and Ingenuity missions with their final frame; the
+     * Viking and Phoenix catalogues with the last frame of their last sol. Pathfinder and Sojourner
+     * answer null and keep the card's bundled artwork, itself a photo from the mission: their last
+     * frames are a loose cable and a blur, at most 256 pixels wide.
      * images.nasa.gov has no date order for Spirit and Opportunity, so they take the top hit of
      * the same search their photo feed runs. Opportunity's search starts at 2018: its unfiltered
      * top hit is an artist's concept, and a cover must be a real rover photo.
@@ -95,6 +103,7 @@ class PhotosRepositoryImpl(
     override suspend fun latestPhoto(roverId: Long): MarsImage? = when {
         roverId == VIKING_1_ID || roverId == VIKING_2_ID -> vikingCatalog.latestPhoto(roverId)
         roverId == PHOENIX_ID -> phoenixCatalog.latestPhoto()
+        roverId == PATHFINDER_ID || roverId == SOJOURNER_ID -> null
         roverId.usesPageFeed() -> api
             .searchImages(
                 roverId.pageQuery(),
@@ -114,7 +123,8 @@ class PhotosRepositoryImpl(
      *   [Rover.maxSol]. Many sols hold no full frame, and the caller then draws again.
      * - Ingenuity: one random page of its closed archive. Its photos sit on 162 of 1,027 sols, so
      *   a random sol would miss six times out of seven. Every frame in that feed is a full frame.
-     * - Viking and Phoenix: single frames from anywhere in the bundled catalogue.
+     * - Viking, Phoenix, Pathfinder and Sojourner: single frames from anywhere in the bundled
+     *   catalogue.
      * - Spirit and Opportunity: one random page of the images.nasa.gov search their feed runs.
      *   The page count needs the result total, so the first draw per rover reads page 1 first.
      */
@@ -123,6 +133,8 @@ class PhotosRepositoryImpl(
             rover.id == VIKING_1_ID || rover.id == VIKING_2_ID ->
                 List(count) { vikingCatalog.randomPhoto(rover.id) }.filterNotNull()
             rover.id == PHOENIX_ID -> List(count) { phoenixCatalog.randomPhoto() }.filterNotNull()
+            rover.id == PATHFINDER_ID || rover.id == SOJOURNER_ID ->
+                List(count) { pathfinderCatalog.randomPhoto(rover.id) }.filterNotNull()
             rover.id == INGENUITY_ID -> api.getIngenuityRandomPhoto()
             rover.id.usesPageFeed() -> randomLibraryPage(rover.id)
             else -> {
@@ -164,6 +176,8 @@ class PhotosRepositoryImpl(
         roverId == VIKING_1_ID || roverId == VIKING_2_ID ->
             vikingCatalog.photosTakenOn(roverId, date).let { DayPhotos(it, it.size) }
         roverId == PHOENIX_ID -> phoenixCatalog.photosTakenOn(date).let { DayPhotos(it, it.size) }
+        roverId == PATHFINDER_ID || roverId == SOJOURNER_ID ->
+            pathfinderCatalog.photosTakenOn(roverId, date).let { DayPhotos(it, it.size) }
         roverId.usesPageFeed() -> null
         else -> api.getPhotosTakenOn(roverId, date)
     }

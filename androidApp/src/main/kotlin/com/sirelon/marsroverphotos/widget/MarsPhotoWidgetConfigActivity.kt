@@ -46,8 +46,10 @@ import com.sirelon.marsroverphotos.domain.models.CURIOSITY_ID
 import com.sirelon.marsroverphotos.domain.models.INGENUITY_ID
 import com.sirelon.marsroverphotos.domain.models.INSIGHT_ID
 import com.sirelon.marsroverphotos.domain.models.OPPORTUNITY_ID
+import com.sirelon.marsroverphotos.domain.models.PATHFINDER_ID
 import com.sirelon.marsroverphotos.domain.models.PERSEVERANCE_ID
 import com.sirelon.marsroverphotos.domain.models.PHOENIX_ID
+import com.sirelon.marsroverphotos.domain.models.SOJOURNER_ID
 import com.sirelon.marsroverphotos.domain.models.SPIRIT_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_1_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_2_ID
@@ -129,6 +131,8 @@ private fun WidgetConfigScreen(
             RoverOption(SPIRIT_ID, "Spirit"),
             RoverOption(INSIGHT_ID, "Insight"),
             RoverOption(PHOENIX_ID, "Phoenix"),
+            RoverOption(PATHFINDER_ID, "Pathfinder"),
+            RoverOption(SOJOURNER_ID, "Sojourner"),
             RoverOption(VIKING_1_ID, "Viking 1"),
             RoverOption(VIKING_2_ID, "Viking 2")
         )

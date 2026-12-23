@@ -86,8 +86,8 @@ class RestApi {
      * @return List of Mars images for the specified query
      * @throws IllegalArgumentException if the rover ID has no raw-image endpoint here.
      *         Supported rover IDs: PERSEVERANCE_ID, INGENUITY_ID, INSIGHT_ID, CURIOSITY_ID.
-     *         Spirit and Opportunity are served by [searchImages], and the Viking landers by
-     *         `VikingCatalog`; both are routed before this call in `PhotosRepositoryImpl`.
+     *         Spirit and Opportunity are served by [searchImages], and the missions with a bundled
+     *         catalogue by classes such as `VikingCatalog`; all are routed before this call in `PhotosRepositoryImpl`.
      */
     suspend fun getRoversPhotos(query: PhotosQueryRequest): List<MarsImage> {
         // We should call another api if rover is insight or perseverance
