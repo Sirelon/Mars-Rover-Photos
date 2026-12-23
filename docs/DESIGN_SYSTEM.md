@@ -150,6 +150,12 @@ coral **accent/secondary** (`#FC6C4B`, "the Mars accent"). Light theme is white-
 - **A card inserted at the top of a keyed lazy list is there, but above the screen.** The list holds
   on to its first visible key, so a list resting at the top scrolls down by the new card's height.
   When a header item can arrive after the list is drawn, call `KeepGridAtTop` (Rovers, Favorites).
+- **Back from the viewer, a paged grid stops short of the last viewed photo.** `scrollToItem` clamps
+  to the rows the grid has, and a paged grid without placeholders has only the loaded pages. Favorites
+  scrolls to a database index, so its pager keeps `enablePlaceholders = true` and the grid draws a
+  square tile for a row that is not loaded. A photo in the bottom row can still end up behind the nav
+  bar and the ad, which slide back in after the scroll and shrink the grid: follow the scroll with
+  `keepAboveReturningChrome`.
 - **Dark `surface` == `background` (`#121212`).** A card filled with `colorScheme.surface` is invisible
   against the screen in dark mode. Use a raised role (**`surfaceContainerHigh`**) for cards that must
   lift off the background. (`surfaceColorAtElevation` is **not** available in the M3 version pinned

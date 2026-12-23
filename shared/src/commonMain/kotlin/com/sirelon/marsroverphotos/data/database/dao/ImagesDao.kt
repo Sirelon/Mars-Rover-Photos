@@ -53,7 +53,9 @@ interface ImagesDao {
     @Query("SELECT * FROM images WHERE favorite = 1 AND (:roverId IS NULL OR roverId = :roverId) ORDER BY counter_see DESC, id ASC")
     fun loadFavoritePagedByViews(roverId: Long?): PagingSource<Int, MarsImage>
 
-    @Query("SELECT * FROM images WHERE favorite = 1 AND (:roverId IS NULL OR roverId = :roverId) ORDER BY camera_name ASC, id ASC")
+    // camera_name is NULL for a photo without a camera, and a NULL never compares as smaller or equal:
+    // both camera queries read it as '' so favoriteIndexByCamera counts the rows this one lists first.
+    @Query("SELECT * FROM images WHERE favorite = 1 AND (:roverId IS NULL OR roverId = :roverId) ORDER BY COALESCE(camera_name, '') ASC, id ASC")
     fun loadFavoritePagedByCamera(roverId: Long?): PagingSource<Int, MarsImage>
 
     @Query("SELECT roverId, COUNT(*) as count FROM images WHERE favorite = 1 GROUP BY roverId")
@@ -93,8 +95,8 @@ interface ImagesDao {
             THEN -1
             ELSE (SELECT COUNT(*) FROM images
                   WHERE favorite = 1 AND (:roverId IS NULL OR roverId = :roverId)
-                    AND (camera_name < (SELECT camera_name FROM images WHERE id = :targetId)
-                         OR (camera_name = (SELECT camera_name FROM images WHERE id = :targetId) AND id < :targetId)))
+                    AND (COALESCE(camera_name, '') < (SELECT COALESCE(camera_name, '') FROM images WHERE id = :targetId)
+                         OR (COALESCE(camera_name, '') = (SELECT COALESCE(camera_name, '') FROM images WHERE id = :targetId) AND id < :targetId)))
         END
     """)
     suspend fun favoriteIndexByCamera(targetId: String, roverId: Long?): Int

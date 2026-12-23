@@ -1,5 +1,6 @@
 package com.sirelon.marsroverphotos.presentation.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,18 +87,20 @@ fun FavoriteScreen(
 
     LaunchedEffect(Unit) {
         val targetId = viewModel.consumeLastViewedPhotoId() ?: return@LaunchedEffect
-        // Query DB directly for the sorted index — avoids the peek() limitation where
-        // items beyond the initial paging buffer would never be found.
+        // Ask the database for the index: the photo's page may not be loaded yet. The grid holds a
+        // placeholder for every row, so the index is valid there too.
         val index = viewModel.findScrollIndex(targetId)
         if (index < 0) return@LaunchedEffect
-        val visibleKeys = withTimeoutOrNull(SCROLL_RESTORE_TIMEOUT_MS) {
-            snapshotFlow { gridState.layoutInfo.visibleItemsInfo.map { it.key } }
-                .first { it.isNotEmpty() }
-        }.orEmpty()
-        // The stats row is always present; the chips row only when more than one rover chip exists,
-        // the "Remove ads" card only while it is on offer.
-        val headerCount = 1 + (if (chips.size > 1) 1 else 0) + (if (showRemoveAdsCard) 1 else 0)
-        if (targetId !in visibleKeys) gridState.scrollToItem((index + headerCount).coerceAtLeast(0))
+        withTimeoutOrNull(SCROLL_RESTORE_TIMEOUT_MS) {
+            snapshotFlow { items.itemCount > index && gridState.layoutInfo.totalItemsCount >= items.itemCount }
+                .first { it }
+        } ?: return@LaunchedEffect
+        // Whatever the grid holds besides photos is the header above them (stats, chips, card).
+        val layoutInfo = gridState.layoutInfo
+        val gridIndex = index + layoutInfo.totalItemsCount - items.itemCount
+        // By index, not by key: a photo on screen can still be a placeholder.
+        if (layoutInfo.visibleItemsInfo.none { it.index == gridIndex }) gridState.scrollToItem(gridIndex)
+        gridState.keepAboveReturningChrome(gridIndex)
     }
 
     FavoritePhotosContent(
@@ -287,17 +292,33 @@ private fun FavoritePhotosContent(
                         count = items.itemCount,
                         key = { index -> items.peek(index)?.id ?: index },
                     ) { index ->
-                        val image = items[index] ?: return@items
-                        FavoritePhotoCard(
-                            photo = image,
-                            onClick = { onItemClick(image) },
-                            onFavoriteClick = { onFavoriteClick(image) },
-                        )
+                        val image = items[index]
+                        if (image == null) {
+                            FavoritePhotoPlaceholder()
+                        } else {
+                            FavoritePhotoCard(
+                                photo = image,
+                                onClick = { onItemClick(image) },
+                                onFavoriteClick = { onFavoriteClick(image) },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** Holds the place of a photo whose page is not loaded yet; same size as [FavoritePhotoCard]. */
+@Composable
+private fun FavoritePhotoPlaceholder(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    )
 }
 
 @Composable
