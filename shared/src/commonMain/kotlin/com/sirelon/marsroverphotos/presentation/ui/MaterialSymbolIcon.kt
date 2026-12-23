@@ -80,6 +80,7 @@ enum class MaterialSymbol(val iconName: String) {
     SwipeDown("swipe_down"),
     // Dig
     Style("style"),
+    Swipe("swipe"),
     Undo("undo"),
     // Support the developer
     VolunteerActivism("volunteer_activism"),

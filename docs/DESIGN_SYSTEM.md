@@ -343,6 +343,11 @@ photos from Room.
   `AppMotion.ThresholdCueMs`) and one `HapticFeedbackType.GestureThresholdActivate` tick. Buttons and
   keys decide at once and do not tick. The pill, the ring and the cards under the top one are hidden
   from screen readers.
+- **Swipe hint.** Until the first Keep or Skip ever (`AppSettings.digSwiped`), the top card carries
+  "Swipe right to keep, left to skip" over the bottom of its photo, and leans to each side by itself
+  twice per opening of the deck, short of the threshold (`HINT_LEAN`, `AppMotion.SwipeHintMs`). The
+  lean moves the same offset as a drag, so every cue above plays with it, and a finger takes the card
+  over from where it is. It waits for the photo to load. The line is hidden from screen readers.
 - **Colour.** Inside the deck the Mars accent (`secondary`) means Keep and nothing else: the Keep
   button, the Keep pill, the Keep ring and the Keep edge wash. Skip is neutral (`outline`, an
   outlined button). The selected tab label in the nav chrome is the same accent, as on every tab.
@@ -366,7 +371,7 @@ photos from Room.
 - **Snackbar.** The "Saved to Favorites" notice is hosted inside the deck, aligned to the bottom of
   the card, so it never covers Skip and Keep.
 
-Glyphs: `Style` (tab icon, a stack of cards), `Undo`.
+Glyphs: `Style` (tab icon, a stack of cards), `Swipe` (the swipe hint), `Undo`.
 The tab sits behind the Remote Config boolean `dig_enabled` (`FeatureFlag.DIG`, default off; debug
 builds pin it on). Remote Config turns it on for app 5.7.0 and newer through the conditions
 `Android 5.7.0 and newer` and `iOS 5.7.0 and newer`; 5.6.0 builds keep it off. `NavigationTabsViewModel` turns the flag into the set of hidden tabs, and
