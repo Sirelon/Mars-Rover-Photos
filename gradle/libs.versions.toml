@@ -62,16 +62,16 @@ kotlinx-datetime = "0.8.0"
 # https://github.com/Kotlin/kotlinx.coroutines
 kotlinx-coroutines = "1.11.0"
 # https://github.com/ktorio/ktor/releases
-ktor = "3.6.2"
+ktor = "3.6.3"
 # https://github.com/touchlab/Kermit
-kermit = "2.2.0"
+kermit = "2.2.1"
 # https://github.com/InsertKoinIO/koin
 koin = "4.2.2"
 koin-compose = "4.2.2"
 
 # GitLive Firebase KMP SDK
 # https://github.com/GitLiveApp/firebase-kotlin-sdk/releases
-gitliveFirebase = "3.0.0-beta1"
+gitliveFirebase = "3.0.0"
 # RevenueCat Kotlin Multiplatform SDK (in-app purchases). Android + iOS only — no JVM target, so it
 # lives in the `mobileMain` source set. https://github.com/RevenueCat/purchases-kmp/releases
 purchasesKmp = "4.3.0"
