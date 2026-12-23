@@ -102,6 +102,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.ScrollGesturePropagation
 import net.engawapg.lib.zoomable.rememberZoomState
@@ -348,11 +349,14 @@ private fun ImagesPagerContent(
         }
     }
 
+    // Keyed on the photo, not on the page alone: un-liking a photo opened from Favorites removes it,
+    // and the next photo takes over the same page.
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { page ->
-            val marsPhoto = pagingItems.peekOrNull(page) ?: return@collect
-            onShown(marsPhoto, page)
-        }
+        snapshotFlow { pagingItems.peekOrNull(pagerState.currentPage) }
+            .distinctUntilChangedBy { it?.id }
+            .collect { marsPhoto ->
+                if (marsPhoto != null) onShown(marsPhoto, pagerState.currentPage)
+            }
     }
 
     val currentImage = pagingItems.peekOrNull(pagerState.currentPage)
