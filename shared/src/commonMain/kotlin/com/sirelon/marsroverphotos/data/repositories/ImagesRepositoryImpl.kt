@@ -42,7 +42,16 @@ class ImagesRepositoryImpl(
 
     override fun loadPopularImages(): Flow<List<MarsImage>> = imagesDao.loadPopularImages()
 
-    private val favoritePagedConfig = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false)
+    // Placeholders keep a photo's position in the grid equal to its index in the database, whichever
+    // rows are loaded: FavoriteScreen scrolls to the index from [loadFavoriteIndex]. Every write to
+    // the images table reloads initialLoadSize rows around the viewport, so that window has to cover
+    // a tablet screen. A jump past jumpThreshold loads the target rows directly.
+    private val favoritePagedConfig = PagingConfig(
+        pageSize = 30,
+        initialLoadSize = 90,
+        enablePlaceholders = true,
+        jumpThreshold = 90,
+    )
 
     override fun loadFavoritePaged(sort: FavoriteSortOrder, roverId: Long?): Flow<PagingData<MarsImage>> =
         Pager(config = favoritePagedConfig, pagingSourceFactory = {
