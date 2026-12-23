@@ -65,6 +65,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -107,6 +108,7 @@ import com.sirelon.marsroverphotos.shared.resources.retry
 import com.sirelon.marsroverphotos.utils.formatDisplayDate
 import com.sirelon.marsroverphotos.utils.formatThousands
 import com.sirelon.marsroverphotos.utils.nasaImageLargeFallbackUrls
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -426,7 +428,9 @@ private fun DigDeck(
     // One detector serves every card, so a flick that starts while the last card is still flying off
     // moves the next one. These read the card that is on top now.
     val onDrag by rememberUpdatedState { amount: Float ->
-        if (!flying) scope.launch { offset.snapTo(offset.value + amount) }
+        // Undispatched: a quick flick can end before a dispatched move has run, and the release
+        // would then read a card that is short of the threshold.
+        if (!flying) scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.snapTo(offset.value + amount) }
     }
     val onRelease by rememberUpdatedState { speed: Float ->
         val flingSpeed = deckWidth * FLING_WIDTHS_PER_SECOND
@@ -551,7 +555,8 @@ private fun DigDeck(
                     },
                 ) { change, dragAmount ->
                     change.consume()
-                    velocity.addPosition(change.uptimeMillis, change.position)
+                    // With the moves batched into this event: a quick flick has few events.
+                    velocity.addPointerInputChange(change)
                     onDrag(dragAmount)
                 }
             }
@@ -762,7 +767,14 @@ private fun DigCard(
                     alpha = { (-dragProgress()).coerceIn(0f, 1f) },
                     alignment = Alignment.TopEnd,
                 )
-                if (showSwipeHint) SwipeHint(modifier = Modifier.align(Alignment.BottomCenter))
+                if (showSwipeHint) {
+                    SwipeHint(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            // Gives way to the Keep and Skip labels, which meet it on a short photo.
+                            .graphicsLayer { alpha = (1f - abs(dragProgress()) * 2f).coerceIn(0f, 1f) },
+                    )
+                }
             }
         }
         if (captioned) {
@@ -782,7 +794,8 @@ private fun SwipeHint(modifier: Modifier = Modifier) {
             // A screen reader takes over the swipe gesture; the buttons carry Keep and Skip there.
             .clearAndSetSemantics {}
             .padding(AppSpacing.md)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+            // Not a full pill: the line wraps on a narrow card and at a large font size.
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.large)
             .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),

@@ -348,7 +348,8 @@ photos from Room.
   "Swipe right to keep, left to skip" over the bottom of its photo, and leans to each side by itself
   once per opening of the deck, short of the threshold (`HINT_LEAN`, `AppMotion.SwipeHintMs`). The
   lean moves the same offset as a drag, so every cue above plays with it, and a finger takes the card
-  over from where it is. It waits for the photo to load. The line is hidden from screen readers.
+  over from where it is. It waits for the photo to load. The line fades as the
+  card moves, so it never covers the Keep and Skip labels on a short photo. It is hidden from screen readers.
 - **Colour.** Inside the deck the Mars accent (`secondary`) means Keep and nothing else: the Keep
   button, the Keep pill, the Keep ring and the Keep edge wash. Skip is neutral (`outline`, an
   outlined button). The selected tab label in the nav chrome is the same accent, as on every tab.
