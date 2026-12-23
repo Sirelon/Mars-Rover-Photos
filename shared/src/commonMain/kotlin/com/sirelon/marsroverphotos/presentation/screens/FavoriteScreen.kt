@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,17 +85,27 @@ fun FavoriteScreen(
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val roverFilter by viewModel.roverFilter.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
+    // Where the user left the grid. After a write the list comes back empty for a moment, and an
+    // empty grid drops its restored position to the top.
+    val leftAt = remember(gridState) {
+        Snapshot.withoutReadObservation { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+    }
 
     LaunchedEffect(Unit) {
         val targetId = viewModel.consumeLastViewedPhotoId() ?: return@LaunchedEffect
         // Ask the database for the index: the photo's page may not be loaded yet. The grid holds a
         // placeholder for every row, so the index is valid there too.
         val index = viewModel.findScrollIndex(targetId)
-        if (index < 0) return@LaunchedEffect
         withTimeoutOrNull(SCROLL_RESTORE_TIMEOUT_MS) {
-            snapshotFlow { items.itemCount > index && gridState.layoutInfo.totalItemsCount >= items.itemCount }
-                .first { it }
+            snapshotFlow {
+                items.itemCount > index.coerceAtLeast(0) && gridState.layoutInfo.totalItemsCount >= items.itemCount
+            }.first { it }
         } ?: return@LaunchedEffect
+        if (index < 0) {
+            // Not in this list: un-liked in the viewer, or hidden by the mission chip.
+            gridState.scrollToItem(leftAt.first, leftAt.second)
+            return@LaunchedEffect
+        }
         // Whatever the grid holds besides photos is the header above them (stats, chips, card).
         val layoutInfo = gridState.layoutInfo
         val gridIndex = index + layoutInfo.totalItemsCount - items.itemCount
