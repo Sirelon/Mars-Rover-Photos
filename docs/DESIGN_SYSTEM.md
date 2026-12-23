@@ -326,8 +326,9 @@ top card is dragged to the threshold. A tap on the top card opens that one photo
 viewer (`Images` with a single id): the photo carries `sharedPhoto(id)` and the shared `photo_<id>`
 key, like the photo grids, and `DigViewModel.open` saves it to Room first, because the viewer reads
 photos from Room.
-- **Swipe.** The top card follows a horizontal drag, tilts, and flies off past 30% of its width or
-  on a fling. The Keep / Skip buttons and the arrow keys fly it off the same way; the arrow keys
+- **Swipe.** The top card follows a horizontal drag that starts anywhere below the top bar, also
+  beside a short card or on a button (one detector on the whole deck area), tilts, and flies off
+  past 30% of its width or on a fling. The Keep / Skip buttons and the arrow keys fly it off the same way; the arrow keys
   swipe unless one of the action buttons has the focus. On Android the top card carries
   `excludeFromSystemGestures()`: the outer part of the card lies inside the system's back-gesture
   zone, and without it a swipe that starts there closes the app instead of moving the card. Undo flies the restored card back in from
@@ -345,7 +346,7 @@ photos from Room.
   from screen readers.
 - **Swipe hint.** Until the first Keep or Skip ever (`AppSettings.digSwiped`), the top card carries
   "Swipe right to keep, left to skip" over the bottom of its photo, and leans to each side by itself
-  twice per opening of the deck, short of the threshold (`HINT_LEAN`, `AppMotion.SwipeHintMs`). The
+  once per opening of the deck, short of the threshold (`HINT_LEAN`, `AppMotion.SwipeHintMs`). The
   lean moves the same offset as a drag, so every cue above plays with it, and a finger takes the card
   over from where it is. It waits for the photo to load. The line is hidden from screen readers.
 - **Colour.** Inside the deck the Mars accent (`secondary`) means Keep and nothing else: the Keep

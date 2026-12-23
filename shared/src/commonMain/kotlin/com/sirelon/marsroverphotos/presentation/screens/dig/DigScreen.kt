@@ -151,10 +151,7 @@ private const val EDGE_GLOW_ALPHA = 0.4f
 /** How far the swipe hint leans the top card, as a share of the swipe threshold: short of a swipe. */
 private const val HINT_LEAN = 0.75f
 
-/** How many times the swipe hint moves the card each time the deck opens. */
-private const val HINT_PLAYS = 2
-
-/** How long the card rests before each play of the swipe hint, so the photo is seen first. */
+/** How long the card rests before the swipe hint moves it, so the photo is seen first. */
 private const val HINT_REST_MS = 1_500L
 
 @Composable
@@ -280,10 +277,10 @@ private fun DigKeptCount(count: Int, modifier: Modifier = Modifier) {
  * The top card and the ones under it, with the Undo / Skip / Keep row below. Each card is as tall
  * as its photo needs, so the cards differ in height and sit centred in the deck. The cards under
  * the top one are there so their photos load; they are invisible at rest, and the one right under
- * the top card fades in as the top card moves away. The top card follows
- * a horizontal drag and tilts with it; past [SWIPE_THRESHOLD] (or on a quick fling) it flies off
- * and the swipe is reported, otherwise it springs back. The buttons and the arrow keys fly it off
- * the same way, so every path looks alike. Undo flies the card back in from the side it left.
+ * the top card fades in as the top card moves away. The top card follows a horizontal drag anywhere
+ * below the top bar and tilts with it; past [SWIPE_THRESHOLD] (or on a quick fling) it flies off and
+ * the swipe is reported, otherwise it springs back. The buttons and the arrow keys fly it off the
+ * same way, so every path looks alike. Undo flies the card back in from the side it left.
  *
  * A drag shows where it is heading: the matching button grows and the other one fades, and a wash
  * comes up on that edge of the screen. Once the drag is past the threshold the card gets a ring and
@@ -383,15 +380,13 @@ private fun DigDeck(
     LaunchedEffect(top.photo.id, hinting) {
         if (!hinting) return@LaunchedEffect
         currentOnSwipeHintShown()
-        repeat(HINT_PLAYS) {
-            delay(HINT_REST_MS)
-            // The user has the card: a drag or a decision is not to be pulled out of their hand.
-            if (dragging || flying) return@LaunchedEffect
-            val lean = deckWidth * SWIPE_THRESHOLD * HINT_LEAN
-            // A drag or a button interrupts these through the Animatable, which ends the hint.
-            for (stop in listOf(lean, 0f, -lean, 0f)) {
-                offset.animateTo(stop, tween(AppMotion.SwipeHintMs, easing = AppMotion.Emphasized))
-            }
+        delay(HINT_REST_MS)
+        // The user has the card: a drag or a decision is not to be pulled out of their hand.
+        if (dragging || flying) return@LaunchedEffect
+        val lean = deckWidth * SWIPE_THRESHOLD * HINT_LEAN
+        // A drag or a button interrupts these through the Animatable, which ends the hint.
+        for (stop in listOf(lean, 0f, -lean, 0f)) {
+            offset.animateTo(stop, tween(AppMotion.SwipeHintMs, easing = AppMotion.Emphasized))
         }
     }
 
@@ -428,6 +423,27 @@ private fun DigDeck(
         onUndo()
     }
 
+    // One detector serves every card, so a flick that starts while the last card is still flying off
+    // moves the next one. These read the card that is on top now.
+    val onDrag by rememberUpdatedState { amount: Float ->
+        if (!flying) scope.launch { offset.snapTo(offset.value + amount) }
+    }
+    val onRelease by rememberUpdatedState { speed: Float ->
+        val flingSpeed = deckWidth * FLING_WIDTHS_PER_SECOND
+        val keep = !topFailed && (armed == 1 || speed > flingSpeed)
+        when {
+            flying -> Unit
+            keep || armed == -1 || speed < -flingSpeed -> {
+                // A flick decides on release, short of the threshold.
+                if (armed == 0) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                swipe(keep = keep, velocity = speed)
+            }
+            else -> settle(velocity = speed)
+        }
+    }
+
+    val onCancel by rememberUpdatedState { if (!flying) settle() }
+
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     // A window too short to stack the card on the buttons puts the caption and the buttons beside it.
@@ -463,40 +479,6 @@ private fun DigDeck(
                                 // A swipe may start at the edge of the screen, where Android's
                                 // "back" gesture would take it.
                                 .excludeFromSystemGestures()
-                                .pointerInput(card.photo.id) {
-                                    val velocity = VelocityTracker()
-                                    val flingSpeed = size.width * FLING_WIDTHS_PER_SECOND
-                                    detectHorizontalDragGestures(
-                                        onDragStart = {
-                                            velocity.resetTracking()
-                                            dragging = true
-                                        },
-                                        onDragEnd = {
-                                            dragging = false
-                                            val speed = velocity.calculateVelocity().x
-                                            val canKeep = top.photo.id !in failedPhotoIds
-                                            val keep = canKeep && (armed == 1 || speed > flingSpeed)
-                                            if (keep || armed == -1 || speed < -flingSpeed) {
-                                                // A flick decides on release, short of the threshold.
-                                                if (armed == 0) {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                                }
-                                                swipe(keep = keep, velocity = speed)
-                                            } else {
-                                                settle(velocity = speed)
-                                            }
-                                        },
-                                        onDragCancel = {
-                                            dragging = false
-                                            settle()
-                                        },
-                                    ) { change, dragAmount ->
-                                        if (flying) return@detectHorizontalDragGestures
-                                        change.consume()
-                                        velocity.addPosition(change.uptimeMillis, change.position)
-                                        scope.launch { offset.snapTo(offset.value + dragAmount) }
-                                    }
-                                }
                                 .graphicsLayer {
                                     translationX = offset.value
                                     rotationZ = offset.value / size.width.coerceAtLeast(1f) * MAX_ROTATION
@@ -550,6 +532,29 @@ private fun DigDeck(
 
     Box(
         modifier = modifier
+            // On the whole area, not on the card: a card is only as tall as its photo, and a swipe
+            // beside a short one counts too. A tap still reaches the card and the buttons.
+            .pointerInput(Unit) {
+                val velocity = VelocityTracker()
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        velocity.resetTracking()
+                        dragging = true
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        onRelease(velocity.calculateVelocity().x)
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        onCancel()
+                    },
+                ) { change, dragAmount ->
+                    change.consume()
+                    velocity.addPosition(change.uptimeMillis, change.position)
+                    onDrag(dragAmount)
+                }
+            }
             .focusRequester(focusRequester)
             .focusable()
             .onKeyEvent { event ->
