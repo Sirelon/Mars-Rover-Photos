@@ -66,6 +66,8 @@ class SolPagingSource(
      * null when the photos came from the network.
      */
     private val onRefreshServed: (networkError: Throwable?) -> Unit = {},
+    /** Called with the photos of every successful Refresh, before Paging delivers them. */
+    private val onRefreshPhotos: (photos: List<MarsImage>) -> Unit = {},
 ) : PagingSource<Long, MarsImage>() {
 
     private val cacheWriter = PhotoCacheWriter(imagesDao)
@@ -91,13 +93,17 @@ class SolPagingSource(
                 is LoadParams.Append -> findNextPage(params.key, step = +1)
                 is LoadParams.Prepend -> findNextPage(params.key, step = -1)
                 is LoadParams.Refresh -> loadRefresh(params.key ?: initialSol)
-                    .also { onRefreshServed(null) }
+                    .also {
+                        onRefreshServed(null)
+                        (it as? LoadResult.Page)?.let { page -> onRefreshPhotos(page.data) }
+                    }
             }
         } catch (e: Exception) {
             Logger.e("SolPagingSource", e) { "Error loading sol page (rover=$roverId)" }
             if (params is LoadParams.Refresh && e !is CancellationException) {
                 cachedPage(params.key ?: initialSol)?.let { cached ->
                     onRefreshServed(e)
+                    onRefreshPhotos(cached.data)
                     return cached
                 }
             }

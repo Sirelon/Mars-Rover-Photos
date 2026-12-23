@@ -95,6 +95,19 @@ class RoverFeedPager(
      */
     val refreshNetworkError: StateFlow<Throwable?> = _refreshNetworkError.asStateFlow()
 
+    private val _noticeAnchorPhotoId = MutableStateFlow<String?>(null)
+
+    /**
+     * Id of the photo the list puts its one notice card after: the [NOTICE_AFTER_PHOTOS]th photo
+     * of the page the feed opened on, or that page's last photo when it is shorter. Set before
+     * Paging delivers the page, so a separator generator can read it while it runs.
+     */
+    val noticeAnchorPhotoId: String? get() = _noticeAnchorPhotoId.value
+
+    private fun setNoticeAnchor(openingPhotos: List<MarsImage>) {
+        _noticeAnchorPhotoId.value = openingPhotos.take(NOTICE_AFTER_PHOTOS).lastOrNull()?.id
+    }
+
     /**
      * Id of the photo most recently shown in the fullscreen detail pager. The list reads (and
      * clears) this via [consumeLastViewedPhotoId] when the viewer is closed so it can restore its
@@ -137,6 +150,7 @@ class RoverFeedPager(
                             minSol = mode.minSol,
                             maxSol = mode.maxSol,
                             onRefreshServed = { _refreshNetworkError.value = it },
+                            onRefreshPhotos = ::setNoticeAnchor,
                         )
                     },
                 ).flow
@@ -153,6 +167,7 @@ class RoverFeedPager(
                             totalHitsHint = totalHitsCache[query],
                             roverId = p.roverId,
                             onRefreshServed = { _refreshNetworkError.value = it },
+                            onRefreshPhotos = ::setNoticeAnchor,
                             onTotalHits = { hits ->
                                 totalHitsCache[query] = hits
                                 _totalPagePhotos.value = hits
@@ -192,6 +207,9 @@ class RoverFeedPager(
     }
 
     private companion object {
+        /** Six rows of the two-column grid: past the first screen, before most people stop. */
+        private const val NOTICE_AFTER_PHOTOS = 12
+
         private val pagingConfig = PagingConfig(
             pageSize = 20,
             prefetchDistance = 10,

@@ -132,6 +132,7 @@ fun AppNavigation(
                     onOpenFilters = dropUnlessResumed { cameras, sol ->
                         navigator.navigate(AppDestination.PhotosFilters(key.roverId, cameras, sol))
                     },
+                    onOpenSupport = dropUnlessResumed { navigator.navigate(AppDestination.Support) },
                 )
             }
 

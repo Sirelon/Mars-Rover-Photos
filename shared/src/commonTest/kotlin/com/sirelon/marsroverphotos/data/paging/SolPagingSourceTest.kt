@@ -243,7 +243,12 @@ class SolPagingSourceTest {
             marsImage("other-sol", 43).copy(roverId = CURIOSITY_ID),
         )
         val served = mutableListOf<Throwable?>()
-        val src = offlineSource(FakeImagesDao(cached = cached), onRefreshServed = { served += it })
+        val photos = mutableListOf<String>()
+        val src = offlineSource(
+            FakeImagesDao(cached = cached),
+            onRefreshServed = { served += it },
+            onRefreshPhotos = { opening -> photos += opening.map { it.id } },
+        )
 
         val p = page(src.load(PagingSource.LoadParams.Refresh(42L, 20, false)))
 
@@ -251,6 +256,7 @@ class SolPagingSourceTest {
         assertEquals(41L, p.prevKey)
         assertEquals(43L, p.nextKey)
         assertIs<IOException>(served.single())
+        assertEquals(listOf("c1"), photos)
     }
 
     // An uncached anchor (a first open's random sol) falls back to the nearest cached sol.
@@ -320,6 +326,7 @@ class SolPagingSourceTest {
         dao: FakeImagesDao,
         onRefreshServed: (Throwable?) -> Unit,
         cameras: Set<String> = emptySet(),
+        onRefreshPhotos: (List<MarsImage>) -> Unit = {},
     ) = SolPagingSource(
         photosRepository = object : PhotosRepository {
             override suspend fun refreshImages(query: PhotosQueryRequest): List<MarsImage> =
@@ -332,5 +339,6 @@ class SolPagingSourceTest {
         minSol = 0,
         maxSol = 100,
         onRefreshServed = onRefreshServed,
+        onRefreshPhotos = onRefreshPhotos,
     )
 }

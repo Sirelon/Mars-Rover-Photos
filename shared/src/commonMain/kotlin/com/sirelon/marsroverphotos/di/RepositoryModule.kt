@@ -25,6 +25,7 @@ import com.sirelon.marsroverphotos.domain.repositories.ReleaseNotesRepository
 import com.sirelon.marsroverphotos.domain.repositories.AnnouncementsRepository
 import com.sirelon.marsroverphotos.data.repositories.AnnouncementsRepositoryImpl
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
+import com.sirelon.marsroverphotos.domain.support.RemoveAdsOffer
 import com.sirelon.marsroverphotos.platform.FirebasePhotosImpl
 import com.sirelon.marsroverphotos.platform.IFirebasePhotos
 import com.sirelon.marsroverphotos.platform.currentAppStore
@@ -81,6 +82,9 @@ val repositoryModule = module {
 
     // One per process: it carries the session flags that gate the store-review prompt.
     single { ReviewPrompter(appSettings = get(), appReview = get(), tracker = get()) }
+
+    // The rules and the shared dismissal of the "Remove ads" card, read by every list that shows it.
+    single { RemoveAdsOffer(supportRepository = get(), featureFlags = get(), appSettings = get()) }
 
     // One per process: the latch the ad-consent prompts wait for (opened on the second rover tap).
     single { ConsentPromptGate() }

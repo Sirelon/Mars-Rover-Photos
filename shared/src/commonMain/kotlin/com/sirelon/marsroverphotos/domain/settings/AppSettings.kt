@@ -29,6 +29,7 @@ class AppSettings(
         const val KEY_ROVER_OPEN_COUNT = "roverOpenCount"
         const val KEY_LAST_REVIEW_PROMPT_AT = "lastReviewPromptAt"
         const val KEY_LAST_REVIEW_PROMPT_VERSION = "lastReviewPromptVersion"
+        const val KEY_REMOVE_ADS_CARD_DISMISSED_AT = "removeAdsCardDismissedAt"
         const val KEY_DIG_KEEP_NOTICE_SHOWN = "digKeepNoticeShown"
     }
 
@@ -187,6 +188,20 @@ class AppSettings(
     var lastReviewPromptVersion: String?
         get() = preferences.getString(KEY_LAST_REVIEW_PROMPT_VERSION, "").takeIf { it.isNotEmpty() }
         set(value) { preferences.setString(KEY_LAST_REVIEW_PROMPT_VERSION, value.orEmpty()) }
+
+    private val _removeAdsCardDismissedAtFlow =
+        MutableStateFlow(preferences.getLong(KEY_REMOVE_ADS_CARD_DISMISSED_AT, 0L).takeIf { it > 0L })
+
+    /** Live view of [removeAdsCardDismissedAt], so one dismissal hides the card on every screen. */
+    val removeAdsCardDismissedAtFlow: StateFlow<Long?> = _removeAdsCardDismissedAtFlow.asStateFlow()
+
+    /** When the "Remove ads" card was last dismissed, in epoch milliseconds; null if never. */
+    var removeAdsCardDismissedAt: Long?
+        get() = preferences.getLong(KEY_REMOVE_ADS_CARD_DISMISSED_AT, 0L).takeIf { it > 0L }
+        set(value) {
+            preferences.setLong(KEY_REMOVE_ADS_CARD_DISMISSED_AT, value ?: 0L)
+            _removeAdsCardDismissedAtFlow.value = value
+        }
 
     /**
      * Whether the Dig deck has told the user where a kept photo goes. The notice shows on the

@@ -5,7 +5,7 @@ import com.sirelon.marsroverphotos.domain.models.EducationalFact
 
 /**
  * Sealed class representing items that can appear in the photos grid.
- * Supports mixed content types: photos and educational fact cards.
+ * Supports mixed content types: photos, day headers, educational facts and the "Remove ads" card.
  */
 sealed class GridItem {
 
@@ -37,4 +37,7 @@ sealed class GridItem {
     ) : GridItem() {
         val id: String get() = "header_$sol"
     }
+
+    /** The "Remove ads" card. At most one per feed, so it needs no id of its own. */
+    data object RemoveAds : GridItem()
 }

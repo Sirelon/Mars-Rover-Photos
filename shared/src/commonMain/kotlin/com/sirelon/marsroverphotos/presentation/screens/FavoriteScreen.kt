@@ -45,6 +45,9 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
 import com.sirelon.marsroverphotos.domain.repositories.FavoriteSortOrder
+import com.sirelon.marsroverphotos.presentation.navigation.ScreenNames
+import com.sirelon.marsroverphotos.presentation.screens.support.REMOVE_ADS_CARD_KEY
+import com.sirelon.marsroverphotos.presentation.screens.support.RemoveAdsCard
 import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.ui.AppButton
 import com.sirelon.marsroverphotos.presentation.ui.AppEmptyState
@@ -52,10 +55,12 @@ import com.sirelon.marsroverphotos.presentation.ui.AppPhotoFavoriteButton
 import com.sirelon.marsroverphotos.presentation.ui.AppPhotoTile
 import com.sirelon.marsroverphotos.presentation.ui.AppTopBar
 import com.sirelon.marsroverphotos.presentation.ui.AppViewCount
+import com.sirelon.marsroverphotos.presentation.ui.KeepGridAtTop
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
 import com.sirelon.marsroverphotos.presentation.ui.photoContentDescription
 import com.sirelon.marsroverphotos.presentation.viewmodels.FavoriteImagesViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.RemoveAdsCardViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.compose.viewmodel.koinViewModel
@@ -64,9 +69,12 @@ import org.koin.compose.viewmodel.koinViewModel
 fun FavoriteScreen(
     onNavigateToImages: (selected: MarsImage) -> Unit,
     onNavigateToRovers: () -> Unit,
+    onOpenSupport: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: FavoriteImagesViewModel = koinViewModel()
+    viewModel: FavoriteImagesViewModel = koinViewModel(),
+    removeAdsViewModel: RemoveAdsCardViewModel = koinViewModel(),
 ) {
+    val showRemoveAdsCard by removeAdsViewModel.isVisible.collectAsStateWithLifecycle()
     val items = viewModel.favoritePagedFlow.collectAsLazyPagingItems()
     val chips by viewModel.roverChips.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
@@ -84,8 +92,9 @@ fun FavoriteScreen(
             snapshotFlow { gridState.layoutInfo.visibleItemsInfo.map { it.key } }
                 .first { it.isNotEmpty() }
         }.orEmpty()
-        // stats row is always present; chips row only when more than one rover chip exists.
-        val headerCount = if (chips.size > 1) 2 else 1
+        // The stats row is always present; the chips row only when more than one rover chip exists,
+        // the "Remove ads" card only while it is on offer.
+        val headerCount = 1 + (if (chips.size > 1) 1 else 0) + (if (showRemoveAdsCard) 1 else 0)
         if (targetId !in visibleKeys) gridState.scrollToItem((index + headerCount).coerceAtLeast(0))
     }
 
@@ -105,6 +114,13 @@ fun FavoriteScreen(
             viewModel.track("click_empty_favorite")
             onNavigateToRovers()
         },
+        showRemoveAdsCard = showRemoveAdsCard,
+        onRemoveAdsCardShown = { removeAdsViewModel.onShown(ScreenNames.FAVORITE) },
+        onRemoveAdsCardClick = {
+            removeAdsViewModel.onOpened(ScreenNames.FAVORITE)
+            onOpenSupport()
+        },
+        onRemoveAdsCardDismiss = { removeAdsViewModel.onDismissed(ScreenNames.FAVORITE) },
     )
 }
 
@@ -123,11 +139,17 @@ private fun FavoritePhotosContent(
     onSortChange: (FavoriteSortOrder) -> Unit,
     onRoverFilterChange: (Long?) -> Unit,
     onNavigateToRovers: () -> Unit,
+    showRemoveAdsCard: Boolean,
+    onRemoveAdsCardShown: () -> Unit,
+    onRemoveAdsCardClick: () -> Unit,
+    onRemoveAdsCardDismiss: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var sortMenuExpanded by remember { mutableStateOf(false) }
     // Treat null stats as "still loading" — do not show the empty state yet.
     val isAllEmpty = stats != null && stats.savedCount == 0
+    // Stats, chips and the card load separately, in any order.
+    KeepGridAtTop(gridState, stats != null, chips.size > 1, showRemoveAdsCard)
     val isFilterEmpty = !isAllEmpty && items.itemCount == 0 && items.loadState.refresh !is LoadState.Loading
 
     Scaffold(
@@ -235,6 +257,16 @@ private fun FavoritePhotosContent(
                             chips = chips,
                             activeRoverId = roverFilter,
                             onChipClick = onRoverFilterChange,
+                        )
+                    }
+                }
+                if (showRemoveAdsCard && stats != null && !isFilterEmpty) {
+                    item(key = REMOVE_ADS_CARD_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                        RemoveAdsCard(
+                            onShown = onRemoveAdsCardShown,
+                            onClick = onRemoveAdsCardClick,
+                            onDismiss = onRemoveAdsCardDismiss,
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }

@@ -68,6 +68,8 @@ import com.sirelon.marsroverphotos.data.paging.ImagesSearchPagingSource
 import com.sirelon.marsroverphotos.domain.models.EducationalFact
 import com.sirelon.marsroverphotos.presentation.models.GridItem
 import com.sirelon.marsroverphotos.presentation.navigation.ScreenNames
+import com.sirelon.marsroverphotos.presentation.screens.support.REMOVE_ADS_CARD_KEY
+import com.sirelon.marsroverphotos.presentation.screens.support.RemoveAdsCard
 import com.sirelon.marsroverphotos.presentation.ui.AppCard
 import com.sirelon.marsroverphotos.presentation.ui.AppChip
 import com.sirelon.marsroverphotos.presentation.ui.AppEmptyState
@@ -86,6 +88,7 @@ import com.sirelon.marsroverphotos.presentation.ui.NetworkImage
 import com.sirelon.marsroverphotos.presentation.ui.photoContentDescription
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosUiState
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.RemoveAdsCardViewModel
 import com.sirelon.marsroverphotos.shared.resources.Res
 import com.sirelon.marsroverphotos.shared.resources.did_you_know
 import com.sirelon.marsroverphotos.shared.resources.educational_fact
@@ -136,10 +139,12 @@ fun PhotosScreen(
     onBack: () -> Unit,
     onOpenDateJumpPicker: (from: AppDestination.PhotosDateJumpPicker.Position) -> Unit,
     onOpenFilters: (cameras: Set<String>, sol: Long) -> Unit,
+    onOpenSupport: () -> Unit,
     modifier: Modifier = Modifier,
     cameraFilter: String? = null,
     onClearCameraFilter: () -> Unit = {},
-    viewModel: PhotosViewModel = koinViewModel()
+    viewModel: PhotosViewModel = koinViewModel(),
+    removeAdsViewModel: RemoveAdsCardViewModel = koinViewModel(),
 ) {
     LaunchedEffect(roverId) {
         viewModel.setRoverId(roverId)
@@ -303,6 +308,12 @@ fun PhotosScreen(
             )
         },
         onOpenFilters = { onOpenFilters(state.cameraFilters, state.sol) },
+        onRemoveAdsCardShown = { removeAdsViewModel.onShown(ScreenNames.PHOTOS) },
+        onRemoveAdsCardClick = {
+            removeAdsViewModel.onOpened(ScreenNames.PHOTOS)
+            onOpenSupport()
+        },
+        onRemoveAdsCardDismiss = { removeAdsViewModel.onDismissed(ScreenNames.PHOTOS) },
         modifier = modifier,
     )
 }
@@ -329,6 +340,9 @@ private fun PhotosScreen(
     onBack: () -> Unit,
     onOpenDateJumpPicker: () -> Unit,
     onOpenFilters: () -> Unit,
+    onRemoveAdsCardShown: () -> Unit,
+    onRemoveAdsCardClick: () -> Unit,
+    onRemoveAdsCardDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -406,6 +420,9 @@ private fun PhotosScreen(
                             onPhotoClick = { image -> onNavigateToImages(image.id, state.cameraFilters) },
                             onFavoriteClick = onFavoriteClick,
                             favoriteOverrides = favoriteOverrides,
+                            onRemoveAdsCardShown = onRemoveAdsCardShown,
+                            onRemoveAdsCardClick = onRemoveAdsCardClick,
+                            onRemoveAdsCardDismiss = onRemoveAdsCardDismiss,
                         )
 
                         // Floating "sticky" chip — mirrors the top-visible day (sol mode) or
@@ -481,6 +498,9 @@ private fun PhotosGrid(
     onPhotoClick: (image: MarsImage) -> Unit,
     onFavoriteClick: (image: MarsImage) -> Unit,
     favoriteOverrides: SnapshotStateMap<String, Boolean>,
+    onRemoveAdsCardShown: () -> Unit,
+    onRemoveAdsCardClick: () -> Unit,
+    onRemoveAdsCardDismiss: () -> Unit,
 ) {
     LazyVerticalGrid(
         state = gridState,
@@ -525,6 +545,12 @@ private fun PhotosGrid(
                 is GridItem.DateHeader -> DateHeaderRow(header = item)
 
                 is GridItem.FactItem -> FactCard(fact = item.fact)
+
+                GridItem.RemoveAds -> RemoveAdsCard(
+                    onShown = onRemoveAdsCardShown,
+                    onClick = onRemoveAdsCardClick,
+                    onDismiss = onRemoveAdsCardDismiss,
+                )
 
                 null -> Unit
             }
@@ -746,6 +772,7 @@ private val GridItem.gridKey: String
         is GridItem.PhotoItem -> id
         is GridItem.FactItem -> id
         is GridItem.DateHeader -> id
+        GridItem.RemoveAds -> REMOVE_ADS_CARD_KEY
     }
 
 private val GridItem.contentType: String
@@ -753,6 +780,7 @@ private val GridItem.contentType: String
         is GridItem.PhotoItem -> "photo"
         is GridItem.FactItem -> "fact"
         is GridItem.DateHeader -> "header"
+        GridItem.RemoveAds -> "remove-ads"
     }
 
 /**
@@ -828,6 +856,9 @@ private fun PhotosScreenPreview() {
             onBack = {},
             onOpenDateJumpPicker = {},
             onOpenFilters = {},
+            onRemoveAdsCardShown = {},
+            onRemoveAdsCardClick = {},
+            onRemoveAdsCardDismiss = {},
         )
     }
 }

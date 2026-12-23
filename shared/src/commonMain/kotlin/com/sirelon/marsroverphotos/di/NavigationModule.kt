@@ -49,6 +49,7 @@ val navigationModule = module {
             onOpenLink = dropUnlessResumed { link ->
                 navigator.openLink(link, openWeb = uriHandler::openUri)
             },
+            onOpenSupport = dropUnlessResumed { navigator.navigate(AppDestination.Support) },
         )
     }
 
@@ -94,7 +95,8 @@ val navigationModule = module {
                     )
                 )
             },
-            onNavigateToRovers = { navigator.selectTopLevel(AppDestination.Rovers) }
+            onNavigateToRovers = { navigator.selectTopLevel(AppDestination.Rovers) },
+            onOpenSupport = dropUnlessResumed { navigator.navigate(AppDestination.Support) },
         )
     }
 
@@ -108,7 +110,8 @@ val navigationModule = module {
                         source = AppDestination.ImagesSource.POPULAR,
                     )
                 )
-            }
+            },
+            onOpenSupport = dropUnlessResumed { navigator.navigate(AppDestination.Support) },
         )
     }
 
