@@ -23,6 +23,7 @@ import com.sirelon.marsroverphotos.domain.models.mission.RoverMissionData
 import com.sirelon.marsroverphotos.domain.repositories.PhotosRepository
 import com.sirelon.marsroverphotos.domain.repositories.RoversRepository
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
+import com.sirelon.marsroverphotos.domain.support.RemoveAdsOffer
 import com.sirelon.marsroverphotos.platform.Tracker
 import com.sirelon.marsroverphotos.presentation.models.GridItem
 import com.sirelon.marsroverphotos.presentation.navigation.ScreenNames
@@ -75,6 +76,7 @@ class PhotosViewModel(
     private val roverFeedPager: RoverFeedPager,
     private val imagesRepository: ImagesRepository,
     private val tracker: Tracker,
+    removeAdsOffer: RemoveAdsOffer,
 ) : ViewModel() {
 
     private val roverIdEmitter = MutableStateFlow<Long?>(null)
@@ -132,10 +134,11 @@ class PhotosViewModel(
     private val roverFlow: Flow<Rover> = roverStateFlow.filterNotNull()
 
     /**
-     * Paged grid stream. In sol mode, date-section headers and educational facts are interleaved.
-     * In page mode (Spirit/Opportunity), only [GridItem.PhotoItem]s are emitted — no sol data.
+     * Photos with their sections. In sol mode, date-section headers and educational facts are
+     * interleaved. In page mode (Spirit/Opportunity), only [GridItem.PhotoItem]s are emitted — no
+     * sol data.
      */
-    val gridItemsFlow: Flow<PagingData<GridItem>> = combine(
+    private val sectionedItemsFlow: Flow<PagingData<GridItem>> = combine(
         roverFeedPager.pagedFlow,
         roverFeedPager.currentRoverId,
         roverIdEmitter.filterNotNull(),
@@ -169,6 +172,14 @@ class PhotosViewModel(
                     }
                 }
         }
+    }
+
+    /** Paged grid stream: [sectionedItemsFlow] plus the "Remove ads" card while it is on offer. */
+    val gridItemsFlow: Flow<PagingData<GridItem>> = combine(
+        sectionedItemsFlow,
+        removeAdsOffer.isAvailable,
+    ) { items, offerRemoveAds ->
+        if (offerRemoveAds) items.withRemoveAdsCard { roverFeedPager.noticeAnchorPhotoId } else items
     }.cachedIn(viewModelScope)
 
     /**
@@ -490,6 +501,15 @@ class PhotosViewModel(
 }
 
 /**
+ * Puts [GridItem.RemoveAds] right after the photo [anchorPhotoId] names. The id is read for every
+ * pair, not once: the feed learns it only when its opening page has loaded.
+ */
+internal fun PagingData<GridItem>.withRemoveAdsCard(anchorPhotoId: () -> String?): PagingData<GridItem> =
+    insertSeparators<GridItem, GridItem> { before, _ ->
+        GridItem.RemoveAds.takeIf { before is GridItem.PhotoItem && before.id == anchorPhotoId() }
+    }
+
+/**
  * UI state for the photos-screen chrome.
  * When [showSolControls] is false (Spirit/Opportunity), sol/date/camera fields are meaningless
  * and those controls are hidden in the UI.
@@ -522,7 +542,7 @@ fun totalPagesFor(totalPhotos: Int): Int {
  * first has photos on screen, and reports it once via [Tracker.trackFeedLoaded].
  *
  * Split out of [PhotosViewModel] so the once-per-entry guard and the duration math are
- * unit-testable without constructing the ViewModel's seven collaborators.
+ * unit-testable without constructing the ViewModel's collaborators.
  */
 class FeedLoadTimer(private val startMark: TimeMark = TimeSource.Monotonic.markNow()) {
     private var reported = false

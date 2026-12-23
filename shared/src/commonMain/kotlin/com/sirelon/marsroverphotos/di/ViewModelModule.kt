@@ -11,6 +11,7 @@ import com.sirelon.marsroverphotos.presentation.viewmodels.ImageViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosFiltersViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.PopularPhotosViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.RemoveAdsCardViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.RoversViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.RoverMissionInfoViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.SupportViewModel
@@ -37,6 +38,7 @@ val viewModelModule = module {
     viewModelOf(::PhotosViewModel)
     viewModelOf(::PhotosFiltersViewModel)
     viewModelOf(::PopularPhotosViewModel)
+    viewModelOf(::RemoveAdsCardViewModel)
     viewModelOf(::RoversViewModel)
     viewModelOf(::RoverMissionInfoViewModel)
     viewModelOf(::SupportViewModel)

@@ -37,6 +37,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sirelon.marsroverphotos.data.database.entities.MarsImage
+import com.sirelon.marsroverphotos.presentation.navigation.ScreenNames
+import com.sirelon.marsroverphotos.presentation.screens.support.REMOVE_ADS_CARD_KEY
+import com.sirelon.marsroverphotos.presentation.screens.support.RemoveAdsCard
 import com.sirelon.marsroverphotos.presentation.theme.AppSize
 import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.ui.AppButton
@@ -48,6 +51,7 @@ import com.sirelon.marsroverphotos.presentation.ui.AppTopBar
 import com.sirelon.marsroverphotos.presentation.ui.AppViewCount
 import com.sirelon.marsroverphotos.presentation.ui.CenteredProgress
 import com.sirelon.marsroverphotos.presentation.viewmodels.PopularPhotosViewModel
+import com.sirelon.marsroverphotos.presentation.viewmodels.RemoveAdsCardViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.compose.viewmodel.koinViewModel
@@ -56,9 +60,12 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun PopularScreen(
     onNavigateToImages: (selected: MarsImage) -> Unit,
+    onOpenSupport: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PopularPhotosViewModel = koinViewModel(),
+    removeAdsViewModel: RemoveAdsCardViewModel = koinViewModel(),
 ) {
+    val showRemoveAdsCard by removeAdsViewModel.isVisible.collectAsStateWithLifecycle()
     val items by viewModel.popularImages.collectAsStateWithLifecycle()
     val isLoadingMore by viewModel.isLoadingMore.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
@@ -76,8 +83,10 @@ fun PopularScreen(
                 .first { it.isNotEmpty() }
         }.orEmpty()
         if (targetId !in visibleKeys) {
-            // Slots 0–2 map 1:1; slot 3 is the full-span divider, so items 3+ are offset by 1.
-            val gridIndex = if (index < 3) index else index + 1
+            // Slots 0–2 map 1:1; the "Remove ads" card, when shown, and the divider come between
+            // them and items 3+.
+            val slotsBeforeRest = if (showRemoveAdsCard) 2 else 1
+            val gridIndex = if (index < 3) index else index + slotsBeforeRest
             gridState.scrollToItem(gridIndex)
         }
     }
@@ -166,6 +175,19 @@ fun PopularScreen(
 
                     // Section divider + grid items #4+
                     if (photoCount > 3) {
+                        if (showRemoveAdsCard) {
+                            item(key = REMOVE_ADS_CARD_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                                RemoveAdsCard(
+                                    onShown = { removeAdsViewModel.onShown(ScreenNames.POPULAR) },
+                                    onClick = {
+                                        removeAdsViewModel.onOpened(ScreenNames.POPULAR)
+                                        onOpenSupport()
+                                    },
+                                    onDismiss = { removeAdsViewModel.onDismissed(ScreenNames.POPULAR) },
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                        }
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             PopularSectionDivider()
                         }

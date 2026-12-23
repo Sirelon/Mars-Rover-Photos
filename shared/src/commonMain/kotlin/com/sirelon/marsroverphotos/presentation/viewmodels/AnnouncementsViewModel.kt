@@ -33,16 +33,23 @@ class AnnouncementsViewModel(
     private val _announcements = MutableStateFlow<ImmutableList<Announcement>>(persistentListOf())
     val announcements: StateFlow<ImmutableList<Announcement>> = _announcements.asStateFlow()
 
+    private val _isLoading = MutableStateFlow(true)
+
+    /** True until it is known which cards show; a lower-priority notice waits for it. */
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
     /** Cards this instance has already reported as shown — a recomposition must not re-log one. */
     private val shown = mutableSetOf<String>()
 
     init {
         viewModelScope.launch {
-            if (appSettings.launchCount < MIN_LAUNCHES_FOR_CARD) return@launch
-            val done = appSettings.doneAnnouncementIds
-            _announcements.value = repository.getAnnouncements()
-                .filter { it.id !in done && isOpenableLink(it.link) }
-                .toImmutableList()
+            if (appSettings.launchCount >= MIN_LAUNCHES_FOR_CARD) {
+                val done = appSettings.doneAnnouncementIds
+                _announcements.value = repository.getAnnouncements()
+                    .filter { it.id !in done && isOpenableLink(it.link) }
+                    .toImmutableList()
+            }
+            _isLoading.value = false
         }
     }
 

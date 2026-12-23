@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -35,6 +36,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +70,9 @@ import com.sirelon.marsroverphotos.presentation.ui.AppEmptyState
 import com.sirelon.marsroverphotos.presentation.ui.AppMetricItem
 import com.sirelon.marsroverphotos.presentation.ui.AppTopBar
 import com.sirelon.marsroverphotos.presentation.navigation.LocalAboutCallbacks
+import com.sirelon.marsroverphotos.presentation.navigation.ScreenNames
+import com.sirelon.marsroverphotos.presentation.screens.support.REMOVE_ADS_CARD_KEY
+import com.sirelon.marsroverphotos.presentation.screens.support.RemoveAdsCard
 import com.sirelon.marsroverphotos.presentation.ui.AppNoticeCard
 import com.sirelon.marsroverphotos.presentation.ui.appContentWidth
 import com.sirelon.marsroverphotos.presentation.viewmodels.WhatsNewCard
@@ -79,6 +84,7 @@ import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
 import com.sirelon.marsroverphotos.presentation.ui.StatusBadge
 import com.sirelon.marsroverphotos.presentation.ui.blurb
 import com.sirelon.marsroverphotos.presentation.ui.painter
+import com.sirelon.marsroverphotos.presentation.viewmodels.RemoveAdsCardViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.RoversViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.TodayOnMars
 import com.sirelon.marsroverphotos.shared.resources.Res
@@ -106,6 +112,7 @@ fun RoversScreen(
     onMissionInfoClick: (Long) -> Unit,
     onOpenWhatsNewStory: (version: String) -> Unit,
     onOpenLink: (link: String) -> Unit,
+    onOpenSupport: () -> Unit,
 ) {
     val viewModel: RoversViewModel = koinViewModel()
     val rovers by viewModel.rovers.collectAsStateWithLifecycle()
@@ -132,6 +139,15 @@ fun RoversScreen(
     LaunchedEffect(announcements) {
         announcements.forEach(announcementsViewModel::onShown)
     }
+
+    // One notice at a time: the release and announcement cards come first, and the "Remove ads"
+    // card waits until both have answered, so it never shows only to be replaced.
+    val removeAdsViewModel: RemoveAdsCardViewModel = koinViewModel()
+    val removeAdsVisible by removeAdsViewModel.isVisible.collectAsStateWithLifecycle()
+    val announcementsLoading by announcementsViewModel.isLoading.collectAsStateWithLifecycle()
+    val showRemoveAdsCard = removeAdsVisible &&
+        !whatsNewState.isLoading && whatsNewCard == null &&
+        !announcementsLoading && announcements.isEmpty()
 
     RoversContent(
         rovers = filteredRovers,
@@ -170,6 +186,13 @@ fun RoversScreen(
             onOpenLink(announcement.link)
         },
         onAnnouncementDismiss = announcementsViewModel::onDismissed,
+        showRemoveAdsCard = showRemoveAdsCard,
+        onRemoveAdsCardShown = { removeAdsViewModel.onShown(ScreenNames.ROVERS) },
+        onRemoveAdsCardClick = {
+            removeAdsViewModel.onOpened(ScreenNames.ROVERS)
+            onOpenSupport()
+        },
+        onRemoveAdsCardDismiss = { removeAdsViewModel.onDismissed(ScreenNames.ROVERS) },
     )
 }
 
@@ -190,6 +213,10 @@ fun RoversContent(
     announcements: List<Announcement> = emptyList(),
     onAnnouncementClick: (Announcement) -> Unit = {},
     onAnnouncementDismiss: (Announcement) -> Unit = {},
+    showRemoveAdsCard: Boolean = false,
+    onRemoveAdsCardShown: () -> Unit = {},
+    onRemoveAdsCardClick: () -> Unit = {},
+    onRemoveAdsCardDismiss: () -> Unit = {},
     todayOnMars: TodayOnMars? = null,
     onTodayOnMarsClick: (TodayOnMars) -> Unit = {},
 ) {
@@ -206,6 +233,15 @@ fun RoversContent(
     var searchActive by rememberSaveable { mutableStateOf(false) }
     val showSearch = searchActive || searchQuery.isNotBlank()
     val focusRequester = remember { FocusRequester() }
+
+    // A keyed grid holds on to its first visible item, so a card inserted above it lands off
+    // screen. The card arrives after the list is drawn: a list still at the top stays at the top.
+    val gridState = rememberLazyGridState()
+    DisposableEffect(showRemoveAdsCard) {
+        val atTop = gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+        if (showRemoveAdsCard && atTop) gridState.requestScrollToItem(0)
+        onDispose {}
+    }
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
@@ -294,6 +330,7 @@ fun RoversContent(
                 )
             } else {
                 LazyVerticalGrid(
+                    state = gridState,
                     // A column per roverRowMinWidth of the width the grid gets, after the nav
                     // rail: one on phones and medium windows, two at the expanded width cap.
                     columns = GridCells.Adaptive(minSize = AppSize.roverRowMinWidth),
@@ -328,6 +365,17 @@ fun RoversContent(
                             onDismiss = { onAnnouncementDismiss(announcement) },
                             modifier = Modifier.animateItem(),
                         )
+                    }
+                    // Hidden while searching, like the "Today on Mars" card below.
+                    if (showRemoveAdsCard && !showSearch) {
+                        item(key = REMOVE_ADS_CARD_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                            RemoveAdsCard(
+                                onShown = onRemoveAdsCardShown,
+                                onClick = onRemoveAdsCardClick,
+                                onDismiss = onRemoveAdsCardDismiss,
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
                     }
                     // Hidden while searching: the user is looking for a rover by name.
                     if (todayOnMars != null && !showSearch) {

@@ -56,6 +56,8 @@ class ImagesSearchPagingSource(
      * null when the photos came from the network.
      */
     private val onRefreshServed: (networkError: Throwable?) -> Unit = {},
+    /** Called with the photos of every successful Refresh, before Paging delivers them. */
+    private val onRefreshPhotos: (photos: List<MarsImage>) -> Unit = {},
     private val fetchPage: suspend (page: Int) -> PageResult,
 ) : PagingSource<Int, MarsImage>() {
 
@@ -80,7 +82,10 @@ class ImagesSearchPagingSource(
             when (params) {
                 is LoadParams.Refresh -> {
                     refreshTarget = null
-                    loadRefresh(params.key).also { onRefreshServed(null) }
+                    loadRefresh(params.key).also {
+                        onRefreshServed(null)
+                        (it as? LoadResult.Page)?.let { page -> onRefreshPhotos(page.data) }
+                    }
                 }
                 is LoadParams.Append -> loadPage(params.key)
                 is LoadParams.Prepend -> loadPage(params.key)
@@ -90,6 +95,7 @@ class ImagesSearchPagingSource(
             if (params is LoadParams.Refresh && e !is CancellationException) {
                 cachedPage(refreshTarget ?: 1)?.let { cached ->
                     onRefreshServed(e)
+                    onRefreshPhotos(cached.data)
                     return cached
                 }
             }

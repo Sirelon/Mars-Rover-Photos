@@ -36,6 +36,28 @@ review notes must say where the purchase UI is (About → Support the Developer)
 reach an IAP reject the submission. Desktop has no Remote Config and no store: the flag is forced on and billing is faked so the
 screen can be iterated through Compose Hot Reload.
 
+## The "Remove ads" card
+A dismissible `AppNoticeCard` (`RemoveAdsCard`) offers the Support screen inside four lists, one card
+per list:
+
+| List | Slot |
+| --- | --- |
+| Missions | the top, only when no release or announcement card shows, never while searching |
+| Photo feed | after the 12th photo of the page the feed opened on, or after that page's last photo |
+| Popular | between the top three and "More popular" |
+| Favorites | under the stats and the mission chips |
+
+`RemoveAdsOffer` holds the rules for all of them. The card shows only while `support_tiers_enabled` is
+on, to a user who gets ads (a rover opened, no Support tier owned, ownership already known), from the
+second launch on. The close button hides it on every screen at once and for 30 days
+(`AppSettings.removeAdsCardDismissedAt`); a purchase hides it at once. A tap keeps the card, because
+opening the prices is not a decision. Each step logs `remove_ads_card_shown`, `_opened` or `_dismissed`
+with the `screen` it happened on.
+
+Keep the card inside the scrolling list and away from the ad slot, and keep "support" out of its
+wording: AdMob forbids [asking for support next to an ad](https://support.google.com/admob/answer/48182)
+and [buttons that touch one](https://support.google.com/admob/answer/6275335).
+
 ## Ads & consent prompts
 Banner ads (AdMob) sit in the app chrome on every non-fullscreen screen and load only once consent
 is on record: `AndroidAdConsent.canRequestAds` on Android, `IosAdSlot.factory` on iOS. The consent

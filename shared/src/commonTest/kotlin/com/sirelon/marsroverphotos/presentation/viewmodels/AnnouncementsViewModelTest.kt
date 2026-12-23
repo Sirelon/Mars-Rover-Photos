@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private class FakeAnnouncementsRepository(private val items: List<Announcement>) : AnnouncementsRepository {
@@ -47,9 +48,11 @@ class AnnouncementsViewModelTest {
     fun nothingOnTheFirstLaunch() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val vm = viewModel(listOf(announcement("a")), settings(launches = 1))
+        assertTrue(vm.isLoading.value)
         advanceUntilIdle()
 
         assertTrue(vm.announcements.value.isEmpty())
+        assertFalse(vm.isLoading.value)
     }
 
     @Test
@@ -65,6 +68,7 @@ class AnnouncementsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("a", "b"), vm.announcements.value.map { it.id })
+        assertFalse(vm.isLoading.value)
     }
 
     @Test
