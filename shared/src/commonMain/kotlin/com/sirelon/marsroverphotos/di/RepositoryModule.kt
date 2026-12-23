@@ -1,5 +1,6 @@
 package com.sirelon.marsroverphotos.di
 
+import com.sirelon.marsroverphotos.platform.AdPrivacyOptions
 import com.sirelon.marsroverphotos.platform.ConsentPromptGate
 import com.sirelon.marsroverphotos.presentation.review.ReviewPrompter
 import com.sirelon.marsroverphotos.data.LastViewedPhotoStore
@@ -83,6 +84,9 @@ val repositoryModule = module {
 
     // One per process: the latch the ad-consent prompts wait for (opened on the second rover tap).
     single { ConsentPromptGate() }
+
+    // One per process: links the About row to the platform shell that presents the consent form.
+    single { AdPrivacyOptions() }
 
     single<RoversRepository> {
         RoversRepositoryImpl(

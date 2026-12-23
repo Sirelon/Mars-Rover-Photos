@@ -8,7 +8,10 @@ match the code or the build is rejected.
 ## Code side — already done (for reference)
 - [x] `NSUserTrackingUsageDescription` in `Info.plist`
 - [x] ATT prompt (`ATTrackingManager.requestTrackingAuthorization`), fired only when scene is `.active`
-- [x] UMP consent flow, ordering: **UMP consent → ATT → `MobileAds.start()`**
+- [x] UMP consent flow: `MobileAds.start()` runs only once UMP allows ads. Where UMP requires a form
+      the order is **UMP consent → ATT → `MobileAds.start()`**; elsewhere ads start before the ATT
+      prompt, without the IDFA
+- [x] "Privacy Settings" row in About reopens the UMP form where UMP requires it
 - [x] `PrivacyInfo.xcprivacy` privacy manifest (tracking=true, IDFA, UserDefaults reason)
 - [x] Full Google `SKAdNetworkItems` list (50 IDs)
 - [x] `GADApplicationIdentifier`

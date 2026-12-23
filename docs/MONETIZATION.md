@@ -44,10 +44,19 @@ state is refreshed on every launch (`GdprHelper.init()` from `MainActivity`, `re
 form for EEA/UK users on both platforms, then App Tracking Transparency on iOS — wait for the
 second rover the user opens, counted across sessions in `AppSettings` (`platform/ConsentPromptGate`,
 opened by `RoversViewModel` on that tap and never at launch), so a first launch shows the rover
-list and a whole first visit before any sheet. The iOS order is fixed: UMP before ATT before
-`MobileAds.start`, and both prompts need the app foreground-active. Debug builds force EEA geography
+list and a whole first visit before any sheet. Ads wait for UMP only: on iOS they start as soon as
+`canRequestAds` is true, so outside the EEA/UK the banner is up before ATT is asked. Until the user
+allows tracking iOS gives the SDK no IDFA, the same as after a "no"; requests made after a "yes" carry
+it. Google recommends loading ads only after the ATT answer, but one-rover users then never saw an
+ad (SIR-69). The prompt order on iOS is fixed: UMP before ATT, where UMP requires a form
+`MobileAds.start` comes after both, and both prompts need the app foreground-active. Debug builds force EEA geography
 so the form is always testable; the `hideAds` launch argument (a Maestro run, see `.maestro/README.md`) skips the ads and
 both prompts entirely.
+
+About shows a "Privacy Settings" row while UMP reports that a privacy options entry point is required
+(`privacyOptionsRequirementStatus`, EEA/UK users), so a user can change the recorded choice.
+`platform/AdPrivacyOptions` links the row to the shell that presents the form: `GdprHelper` on Android,
+`MarsRoverApp.swift` on iOS. Supporters skip the consent refresh, so they do not get the row.
 
 On Android the Mobile Ads SDK starts lazily: `AdSlot` calls `AdMobSdk.initialize()` once consent
 allows ads, and creates the `AdView` only after `AdMobSdk.initialized` turns true. Never start the SDK

@@ -7,6 +7,7 @@ import com.sirelon.marsroverphotos.domain.featureflags.FeatureFlag
 import com.sirelon.marsroverphotos.domain.featureflags.FeatureFlags
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
 import com.sirelon.marsroverphotos.domain.settings.Theme
+import com.sirelon.marsroverphotos.platform.AdPrivacyOptions
 import com.sirelon.marsroverphotos.platform.PushNotifications
 import com.sirelon.marsroverphotos.platform.PushPermissionStatus
 import com.sirelon.marsroverphotos.platform.Tracker
@@ -21,11 +22,14 @@ class AboutViewModel(
     private val tracker: Tracker,
     private val pushNotifications: PushNotifications,
     featureFlags: FeatureFlags,
+    private val adPrivacyOptions: AdPrivacyOptions,
 ) : ViewModel() {
 
     val themeFlow = appSettings.themeFlow
     /** Remote kill switch for the "Support the developer" row; off until Remote Config says otherwise. */
     val supportEnabled: StateFlow<Boolean> = featureFlags.isEnabled(FeatureFlag.SUPPORT_TIERS)
+    /** Whether the "Privacy settings" row shows: only where the consent SDK requires an entry point. */
+    val privacyOptionsRequired: StateFlow<Boolean> = adPrivacyOptions.required
     val showFactsFlow = appSettings.showFactsFlow
     val notificationsEnabledFlow = appSettings.notificationsEnabledFlow
 
@@ -120,6 +124,11 @@ class AboutViewModel(
             imageLoader.diskCache?.clear()
             imageLoader.memoryCache?.clear()
         }
+    }
+
+    fun openPrivacyOptions() {
+        tracker.trackEvent("privacy_options_opened")
+        adPrivacyOptions.open()
     }
 
     fun openNotificationSettings() {

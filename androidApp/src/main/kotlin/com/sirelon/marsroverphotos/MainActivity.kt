@@ -14,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.sirelon.marsroverphotos.domain.repositories.SupportRepository
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withTimeoutOrNull
@@ -23,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.sirelon.marsroverphotos.gdpr.GdprHelper
 import com.sirelon.marsroverphotos.platform.ActivityProvider
+import com.sirelon.marsroverphotos.platform.AdPrivacyOptions
 import com.sirelon.marsroverphotos.platform.BuildInfo
 import com.sirelon.marsroverphotos.platform.ConsentPromptGate
 import com.sirelon.marsroverphotos.presentation.App
@@ -40,7 +43,8 @@ import org.koin.android.ext.android.inject
  */
 class MainActivity : ComponentActivity() {
     private var pendingDeepLink: DeepLink? by mutableStateOf(null)
-    private val gdprHelper = GdprHelper(this)
+    private val adPrivacyOptions: AdPrivacyOptions by inject()
+    private val gdprHelper by lazy { GdprHelper(this, adPrivacyOptions) }
     private val supportRepository: SupportRepository by inject()
     private val consentPromptGate: ConsentPromptGate by inject()
 
@@ -77,6 +81,11 @@ class MainActivity : ComponentActivity() {
                 } ?: false
                 if (adFree) return@launch
                 gdprHelper.init()
+                launch {
+                    repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        adPrivacyOptions.requests.collect { gdprHelper.showPrivacyOptions() }
+                    }
+                }
                 consentPromptGate.opened.first { it }
                 gdprHelper.onPromptsAllowed()
             }

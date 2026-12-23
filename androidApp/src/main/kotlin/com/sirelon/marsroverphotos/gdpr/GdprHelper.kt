@@ -8,6 +8,7 @@ import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.FormError
 import com.google.android.ump.UserMessagingPlatform
 import com.sirelon.marsroverphotos.BuildConfig
+import com.sirelon.marsroverphotos.platform.AdPrivacyOptions
 import com.sirelon.marsroverphotos.platform.AndroidAdConsent
 import com.sirelon.marsroverphotos.platform.recordException
 import com.sirelon.marsroverphotos.utils.Logger
@@ -20,8 +21,14 @@ import com.sirelon.marsroverphotos.utils.Logger
  * which the Activity calls when `ConsentPromptGate` opens (the second rover tap, counted across
  * sessions), so a first launch shows the rover list and a whole first visit before any sheet. For non-EEA users or when consent is not required,
  * [AndroidAdConsent.canRequestAds] turns `true` silently.
+ *
+ * [showPrivacyOptions] reopens the form from About, where [AdPrivacyOptions] shows the row only while
+ * UMP requires it.
  */
-class GdprHelper(private val activity: Activity) {
+class GdprHelper(
+    private val activity: Activity,
+    private val adPrivacyOptions: AdPrivacyOptions,
+) {
 
     private val consentInformation by lazy {
         UserMessagingPlatform.getConsentInformation(activity)
@@ -50,6 +57,7 @@ class GdprHelper(private val activity: Activity) {
             paramsBuilder.build(),
             {
                 Logger.d(TAG) { "Consent info updated: $consentInformation" }
+                updatePrivacyOptionsRequirement()
                 if (consentInformation.isConsentFormAvailable) {
                     loadForm()
                 } else {
@@ -72,11 +80,27 @@ class GdprHelper(private val activity: Activity) {
         }
     }
 
+    /** The user tapped "Privacy Settings" in About: let them change the recorded choice. */
+    fun showPrivacyOptions() {
+        if (activity.isFinishing || activity.isDestroyed) return
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
+            if (formError != null) {
+                Logger.w(TAG) { "Privacy options form error ${formError.errorCode}: ${formError.message}" }
+                if (!formError.isTransientNetworkError) {
+                    recordException(RuntimeException("UMP privacy options ${formError.errorCode}: ${formError.message}"))
+                }
+            }
+            updateAcceptanceFromConsentState()
+        }
+    }
+
     private fun onError(error: FormError) {
         Logger.w(TAG) { "UMP error ${error.errorCode}: ${error.message}" }
         if (!error.isTransientNetworkError) {
             recordException(RuntimeException("UMP ${error.errorCode}: ${error.message}"))
         }
+        // UMP keeps the previous session's answers when the refresh fails.
+        updatePrivacyOptionsRequirement()
         updateAcceptanceFromConsentState()
     }
 
@@ -126,6 +150,13 @@ class GdprHelper(private val activity: Activity) {
         val canRequestAds = consentInformation.canRequestAds()
         // Mirror into shared state so AdSlot knows whether it may request ads at all.
         AndroidAdConsent.canRequestAds.value = canRequestAds
+    }
+
+    private fun updatePrivacyOptionsRequirement() {
+        adPrivacyOptions.setRequired(
+            consentInformation.privacyOptionsRequirementStatus ==
+                ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+        )
     }
 
     private companion object {
