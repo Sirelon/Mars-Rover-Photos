@@ -4,6 +4,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.sirelon.marsroverphotos.data.support.RevenueCatAdEvents
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
 import com.sirelon.marsroverphotos.platform.APP_STORE_URL
+import com.sirelon.marsroverphotos.platform.AdPrivacyOptions
 import com.sirelon.marsroverphotos.platform.BuildInfo
 import com.sirelon.marsroverphotos.platform.ConsentPromptGate
 import com.sirelon.marsroverphotos.platform.PushNotifications
@@ -61,6 +62,22 @@ fun onConsentPromptsAllowed(listener: () -> Unit) {
     CoroutineScope(Dispatchers.Main).launch {
         gate.opened.first { it }
         listener()
+    }
+}
+
+/** Called by the iOS app shell with UMP's answer on whether About must offer "Privacy Settings". */
+fun setPrivacyOptionsRequired(required: Boolean) {
+    KoinPlatform.getKoin().get<AdPrivacyOptions>().setRequired(required)
+}
+
+/**
+ * Called once by the iOS app shell. Runs [listener] on the main thread for every tap on About's
+ * "Privacy Settings" row; the shell answers by presenting UMP's privacy options form.
+ */
+fun onPrivacyOptionsRequested(listener: () -> Unit) {
+    val privacyOptions = KoinPlatform.getKoin().get<AdPrivacyOptions>()
+    CoroutineScope(Dispatchers.Main).launch {
+        privacyOptions.requests.collect { listener() }
     }
 }
 

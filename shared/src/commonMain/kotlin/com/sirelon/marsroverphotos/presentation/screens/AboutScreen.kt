@@ -86,6 +86,8 @@ fun AboutScreen() {
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
     val supportEnabled by viewModel.supportEnabled.collectAsStateWithLifecycle()
 
+    val privacyOptionsRequired by viewModel.privacyOptionsRequired.collectAsStateWithLifecycle()
+
     // Authorization can be revoked in system settings while the app is backgrounded, so re-read it
     // whenever this screen comes back into composition rather than trusting the cached value.
     LifecycleResumeEffect(Unit) {
@@ -109,6 +111,9 @@ fun AboutScreen() {
         onNavigateToSupport = if (supportEnabled) {
             dropUnlessResumed { navigator.navigate(AppDestination.Support) }
         } else null,
+        onOpenPrivacyOptions = if (privacyOptionsRequired) {
+            dropUnlessResumed { viewModel.openPrivacyOptions() }
+        } else null,
     )
 }
 
@@ -128,6 +133,8 @@ private fun AboutContent(
     rateAppUrl: String,
     /** Null while the Remote Config flag is off: the row is simply absent. */
     onNavigateToSupport: (() -> Unit)?,
+    /** Null where the consent SDK requires no entry point: the row is simply absent. */
+    onOpenPrivacyOptions: (() -> Unit)?,
 ) {
     val uriHandler = LocalUriHandler.current
     val reviewPrompter: ReviewPrompter = koinInject()
@@ -186,6 +193,17 @@ private fun AboutContent(
                             scope.launch { snackbarHostState.showSnackbar("Cache cleared") }
                         }
                     )
+                    if (onOpenPrivacyOptions != null) {
+                        AppRowDivider()
+                        AppRow(
+                            icon = MaterialSymbol.PrivacyTip,
+                            iconContainer = colors.secondaryContainer,
+                            iconTint = colors.onSecondaryContainer,
+                            label = "Privacy Settings",
+                            sub = "Change your ad consent choices",
+                            onClick = onOpenPrivacyOptions,
+                        )
+                    }
                 }
 
                 AppSection(label = "Updates") {

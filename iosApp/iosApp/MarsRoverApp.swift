@@ -127,8 +127,8 @@ struct MarsRoverApp: App {
         // Consent state is refreshed once the scene is foreground-active, after the first frame.
         // The prompts it may lead to (UMP form, ATT) wait for ConsentPromptGate on the Kotlin side
         // to open (the second rover tap, counted across sessions), so a first launch shows the rover
-        // list and a whole first visit before any sheet. A run with `hideAds` shows no ads and so
-        // collects no consent at all.
+        // list and a whole first visit before any sheet. Ads themselves wait only for UMP, not for
+        // ATT. A run with `hideAds` shows no ads and so collects no consent at all.
         .onChange(of: scenePhase) { newPhase in
             guard newPhase == .active, !didBootstrapAds, !BuildInfo.shared.hideAds else { return }
             didBootstrapAds = true
@@ -143,14 +143,17 @@ struct MarsRoverApp: App {
                     // consent form nor the ATT prompt. Bounded on the Kotlin side; false on any failure.
                     let adFree = (try? await IosApp.shared.isAdFree())?.boolValue ?? false
                     if adFree { return }
+                    Main_iosKt.onPrivacyOptionsRequested { Self.presentPrivacyOptions() }
                     Self.refreshConsent()
                 }
             }
         }
     }
 
-    /// Refreshes the UMP consent state. A user whose consent is already on record and whose ATT
-    /// answer is known gets ads at once; anyone who still has a sheet to see waits for the gate.
+    /// Refreshes the UMP consent state. Ads start as soon as UMP allows them, even while the ATT
+    /// answer is still unknown: until the user allows tracking, iOS gives the SDK no IDFA, the same as
+    /// after a "no", and requests made after a "yes" carry it. Anyone who still has a sheet to see
+    /// meets it when the gate opens.
     private static func refreshConsent() {
         let params = RequestParameters()
         params.isTaggedForUnderAgeOfConsent = false
@@ -165,19 +168,19 @@ struct MarsRoverApp: App {
             if let umpError {
                 NSLog("UMP requestConsentInfoUpdate error: \(umpError.localizedDescription)")
             }
+            updatePrivacyOptionsRequirement()
+            startAdsIfAllowed()
             let needsConsentForm = ConsentInformation.shared.consentStatus == .required
             let needsTrackingPrompt = ATTrackingManager.trackingAuthorizationStatus == .notDetermined
             if needsConsentForm || needsTrackingPrompt {
                 Main_iosKt.onConsentPromptsAllowed { presentPrompts() }
-            } else {
-                startAdsIfAllowed()
             }
         }
     }
 
-    /// UMP first, then ATT, then the SDK: UMP must collect consent before MobileAds.start so the
-    /// SDK picks up the choice, and ATT must precede the first ad request so IDFA personalization
-    /// is honored. Both need the app active — ATTrackingManager silently answers .denied otherwise,
+    /// UMP first, then ATT. Where UMP requires consent, the SDK starts only after both: the form must
+    /// collect the choice before MobileAds.start, and waiting for ATT too lets the first request carry
+    /// the IDFA. Elsewhere the ads are already running by now. Both prompts need the app active — ATTrackingManager silently answers .denied otherwise,
     /// and the consent form has no view controller to present from — so a tap that somehow lands
     /// while inactive is retried rather than spent.
     private static func presentPrompts() {
@@ -198,6 +201,22 @@ struct MarsRoverApp: App {
         }
     }
 
+    /// The user tapped "Privacy Settings" in About: let them change the recorded choice.
+    private static func presentPrivacyOptions() {
+        ConsentForm.presentPrivacyOptionsForm(from: nil) { error in
+            if let error {
+                NSLog("UMP privacy options form error: \(error.localizedDescription)")
+            }
+            startAdsIfAllowed()
+        }
+    }
+
+    private static func updatePrivacyOptionsRequirement() {
+        Main_iosKt.setPrivacyOptionsRequired(
+            required: ConsentInformation.shared.privacyOptionsRequirementStatus == .required
+        )
+    }
+
     private static func startAdsIfAllowed() {
         guard ConsentInformation.shared.canRequestAds else {
             IosAdSlot.shared.factory = nil
@@ -207,8 +226,12 @@ struct MarsRoverApp: App {
         startAds()
     }
 
+    /// Runs before and after the ATT prompt, so it must not replace a factory that already holds a
+    /// loaded banner.
     private static func startAds() {
+        guard IosAdSlot.shared.factory == nil else { return }
         MobileAds.shared.start { _ in
+            guard IosAdSlot.shared.factory == nil else { return }
             IosAdSlot.shared.factory = BannerAdFactoryImpl()
         }
     }

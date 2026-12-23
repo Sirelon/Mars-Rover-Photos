@@ -57,6 +57,7 @@ enum class MaterialSymbol(val iconName: String) {
     Close("close"),
     ExpandMore("expand_more"),
     Tune("tune"),
+    PrivacyTip("privacy_tip"),
     Delete("delete"),
     Public("public"),
     ChevronRight("chevron_right"),
