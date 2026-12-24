@@ -1,6 +1,49 @@
 {
   "releases": [
     {
+      "version": "5.8.0",
+      "date": "2026-12-24",
+      "active": false,
+      "push": {
+        "title": "Meet the first Mars rover",
+        "body": "Photos from Pathfinder and Sojourner, 1997, are now in the app.",
+        "link": "marsrover://whatsnew/5.8.0?utm_source=push"
+      },
+      "changes": [
+        {
+          "id": "pathfinder_sojourner_5_8",
+          "icon": "flight_land",
+          "title": "Pathfinder and Sojourner",
+          "summary": "Two 1997 missions, with the first rover on Mars",
+          "detail": "Mars Pathfinder landed on July 4, 1997, and released Sojourner, the first rover to drive on Mars. Browse 1,220 photos from the lander and 513 from the rover, sol by sol, and filter Sojourner’s photos by camera. The originals are small, as cameras were in 1997.",
+          "link": "marsrover://mission/12"
+        },
+        {
+          "id": "dig_swipe_5_8",
+          "icon": "swipe",
+          "title": "Easier Swipes in Dig",
+          "summary": "Swipe from almost anywhere on the screen",
+          "detail": "In Dig you can now start a swipe anywhere below the top bar, not only on the card, and a quick flick counts too. If you have not swiped yet, the first card shows you how.",
+          "link": "marsrover://dig"
+        },
+        {
+          "id": "favorites_position_5_8",
+          "icon": "favorite",
+          "title": "Favorites Keeps Your Place",
+          "summary": "Close a photo and carry on where you were",
+          "detail": "Favorites now returns to the last photo you viewed, even deep in a long list. If you remove a photo from Favorites while viewing it, the list stays where you left it.",
+          "link": "marsrover://favorites"
+        },
+        {
+          "id": "under_the_hood_5_8",
+          "icon": "bug_report",
+          "title": "Under the Hood",
+          "summary": "Library updates and small fixes",
+          "detail": "The home screen widget on Android shows a readable date, and the libraries the app is built on are up to date."
+        }
+      ]
+    },
+    {
       "version": "5.7.0",
       "date": "2026-12-06",
       "active": false,

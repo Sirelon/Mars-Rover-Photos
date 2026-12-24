@@ -1,10 +1,12 @@
 Mars Rover Photos shows you real images from the surface of Mars, straight from NASA's mission archives. Browse the latest raw images from Perseverance and Curiosity, see Mars from the Ingenuity helicopter, or go back to the first photograph ever taken on Mars, captured by Viking 1 in 1976.
 
-<b>Eight Mars missions in one app</b>
+<b>Eleven Mars missions in one app</b>
 • Perseverance and Curiosity: the latest raw images, as the rovers send them home
 • Ingenuity: 14,553 images from the first aircraft to fly on another planet
 • Spirit and Opportunity: highlights from the twin Mars Exploration Rovers
 • InSight: the lander that listened for marsquakes
+• Phoenix: the lander that touched water ice near the north pole
+• Pathfinder and Sojourner: 1997 photos from the first rover mission on Mars
 • Viking 1 and Viking 2: 2,914 frames from the 1976–1982 archive
 
 <b>Explore Mars your way</b>

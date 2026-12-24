@@ -4,7 +4,7 @@ Browse photos from every mission in the app and dig into the science behind them
 
 FEATURES
 
-• Eight missions, one app — Explore images from Perseverance, Curiosity, the Ingenuity helicopter, Spirit, Opportunity, InSight, and the Viking 1 and 2 landers.
+• Eleven missions, one app — Explore images from Perseverance, Curiosity, the Ingenuity helicopter, Spirit, Opportunity, InSight, Phoenix, Pathfinder, Sojourner, and the Viking 1 and 2 landers.
 
 • The first photo from Mars — Browse 2,914 frames from the Viking archive, including the first photograph ever taken on the Martian surface.
 
