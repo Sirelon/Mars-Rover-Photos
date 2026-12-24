@@ -12,6 +12,13 @@ change touches Compose UI, navigation or ViewModel state that the desktop app ca
    (blocking — run it as a background task; first run provisions a JetBrains Runtime via the foojay
    resolver, later runs start in seconds). The MCP server needs no running app up front: it waits and
    attaches when the window appears, and `status` flips to `connected: true`.
+
+   The owner works on the same Mac, so an agent starts the app in **quiet mode**: no Dock entry, and
+   a window that cannot take focus. The app then counts as RESUMED all the time, so the MCP tools
+   work on it as it is; never bring the window to the front. Quiet mode is on in every Claude Code
+   session (the build reads `CLAUDECODE`) and for the `run` task too. Any other agent tool passes
+   `-Pquiet`. `-Pquiet=false` turns it off, for a run where a person types into the window. The
+   switch is at the end of `desktopApp/build.gradle.kts`, the window side in `desktop/Main.kt`.
 2. **Edit, then `reload`.** The `reload` tool recompiles and swaps the changed classes into the live
    process (`{"reloaded": true}`); when compilation fails, `status` carries the compiler output in
    `lastErrorDetails`. Batch related edits and reload once. Alternative: start with
@@ -42,14 +49,15 @@ debug build label (`AGENTS.md` § Debug build label) does not apply to it.
 
 ## Gotchas
 
-- **A `click` that does nothing while the window is unfocused.** Navigation callbacks are wrapped in
-  `dropUnlessResumed`, and a desktop window is RESUMED only while it has focus. The MCP `click`
-  reaches the node (the tracker logs `rover_selected`) but the screen does not change. Bring the app
-  to the front first. `osascript` needs Accessibility access that agents lack; `NSRunningApplication`
-  does not. Take the pid of the `"MainKt"` entry in `lsappinfo list`, not the dev-tools process,
-  whose command line also names `MainKt`:
-  a two-line Swift script calling
-  `NSRunningApplication(processIdentifier: pid)?.activate(options: [.activateAllWindows])` works.
+- **A `click` that does nothing outside quiet mode.** Navigation callbacks are wrapped in
+  `dropUnlessResumed`, and a desktop window is RESUMED only while it has focus. Without quiet mode
+  (step 1) the MCP `click` reaches the node (the tracker logs `rover_selected`) but the screen does
+  not change. Start the app in quiet mode; do not give the window focus.
+- **The quiet window takes no keys.** It cannot have focus, so drive it through the MCP tools, which
+  act on the semantics tree. A person who wants to type into the window starts it with `-Pquiet=false`.
+- **`type_text` fails on the search field** of the rovers screen with `No semantic owners available`,
+  and the tree shows no `editableText` on that node. The window not being focusable is not the cause:
+  a window that may take focus, but has none, fails the same way. Not tested on a focused window.
 - **`restart` does not pick up resource changes.** It relaunches the same build snapshot, so an
   edited `composeResources` file (strings, a bundled catalogue) only appears after a fresh
   `./gradlew :desktopApp:hotRun`.
