@@ -49,6 +49,7 @@ import com.sirelon.marsroverphotos.domain.models.SOJOURNER_ID
 import com.sirelon.marsroverphotos.domain.models.SPIRIT_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_1_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_2_ID
+import com.sirelon.marsroverphotos.utils.formatDisplayDate
 import java.io.File
 
 /** Intent extra key used to carry the photo ID when the widget launches the app. */
@@ -93,7 +94,9 @@ public class MarsPhotoWidget : GlanceAppWidget() {
         val hasConfiguredRover = configuredRoverId != null
         val roverName = state[MarsPhotoWidgetState.roverNameKey] ?: roverNameForId(roverId)
         val sol = state[MarsPhotoWidgetState.solKey] ?: 0L
-        val earthDate = state[MarsPhotoWidgetState.earthDateKey].orEmpty()
+        // The stored value is often a full timestamp. Formatting here, not in the worker, also fixes
+        // the widgets already on a home screen.
+        val earthDate = formatDisplayDate(state[MarsPhotoWidgetState.earthDateKey].orEmpty())
         val imagePath = state[MarsPhotoWidgetState.imagePathKey]
         val imageId = state[MarsPhotoWidgetState.imageIdKey]
         val size = LocalSize.current
