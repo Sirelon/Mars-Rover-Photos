@@ -27,7 +27,8 @@ import kotlinx.coroutines.launch
  * rest wait under it so their images load before they come up. The deck is endless — it draws more
  * photos before it runs low — so [cards] is empty only while the first draw runs
  * ([isLoading]) or after every attempt failed ([loadFailed]). [keptCount] is how many photos this
- * deck has kept since it opened; an undone Keep does not count.
+ * deck has kept since it opened; an undone Keep does not count. [showSwipeHint] is true until the
+ * user keeps or skips a photo for the first time ever.
  */
 data class DigUiState(
     val cards: List<Card> = emptyList(),
@@ -35,6 +36,7 @@ data class DigUiState(
     val loadFailed: Boolean = false,
     val canUndo: Boolean = false,
     val keptCount: Int = 0,
+    val showSwipeHint: Boolean = false,
 ) {
     /** One photo of the deck and the name of the mission that took it. */
     data class Card(val photo: MarsImage, val missionName: String)
@@ -59,7 +61,7 @@ class DigViewModel(
     private val tracker: Tracker,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DigUiState())
+    private val _uiState = MutableStateFlow(DigUiState(showSwipeHint = !appSettings.digSwiped))
     val uiState: StateFlow<DigUiState> = _uiState.asStateFlow()
 
     private val _keepNotices = Channel<Unit>(Channel.CONFLATED)
@@ -85,6 +87,7 @@ class DigViewModel(
     private val shownIds = mutableSetOf<String>()
     private var lastSwipe: Swipe? = null
     private var keptCount = 0
+    private var hintTracked = false
     private var lastRoverId: Long? = null
     private var drawJob: Job? = null
 
@@ -107,6 +110,7 @@ class DigViewModel(
             }
         }
         keptCount++
+        endSwipeHint()
         tracker.trackFavorite(card.photo, from = ScreenNames.DIG, fav = true)
         trackSwipe(card, ACTION_KEEP)
         if (!appSettings.digKeepNoticeShown) {
@@ -120,9 +124,26 @@ class DigViewModel(
     fun skip() {
         val card = queue.removeFirstOrNull() ?: return
         lastSwipe = Swipe(card, kept = false)
+        endSwipeHint()
         trackSwipe(card, ACTION_SKIP)
         publish()
         drawIfLow()
+    }
+
+    /**
+     * The deck has put the swipe hint on screen. Tracked once per deck, so the report can tell the
+     * people who saw the hint and then swiped from the ones who saw it and did not.
+     */
+    fun onSwipeHintShown() {
+        if (hintTracked) return
+        hintTracked = true
+        tracker.trackEvent(EVENT_HINT_SHOWN)
+    }
+
+    private fun endSwipeHint() {
+        if (!_uiState.value.showSwipeHint) return
+        appSettings.digSwiped = true
+        _uiState.value = _uiState.value.copy(showSwipeHint = false)
     }
 
     /** Puts the last swiped photo back on top. A kept photo leaves Favorites again. */
@@ -268,6 +289,7 @@ class DigViewModel(
         const val VISIBLE_CARDS = 3
 
         const val EVENT_SWIPE = "dig_swipe"
+        const val EVENT_HINT_SHOWN = "dig_hint_shown"
         const val ACTION_KEEP = "keep"
         const val ACTION_SKIP = "skip"
         const val ACTION_UNDO = "undo"

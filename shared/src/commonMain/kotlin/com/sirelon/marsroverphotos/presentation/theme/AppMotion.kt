@@ -54,6 +54,9 @@ object AppMotion {
     /** 120ms — the shortest flight of a thrown card, however fast the finger was. */
     const val CardSwipeMinMs = 120
 
+    /** 500ms — one leg of the swipe hint: the top card leaning to one side, or coming back from it. */
+    const val SwipeHintMs = 500
+
     /** 120ms — a cue that a drag has passed its threshold (the ring on a deck card) fading in or out. */
     const val ThresholdCueMs = 120
 

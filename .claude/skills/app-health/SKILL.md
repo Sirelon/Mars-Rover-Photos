@@ -149,7 +149,11 @@ Artifact page built from the snapshot.
   after submission. Drop those and say how many you dropped.
 - Dig is shown by the Remote Config flag `dig_enabled` (`domain/featureflags/FeatureFlag.kt`),
   true for app 5.7.0 and newer. Its swipe event is `dig_swipe` with `action` = keep / skip / undo
-  and `rover_id`; a keep also sends `FavoritePhoto` with `screen = dig`.
+  and `rover_id`; a keep also sends `FavoritePhoto` with `screen = dig`. The Keep and Skip buttons
+  send it too, so "never swiped" means the user pressed neither.
+- `dig_hint_shown` fires once per deck when the swipe hint is on screen, only for people who have
+  never kept or skipped. Whether the hint works: of `dig_users` rows with `hints` > 0, the share
+  with `swipes` > 0. Compare it with the share of Dig users who swiped on 5.7.0, which has no hint.
 - `rovers` credits events to the rover of the session's latest `screen_view`, so a few events
   that land just after a screen change go to the previous screen's rover. Read shares, not exact
   counts. Rover ids: `domain/models/RoverConstants.kt`; the name map lives in `collect.py`.

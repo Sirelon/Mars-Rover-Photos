@@ -269,6 +269,51 @@ class DigViewModelTest {
     }
 
     @Test
+    fun theSwipeHintGoesWithTheFirstSkipForGood() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showSwipeHint)
+
+        viewModel.skip()
+        assertFalse(viewModel.uiState.value.showSwipeHint)
+        viewModel.undo()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showSwipeHint)
+        assertFalse(viewModel().uiState.value.showSwipeHint)
+    }
+
+    @Test
+    fun theSwipeHintGoesWithTheFirstKeep() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.keep()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showSwipeHint)
+        assertTrue(settings.digSwiped)
+    }
+
+    @Test
+    fun aKeepFromBeforeTheHintExistedKeepsItAway() = runTest {
+        settings.digKeepNoticeShown = true
+
+        assertFalse(viewModel().uiState.value.showSwipeHint)
+    }
+
+    @Test
+    fun theSwipeHintIsTrackedOncePerDeck() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.onSwipeHintShown()
+        viewModel.onSwipeHintShown()
+
+        assertEquals(1, tracker.named(DigViewModel.EVENT_HINT_SHOWN).size)
+    }
+
+    @Test
     fun undoingAKeepPutsThePhotoBackAndTakesItOutOfFavorites() = runTest {
         val images = FakeImages()
         val viewModel = viewModel(images)

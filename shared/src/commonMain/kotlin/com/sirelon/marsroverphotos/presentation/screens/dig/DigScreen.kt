@@ -65,6 +65,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -107,6 +108,8 @@ import com.sirelon.marsroverphotos.shared.resources.retry
 import com.sirelon.marsroverphotos.utils.formatDisplayDate
 import com.sirelon.marsroverphotos.utils.formatThousands
 import com.sirelon.marsroverphotos.utils.nasaImageLargeFallbackUrls
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -147,6 +150,12 @@ private const val EDGE_GLOW_SPAN = 0.3f
 /** Opacity of the edge wash at its edge, for a drag at the swipe threshold. */
 private const val EDGE_GLOW_ALPHA = 0.4f
 
+/** How far the swipe hint leans the top card, as a share of the swipe threshold: short of a swipe. */
+private const val HINT_LEAN = 0.75f
+
+/** How long the card rests before the swipe hint moves it, so the photo is seen first. */
+private const val HINT_REST_MS = 1_500L
+
 @Composable
 fun DigScreen(
     onOpenPhoto: (photoId: String) -> Unit,
@@ -172,6 +181,7 @@ fun DigScreen(
         onUndo = viewModel::undo,
         onOpen = viewModel::open,
         onRetry = viewModel::retry,
+        onSwipeHintShown = viewModel::onSwipeHintShown,
         modifier = modifier,
     )
 }
@@ -185,6 +195,7 @@ private fun DigContent(
     onUndo: () -> Unit,
     onOpen: (DigUiState.Card) -> Unit,
     onRetry: () -> Unit,
+    onSwipeHintShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -220,11 +231,13 @@ private fun DigContent(
             state.cards.isNotEmpty() -> DigDeck(
                 cards = state.cards,
                 canUndo = state.canUndo,
+                showSwipeHint = state.showSwipeHint,
                 snackbarHostState = snackbarHostState,
                 onKeep = onKeep,
                 onSkip = onSkip,
                 onUndo = onUndo,
                 onOpen = onOpen,
+                onSwipeHintShown = onSwipeHintShown,
                 modifier = contentModifier,
             )
 
@@ -266,14 +279,18 @@ private fun DigKeptCount(count: Int, modifier: Modifier = Modifier) {
  * The top card and the ones under it, with the Undo / Skip / Keep row below. Each card is as tall
  * as its photo needs, so the cards differ in height and sit centred in the deck. The cards under
  * the top one are there so their photos load; they are invisible at rest, and the one right under
- * the top card fades in as the top card moves away. The top card follows
- * a horizontal drag and tilts with it; past [SWIPE_THRESHOLD] (or on a quick fling) it flies off
- * and the swipe is reported, otherwise it springs back. The buttons and the arrow keys fly it off
- * the same way, so every path looks alike. Undo flies the card back in from the side it left.
+ * the top card fades in as the top card moves away. The top card follows a horizontal drag anywhere
+ * below the top bar and tilts with it; past [SWIPE_THRESHOLD] (or on a quick fling) it flies off and
+ * the swipe is reported, otherwise it springs back. The buttons and the arrow keys fly it off the
+ * same way, so every path looks alike. Undo flies the card back in from the side it left.
  *
  * A drag shows where it is heading: the matching button grows and the other one fades, and a wash
  * comes up on that edge of the screen. Once the drag is past the threshold the card gets a ring and
  * the device ticks, so the user knows a release now swipes.
+ *
+ * While [showSwipeHint] is on, the top card carries a line that names the gesture and leans to each
+ * side by itself, short of a swipe, so the cues above play without a finger. A drag takes the card
+ * over from wherever the hint has it.
  *
  * In a window of compact height the card has no caption and takes the left half; the caption of
  * the top card and the buttons take the right half.
@@ -282,11 +299,13 @@ private fun DigKeptCount(count: Int, modifier: Modifier = Modifier) {
 private fun DigDeck(
     cards: List<DigUiState.Card>,
     canUndo: Boolean,
+    showSwipeHint: Boolean,
     snackbarHostState: SnackbarHostState,
     onKeep: () -> Unit,
     onSkip: () -> Unit,
     onUndo: () -> Unit,
     onOpen: (DigUiState.Card) -> Unit,
+    onSwipeHintShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -312,6 +331,9 @@ private fun DigDeck(
     // Photos of this deck that did not load. Such a card can be skipped, not kept.
     var failedPhotoIds by remember { mutableStateOf(emptySet<String>()) }
     val topFailed = top.photo.id in failedPhotoIds
+    var loadedPhotoIds by remember { mutableStateOf(emptySet<String>()) }
+    // Held back until there is a photo to decide about.
+    val hinting = showSwipeHint && top.photo.id in loadedPhotoIds
 
     // The drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold. A card that
     // cannot be kept shows no progress toward Keep, so it never reads as about to be kept.
@@ -356,6 +378,20 @@ private fun DigDeck(
         }
     }
 
+    val currentOnSwipeHintShown by rememberUpdatedState(onSwipeHintShown)
+    LaunchedEffect(top.photo.id, hinting) {
+        if (!hinting) return@LaunchedEffect
+        currentOnSwipeHintShown()
+        delay(HINT_REST_MS)
+        // The user has the card: a drag or a decision is not to be pulled out of their hand.
+        if (dragging || flying) return@LaunchedEffect
+        val lean = deckWidth * SWIPE_THRESHOLD * HINT_LEAN
+        // A drag or a button interrupts these through the Animatable, which ends the hint.
+        for (stop in listOf(lean, 0f, -lean, 0f)) {
+            offset.animateTo(stop, tween(AppMotion.SwipeHintMs, easing = AppMotion.Emphasized))
+        }
+    }
+
     /** [velocity] is the speed the finger let go with, in px/s; 0 for a button or a key. */
     fun swipe(keep: Boolean, velocity: Float = 0f) {
         if (flying || deckWidth == 0f) return
@@ -389,6 +425,29 @@ private fun DigDeck(
         onUndo()
     }
 
+    // One detector serves every card, so a flick that starts while the last card is still flying off
+    // moves the next one. These read the card that is on top now.
+    val onDrag by rememberUpdatedState { amount: Float ->
+        // Undispatched: a quick flick can end before a dispatched move has run, and the release
+        // would then read a card that is short of the threshold.
+        if (!flying) scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.snapTo(offset.value + amount) }
+    }
+    val onRelease by rememberUpdatedState { speed: Float ->
+        val flingSpeed = deckWidth * FLING_WIDTHS_PER_SECOND
+        val keep = !topFailed && (armed == 1 || speed > flingSpeed)
+        when {
+            flying -> Unit
+            keep || armed == -1 || speed < -flingSpeed -> {
+                // A flick decides on release, short of the threshold.
+                if (armed == 0) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                swipe(keep = keep, velocity = speed)
+            }
+            else -> settle(velocity = speed)
+        }
+    }
+
+    val onCancel by rememberUpdatedState { if (!flying) settle() }
+
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     // A window too short to stack the card on the buttons puts the caption and the buttons beside it.
@@ -415,6 +474,8 @@ private fun DigDeck(
                         },
                         dragProgress = if (isTop) dragProgress else NoDrag,
                         ringAlpha = { if (isTop) ringAlpha.value else 0f },
+                        showSwipeHint = isTop && hinting,
+                        onLoaded = { loadedPhotoIds = loadedPhotoIds + card.photo.id },
                         onLoadFailed = { failedPhotoIds = failedPhotoIds + card.photo.id },
                         captioned = !sideBySide,
                         modifier = if (isTop) {
@@ -422,40 +483,6 @@ private fun DigDeck(
                                 // A swipe may start at the edge of the screen, where Android's
                                 // "back" gesture would take it.
                                 .excludeFromSystemGestures()
-                                .pointerInput(card.photo.id) {
-                                    val velocity = VelocityTracker()
-                                    val flingSpeed = size.width * FLING_WIDTHS_PER_SECOND
-                                    detectHorizontalDragGestures(
-                                        onDragStart = {
-                                            velocity.resetTracking()
-                                            dragging = true
-                                        },
-                                        onDragEnd = {
-                                            dragging = false
-                                            val speed = velocity.calculateVelocity().x
-                                            val canKeep = top.photo.id !in failedPhotoIds
-                                            val keep = canKeep && (armed == 1 || speed > flingSpeed)
-                                            if (keep || armed == -1 || speed < -flingSpeed) {
-                                                // A flick decides on release, short of the threshold.
-                                                if (armed == 0) {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                                }
-                                                swipe(keep = keep, velocity = speed)
-                                            } else {
-                                                settle(velocity = speed)
-                                            }
-                                        },
-                                        onDragCancel = {
-                                            dragging = false
-                                            settle()
-                                        },
-                                    ) { change, dragAmount ->
-                                        if (flying) return@detectHorizontalDragGestures
-                                        change.consume()
-                                        velocity.addPosition(change.uptimeMillis, change.position)
-                                        scope.launch { offset.snapTo(offset.value + dragAmount) }
-                                    }
-                                }
                                 .graphicsLayer {
                                     translationX = offset.value
                                     rotationZ = offset.value / size.width.coerceAtLeast(1f) * MAX_ROTATION
@@ -509,6 +536,30 @@ private fun DigDeck(
 
     Box(
         modifier = modifier
+            // On the whole area, not on the card: a card is only as tall as its photo, and a swipe
+            // beside a short one counts too. A tap still reaches the card and the buttons.
+            .pointerInput(Unit) {
+                val velocity = VelocityTracker()
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        velocity.resetTracking()
+                        dragging = true
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        onRelease(velocity.calculateVelocity().x)
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        onCancel()
+                    },
+                ) { change, dragAmount ->
+                    change.consume()
+                    // With the moves batched into this event: a quick flick has few events.
+                    velocity.addPointerInputChange(change)
+                    onDrag(dragAmount)
+                }
+            }
             .focusRequester(focusRequester)
             .focusable()
             .onKeyEvent { event ->
@@ -606,7 +657,8 @@ private data class DeckSwipe(val photoId: String, val offset: Float)
  * the full card width, and the height the photo needs at that width. Only when the deck has less
  * room than that is the photo letterboxed, over a blurred copy of itself. Until the photo has
  * loaded the area has the shape of [PLACEHOLDER_ASPECT] and shows a spinner; when the photo does
- * not load, the area says so and [onLoadFailed] is called.
+ * not load, the area says so and [onLoadFailed] is called; when it does, [onLoaded] is.
+ * [showSwipeHint] puts the line that explains the swipe over the photo.
  *
  * A tap calls [onOpen], which shows the photo full screen; null for the cards under the top one.
  * [dragProgress] is the drag toward Keep (positive) or Skip (negative), 1 at the swipe threshold;
@@ -619,6 +671,8 @@ private fun DigCard(
     onOpen: (() -> Unit)?,
     dragProgress: () -> Float,
     ringAlpha: () -> Float,
+    showSwipeHint: Boolean,
+    onLoaded: () -> Unit,
     onLoadFailed: () -> Unit,
     captioned: Boolean,
     modifier: Modifier = Modifier,
@@ -690,7 +744,10 @@ private fun DigCard(
                     cacheKey = cacheKey,
                     onLoadState = {
                         load = it
-                        if (it is ImageLoadState.Failed) onLoadFailed()
+                        when (it) {
+                            is ImageLoadState.Loaded -> onLoaded()
+                            is ImageLoadState.Failed -> onLoadFailed()
+                        }
                     },
                 )
                 if (load is ImageLoadState.Failed) {
@@ -710,6 +767,14 @@ private fun DigCard(
                     alpha = { (-dragProgress()).coerceIn(0f, 1f) },
                     alignment = Alignment.TopEnd,
                 )
+                if (showSwipeHint) {
+                    SwipeHint(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            // Gives way to the Keep and Skip labels, which meet it on a short photo.
+                            .graphicsLayer { alpha = (1f - abs(dragProgress()) * 2f).coerceIn(0f, 1f) },
+                    )
+                }
             }
         }
         if (captioned) {
@@ -718,6 +783,34 @@ private fun DigCard(
                 modifier = Modifier.padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
             )
         }
+    }
+}
+
+/** "Swipe right to keep, left to skip", over the bottom of the photo until the first swipe. */
+@Composable
+private fun SwipeHint(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            // A screen reader takes over the swipe gesture; the buttons carry Keep and Skip there.
+            .clearAndSetSemantics {}
+            .padding(AppSpacing.md)
+            // Not a full pill: the line wraps on a narrow card and at a large font size.
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.large)
+            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+    ) {
+        MaterialSymbolIcon(
+            symbol = MaterialSymbol.Swipe,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            size = AppSize.icon,
+        )
+        Text(
+            text = "Swipe right to keep, left to skip",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

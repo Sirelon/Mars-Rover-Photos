@@ -31,6 +31,7 @@ class AppSettings(
         const val KEY_LAST_REVIEW_PROMPT_VERSION = "lastReviewPromptVersion"
         const val KEY_REMOVE_ADS_CARD_DISMISSED_AT = "removeAdsCardDismissedAt"
         const val KEY_DIG_KEEP_NOTICE_SHOWN = "digKeepNoticeShown"
+        const val KEY_DIG_SWIPED = "digSwiped"
     }
 
     private val _notificationsEnabledFlow =
@@ -210,6 +211,14 @@ class AppSettings(
     var digKeepNoticeShown: Boolean
         get() = preferences.getBoolean(KEY_DIG_KEEP_NOTICE_SHOWN, false)
         set(value) = preferences.setBoolean(KEY_DIG_KEEP_NOTICE_SHOWN, value)
+
+    /**
+     * Whether the user has ever kept or skipped a photo of the Dig deck. Until then the deck shows
+     * how to swipe. A Keep made before this flag was stored counts through [digKeepNoticeShown].
+     */
+    var digSwiped: Boolean
+        get() = preferences.getBoolean(KEY_DIG_SWIPED, false) || digKeepNoticeShown
+        set(value) = preferences.setBoolean(KEY_DIG_SWIPED, value)
 
     /**
      * App theme preference.

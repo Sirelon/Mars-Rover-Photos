@@ -203,7 +203,7 @@ def main():
 
     # Dig deck (feature flag `dig_enabled`, on for app 5.7.0+). One row per user who opened Dig or
     # swiped, with device and country so the report can drop testers and store robots, plus the
-    # eligible audience: users on 5.7.0 or newer.
+    # eligible audience: users on 5.7.0 or newer. `hints` counts decks that showed the swipe hint.
     ver = ("(SAFE_CAST(SPLIT(app_info.version, '.')[SAFE_OFFSET(0)] AS INT64) * 10000 + "
            "IFNULL(SAFE_CAST(SPLIT(app_info.version, '.')[SAFE_OFFSET(1)] AS INT64), 0) * 100)")
     q["dig_users"] = f"""
@@ -214,9 +214,10 @@ def main():
         COUNTIF(event_name='dig_swipe') swipes,
         COUNTIF(event_name='dig_swipe' AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='action')='keep') keeps,
         COUNTIF(event_name='dig_swipe' AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='action')='skip') skips,
-        COUNTIF(event_name='dig_swipe' AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='action')='undo') undos
+        COUNTIF(event_name='dig_swipe' AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='action')='undo') undos,
+        COUNTIF(event_name='dig_hint_shown') hints
       FROM {GA} WHERE _TABLE_SUFFIX BETWEEN '{ymd(cur_start)}' AND '{ymd(end)}'
-        AND (event_name='dig_swipe' OR (event_name='screen_view'
+        AND (event_name IN ('dig_swipe','dig_hint_shown') OR (event_name='screen_view'
              AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key='firebase_screen')='dig'))
       GROUP BY 1, 2 ORDER BY swipes DESC LIMIT 200"""
     q["dig_eligible"] = f"""
