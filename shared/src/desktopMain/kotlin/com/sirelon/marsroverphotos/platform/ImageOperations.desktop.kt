@@ -53,7 +53,7 @@ class DesktopImageOperations : ImageOperations {
             }
 
             Logger.d("DesktopImageOperations") { "Image saved successfully: ${file.absolutePath}" }
-            ImageOperationResult.Success(file.absolutePath)
+            ImageOperationResult.Success(file.toURI().toString())
         } catch (e: Exception) {
             Logger.e("DesktopImageOperations", e) { "Error saving image" }
             ImageOperationResult.Error(e.message ?: "Unknown error while saving image")
@@ -83,7 +83,7 @@ class DesktopImageOperations : ImageOperations {
             )
 
             Logger.d("DesktopImageOperations") { "Share text copied to clipboard" }
-            ImageOperationResult.Success("Share text copied to clipboard")
+            ImageOperationResult.Success()
         } catch (e: Exception) {
             Logger.e("DesktopImageOperations", e) { "Error sharing image" }
             ImageOperationResult.Error(e.message ?: "Unknown error while sharing image")

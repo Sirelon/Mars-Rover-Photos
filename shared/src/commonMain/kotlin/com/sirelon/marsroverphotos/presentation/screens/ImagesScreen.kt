@@ -577,8 +577,8 @@ private fun BoxScope.OnEvent(uiEvents: Flow<UiEvent>) {
     val haptic = LocalHapticFeedback.current
     val uriHandler = LocalUriHandler.current
     var showCheckmark by remember { mutableStateOf(false) }
-    // Captures the saved-image path so the "Open" action in the snackbar can open it.
-    var openImagePath by remember { mutableStateOf<String?>(null) }
+    // Captures the saved photo's URI so the "Open" action in the snackbar can open it.
+    var savedPhotoUri by remember { mutableStateOf<String?>(null) }
 
     // Collected as a stream, not read as state: two equal events in a row (the same saved path, the
     // WallpaperSavedToPhotos object) must each fire, and a state read shows the second as no change.
@@ -588,10 +588,10 @@ private fun BoxScope.OnEvent(uiEvents: Flow<UiEvent>) {
         uiEvents.collectLatest { event ->
             when (event) {
                 is UiEvent.PhotoSaved -> {
-                    val imagePath = event.imagePath
+                    val openUri = event.openUri
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     showCheckmark = true
-                    openImagePath = imagePath
+                    savedPhotoUri = openUri
                     // On the outer scope so the next event does not cancel the hide.
                     scope.launch {
                         delay(1500)
@@ -599,7 +599,7 @@ private fun BoxScope.OnEvent(uiEvents: Flow<UiEvent>) {
                     }
                     snackbarHostState.showSnackbar(
                         message = "Image saved successfully",
-                        actionLabel = if (!imagePath.isNullOrBlank()) "Open" else null,
+                        actionLabel = if (!openUri.isNullOrBlank()) "Open" else null,
                     )
                 }
 
@@ -631,10 +631,10 @@ private fun BoxScope.OnEvent(uiEvents: Flow<UiEvent>) {
         snackbarHostState = snackbarHostState,
         modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
         actionClick = {
-            val path = openImagePath
-            if (!path.isNullOrBlank()) {
+            val uri = savedPhotoUri
+            if (!uri.isNullOrBlank()) {
                 try {
-                    uriHandler.openUri(path)
+                    uriHandler.openUri(uri)
                 } catch (_: Exception) {
                     // URI may not be openable on all platforms — silently ignore
                 }

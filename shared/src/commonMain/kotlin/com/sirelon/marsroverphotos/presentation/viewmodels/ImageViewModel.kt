@@ -197,11 +197,11 @@ class ImageViewModel(
         viewModelScope.launch {
             when (val result = imageOperations.saveImage(fullResPhoto)) {
                 is ImageOperationResult.Success -> {
-                    Logger.d("ImageViewModel") { "Image saved: ${result.message}" }
+                    Logger.d("ImageViewModel") { "Image saved: ${result.openUri}" }
                     tracker.trackSave(photo)
                     imagesRepository.recordInteraction(photo, PhotoInteraction.Saved)
                     reviewPrompter.onDelightAction()
-                    uiEventEmitter.send(UiEvent.PhotoSaved(result.message))
+                    uiEventEmitter.send(UiEvent.PhotoSaved(result.openUri))
                 }
                 is ImageOperationResult.Error -> {
                     Logger.e("ImageViewModel", null) { "Error saving image: ${result.error}" }
@@ -290,8 +290,8 @@ class ImageViewModel(
  * Sealed class for UI events.
  */
 sealed class UiEvent {
-    /** Photo was saved successfully. */
-    data class PhotoSaved(val imagePath: String?) : UiEvent()
+    /** Photo was saved successfully; [openUri] opens it, null when it cannot be opened. */
+    data class PhotoSaved(val openUri: String?) : UiEvent()
 
     /** Error occurred while saving photo. */
     data class PhotoSaveError(val errorMessage: String) : UiEvent()
