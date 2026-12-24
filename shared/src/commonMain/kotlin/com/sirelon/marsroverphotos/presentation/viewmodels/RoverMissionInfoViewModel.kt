@@ -49,7 +49,7 @@ class RoverMissionInfoViewModel(
         val rover = rovers.find { it.id == roverId } ?: return@combine null
 
         // Calculate statistics
-        val daysActive = rover.maxSol + 1
+        val daysActive = rover.maxSol - RoverMissionData.getLandingSol(roverId) + 1
         val earthDaysActive = calculateEarthDaysActive(
             landingDate = rover.landingDate,
             maxDate = rover.maxDate

@@ -1,6 +1,7 @@
 package com.sirelon.marsroverphotos.utils
 
 import com.sirelon.marsroverphotos.domain.models.Rover
+import com.sirelon.marsroverphotos.domain.models.mission.RoverMissionData
 import com.sirelon.marsroverphotos.presentation.viewmodels.MilestoneType
 import com.sirelon.marsroverphotos.presentation.viewmodels.TimelineMilestone
 import kotlinx.datetime.LocalDate
@@ -54,7 +55,7 @@ internal fun buildTimelineMilestones(rover: Rover, landingLocation: String = "")
         TimelineMilestone(
             label = "Landing",
             date = formatDisplayDate(rover.landingDate),
-            sol = 0,
+            sol = RoverMissionData.getLandingSol(rover.id),
             type = MilestoneType.LANDING,
             location = shortLocation,
         )

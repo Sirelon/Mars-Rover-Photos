@@ -12,6 +12,8 @@ const val VIKING_1_ID = 8L
 const val VIKING_2_ID = 9L
 const val INGENUITY_ID = 10L
 const val PHOENIX_ID = 11L
+const val PATHFINDER_ID = 12L
+const val SOJOURNER_ID = 13L
 
 /**
  * Order the missions are listed in.
@@ -30,6 +32,8 @@ val ROVER_DISPLAY_ORDER: List<Long> = listOf(
     PHOENIX_ID,
     OPPORTUNITY_ID,
     SPIRIT_ID,
+    PATHFINDER_ID,
+    SOJOURNER_ID,
     VIKING_1_ID,
     VIKING_2_ID,
 )

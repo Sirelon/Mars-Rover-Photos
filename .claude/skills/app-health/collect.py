@@ -176,6 +176,7 @@ def main():
     rover_name = ("CASE r WHEN '3' THEN 'Perseverance' WHEN '4' THEN 'InSight' WHEN '5' THEN 'Curiosity' "
                   "WHEN '6' THEN 'Opportunity' WHEN '7' THEN 'Spirit' WHEN '8' THEN 'Viking 1' "
                   "WHEN '9' THEN 'Viking 2' WHEN '10' THEN 'Ingenuity' WHEN '11' THEN 'Phoenix' "
+                  "WHEN '12' THEN 'Pathfinder' WHEN '13' THEN 'Sojourner' "
                   "ELSE IFNULL(r, 'none') END")
     q["rovers"] = f"""
       WITH e AS (

@@ -6,7 +6,8 @@ modules host it for each target.
 
 Photo feeds use NASA Mars imagery sources. Curiosity, Perseverance, InSight, and Ingenuity use the
 Mars raw-image service; Spirit and Opportunity use the curated NASA Images library. Viking 1,
-Viking 2 and Phoenix use bundled catalogs generated from the static PDS archive.
+Viking 2, Phoenix, Pathfinder and Sojourner use bundled catalogs generated from the static PDS
+archive.
 
 ## Development
 

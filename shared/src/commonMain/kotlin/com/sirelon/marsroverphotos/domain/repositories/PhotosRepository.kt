@@ -30,7 +30,8 @@ interface PhotosRepository {
 
     /**
      * One recent photo of the rover, for its card on the rovers list: the newest full frame
-     * where the source has a "newest", a stand-in where it does not. Null when there is none.
+     * where the source has a "newest", a stand-in where it does not. Null when there is none; the
+     * card then keeps its bundled artwork.
      * May throw on a network failure.
      */
     suspend fun latestPhoto(roverId: Long): MarsImage? = null

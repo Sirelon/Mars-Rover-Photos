@@ -71,6 +71,8 @@ decides; navigation does not read flags.
 | Viking 2 | 9 |
 | Ingenuity | 10 |
 | Phoenix | 11 |
+| Pathfinder | 12 |
+| Sojourner | 13 |
 
 ### HTTPS links
 

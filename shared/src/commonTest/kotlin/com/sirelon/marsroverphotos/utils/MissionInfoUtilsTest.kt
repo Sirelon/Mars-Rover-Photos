@@ -1,6 +1,9 @@
 package com.sirelon.marsroverphotos.utils
 
+import com.sirelon.marsroverphotos.domain.models.PATHFINDER_ID
+import com.sirelon.marsroverphotos.domain.models.PERSEVERANCE_ID
 import com.sirelon.marsroverphotos.domain.models.Rover
+import com.sirelon.marsroverphotos.domain.models.SOJOURNER_ID
 import com.sirelon.marsroverphotos.presentation.viewmodels.MilestoneType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,9 +66,19 @@ class MissionInfoUtilsTest {
         assertEquals(MilestoneType.END, milestones.last().type)
     }
 
-    private fun buildRover(status: String): Rover {
+    @Test
+    fun buildTimelineMilestones_landingSolFollowsTheMissionArchive() {
+        fun landingSol(roverId: Long) =
+            buildTimelineMilestones(buildRover(status = "complete", id = roverId))[1].sol
+
+        assertEquals(0L, landingSol(PERSEVERANCE_ID))
+        assertEquals(1L, landingSol(PATHFINDER_ID))
+        assertEquals(1L, landingSol(SOJOURNER_ID))
+    }
+
+    private fun buildRover(status: String, id: Long = 1L): Rover {
         return Rover(
-            id = 1L,
+            id = id,
             name = "Test Rover",
             drawableName = "img_test",
             landingDate = "2021-02-18",

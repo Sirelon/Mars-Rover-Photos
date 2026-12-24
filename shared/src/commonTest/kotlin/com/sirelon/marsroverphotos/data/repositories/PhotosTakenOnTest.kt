@@ -3,7 +3,9 @@ package com.sirelon.marsroverphotos.data.repositories
 import com.sirelon.marsroverphotos.data.network.RestApi
 import com.sirelon.marsroverphotos.data.phoenix.PhoenixCatalog
 import com.sirelon.marsroverphotos.data.viking.VikingCatalog
+import com.sirelon.marsroverphotos.domain.models.PATHFINDER_ID
 import com.sirelon.marsroverphotos.domain.models.PHOENIX_ID
+import com.sirelon.marsroverphotos.domain.models.SOJOURNER_ID
 import com.sirelon.marsroverphotos.domain.models.SPIRIT_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_2_ID
 import kotlinx.coroutines.test.runTest
@@ -40,6 +42,22 @@ class PhotosTakenOnTest {
         assertEquals(23, day.total)
         assertEquals(setOf(32L, 33L), day.images.map { it.sol }.toSet())
         assertTrue(day.images.all { it.earthDate.startsWith("2008-06-28") })
+    }
+
+    @Test
+    fun pathfinderAnswersEveryRowOfTheDate_acrossTwoSols() = runTest {
+        val day = repository.photosTakenOn(PATHFINDER_ID, LocalDate(1997, 7, 5))!!
+
+        assertEquals(130, day.total)
+        assertEquals(setOf(1L, 2L), day.images.map { it.sol }.toSet())
+    }
+
+    @Test
+    fun sojournerAnswersEveryRowOfTheDate_acrossTwoSols() = runTest {
+        val day = repository.photosTakenOn(SOJOURNER_ID, LocalDate(1997, 8, 6))!!
+
+        assertEquals(19, day.total)
+        assertEquals(setOf(32L, 33L), day.images.map { it.sol }.toSet())
     }
 
     @Test

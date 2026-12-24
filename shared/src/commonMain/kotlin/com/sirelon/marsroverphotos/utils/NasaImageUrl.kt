@@ -8,7 +8,7 @@ package com.sirelon.marsroverphotos.utils
  * by the file extension. The `~orig` asset (same path, same extension) is the full-res version.
  * If no known size token is found the href is returned as-is (no blind replacement) — this is
  * what keeps non-NASA-Image-Library hrefs (Curiosity/Perseverance/Ingenuity/InSight from
- * mars.nasa.gov, Viking from planetarydata.jpl.nasa.gov) completely unaffected.
+ * mars.nasa.gov, the bundled PDS catalogues) completely unaffected.
  *
  * NASA does not generate every size variant for every asset — S3 answers a missing key with a
  * 403, not a 404. A curl probe across several Opportunity items missing `~large` found `~medium`

@@ -39,7 +39,7 @@ class RoverDisplayOrderTest {
     fun everyMissionIsListedExactlyOnce() {
         val all = listOf(
             PERSEVERANCE_ID, INGENUITY_ID, INSIGHT_ID, CURIOSITY_ID, PHOENIX_ID,
-            OPPORTUNITY_ID, SPIRIT_ID, VIKING_1_ID, VIKING_2_ID,
+            OPPORTUNITY_ID, SPIRIT_ID, PATHFINDER_ID, SOJOURNER_ID, VIKING_1_ID, VIKING_2_ID,
         )
 
         assertEquals(all.size, ROVER_DISPLAY_ORDER.size)
@@ -55,7 +55,7 @@ class RoverDisplayOrderTest {
             SPIRIT_ID, VIKING_1_ID, VIKING_2_ID,
         )
 
-        assertEquals(previousOrder, ROVER_DISPLAY_ORDER.filter { it != INGENUITY_ID && it != PHOENIX_ID })
+        assertEquals(previousOrder, ROVER_DISPLAY_ORDER.filter { it in previousOrder })
     }
 
     @Test
@@ -65,6 +65,17 @@ class RoverDisplayOrderTest {
 
         assertEquals(PHOENIX_ID, ROVER_DISPLAY_ORDER[curiosity + 1])
         assertEquals(OPPORTUNITY_ID, ROVER_DISPLAY_ORDER[curiosity + 2])
+    }
+
+    @Test
+    fun pathfinderAndSojournerSitBetweenSpiritAndTheVikings() {
+        // Spirit 2004, then the lander and the rover of the 1997 landing, then the Vikings of 1976.
+        val spirit = ROVER_DISPLAY_ORDER.indexOf(SPIRIT_ID)
+
+        assertEquals(
+            listOf(PATHFINDER_ID, SOJOURNER_ID, VIKING_1_ID),
+            ROVER_DISPLAY_ORDER.subList(spirit + 1, spirit + 4),
+        )
     }
 
     @Test

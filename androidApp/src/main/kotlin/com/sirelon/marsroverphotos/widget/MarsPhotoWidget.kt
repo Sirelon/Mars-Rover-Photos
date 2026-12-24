@@ -42,8 +42,10 @@ import com.sirelon.marsroverphotos.domain.models.CURIOSITY_ID
 import com.sirelon.marsroverphotos.domain.models.INGENUITY_ID
 import com.sirelon.marsroverphotos.domain.models.INSIGHT_ID
 import com.sirelon.marsroverphotos.domain.models.OPPORTUNITY_ID
+import com.sirelon.marsroverphotos.domain.models.PATHFINDER_ID
 import com.sirelon.marsroverphotos.domain.models.PERSEVERANCE_ID
 import com.sirelon.marsroverphotos.domain.models.PHOENIX_ID
+import com.sirelon.marsroverphotos.domain.models.SOJOURNER_ID
 import com.sirelon.marsroverphotos.domain.models.SPIRIT_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_1_ID
 import com.sirelon.marsroverphotos.domain.models.VIKING_2_ID
@@ -207,6 +209,8 @@ internal fun roverNameForId(roverId: Long): String {
         VIKING_2_ID -> "Viking 2"
         INGENUITY_ID -> "Ingenuity Helicopter"
         PHOENIX_ID -> "Phoenix"
+        PATHFINDER_ID -> "Pathfinder"
+        SOJOURNER_ID -> "Sojourner"
         else -> "Mars Rover"
     }
 }

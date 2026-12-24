@@ -14,6 +14,7 @@ import com.sirelon.marsroverphotos.data.repositories.PhotosRepositoryImpl
 import com.sirelon.marsroverphotos.data.repositories.ReleaseNotesRepositoryImpl
 import com.sirelon.marsroverphotos.data.repositories.RoverCoversRepositoryImpl
 import com.sirelon.marsroverphotos.data.repositories.RoversRepositoryImpl
+import com.sirelon.marsroverphotos.data.pathfinder.PathfinderCatalog
 import com.sirelon.marsroverphotos.data.phoenix.PhoenixCatalog
 import com.sirelon.marsroverphotos.data.viking.VikingCatalog
 import com.sirelon.marsroverphotos.domain.repositories.DayOnMarsRepository
@@ -49,6 +50,7 @@ val repositoryModule = module {
     // Parsed once per lander and held for the process — see the class KDoc.
     single { VikingCatalog() }
     single { PhoenixCatalog() }
+    single { PathfinderCatalog() }
 
     // Settings over the platform's PlatformPreferences
     single { AppSettings(preferences = get()) }
@@ -62,6 +64,7 @@ val repositoryModule = module {
             api = get(),
             vikingCatalog = get(),
             phoenixCatalog = get(),
+            pathfinderCatalog = get(),
             isGoodCover = CoverFrameCheck(api = get())::isGoodCover,
         )
     }
