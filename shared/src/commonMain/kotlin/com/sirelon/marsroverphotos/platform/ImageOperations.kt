@@ -18,7 +18,7 @@ interface ImageOperations {
      * Downloads the image from the URL and saves it to platform-specific location.
      *
      * @param photo The Mars image to save
-     * @return Result with saved file path on success, or error message on failure
+     * @return Success with a URI that opens the saved photo, or error message on failure
      */
     suspend fun saveImage(photo: MarsImage): ImageOperationResult
 
@@ -63,9 +63,10 @@ sealed interface WallpaperResult {
 sealed class ImageOperationResult {
     /**
      * Operation completed successfully.
-     * @param message Optional success message (e.g., file path)
+     * @param openUri After a save, the URI the snackbar's "Open" button hands to the system: the
+     * photo itself, or the app that holds it. Null when there is nothing to open.
      */
-    data class Success(val message: String? = null) : ImageOperationResult()
+    data class Success(val openUri: String? = null) : ImageOperationResult()
 
     /**
      * Operation failed.

@@ -108,7 +108,7 @@ class IosImageOperations : ImageOperations {
                         completionHandler = { success, error ->
                             if (success) {
                                 Logger.d("IosImageOperations") { "Image saved to Photos" }
-                                cont.resume(ImageOperationResult.Success("Photo saved to Photos library"))
+                                cont.resume(ImageOperationResult.Success(openUri = PHOTOS_APP_URL))
                             } else {
                                 val msg = error?.localizedDescription ?: "Unknown error saving photo"
                                 Logger.e("IosImageOperations", null) { "Save failed: $msg" }
@@ -302,6 +302,10 @@ class IosImageOperations : ImageOperations {
         return topVC
     }
 }
+
+// Opens the Photos app. iOS has no way to open one particular photo there, and Apple does not document
+// this scheme: if a future iOS drops it, the tap does nothing and the saved photo is unaffected.
+private const val PHOTOS_APP_URL = "photos-redirect://"
 
 /**
  * Create an iOS Photos-library-backed ImageOperations instance.
