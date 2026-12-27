@@ -322,7 +322,8 @@ buttons are `AppButton` / `AppOutlinedButton` at least `AppSize.sheetButtonHeigh
 takes the shape of its photo: the full deck width and the height the photo needs at that width
 (`photoHeight`, fed by `NetworkImage`'s `onLoadState`), centred in the deck, so cards differ in
 height. Until the photo has loaded the photo area is 4:3 with a spinner. Only when the deck is
-shorter than the photo needs is the photo letterboxed (`ContentScale.Fit`) over a blurred `Crop`
+shorter than the photo needs, or the photo is so wide that its area would be lower than
+`AppSize.deckPhotoMinSide` (120dp, room for the labels over the photo), is it letterboxed (`ContentScale.Fit`) over a blurred `Crop`
 copy of itself (`AppSize.photoBackdropBlur`, read through `placeholderCacheKey`) and a `scrim` wash.
 The photo area runs inside `MarsRoverPhotosTheme(darkTheme = true)`. Under it: the mission name in
 `onSurface` and one line of "camera · sol · date", laid out so the camera name ellipsizes first and
@@ -367,7 +368,8 @@ photos from Room.
 - **Actions row:** Undo, Skip, Keep. Skip and Keep sit side by side on the sides their swipes go to.
 - **Short window.** When the window height class is compact (below `HEIGHT_DP_MEDIUM_LOWER_BOUND`,
   480dp — a phone in landscape), the deck is laid out side by side: the card on the left, with no
-  caption and sized to its photo within the half it has (`aspectRatio`), and the caption of the top
+  caption and sized to its photo within the half it has (`photoFit`; at least
+  `AppSize.deckHintMinWidth` wide while the swipe hint is up), and the caption of the top
   card with the Undo / Skip / Keep row on the right.
 - **A photo that did not load.** The photo area shows `AppEmptyState` with "This photo did not
   load." (the card learns it from `ImageLoadState.Failed`). Such a card cannot be kept: the Keep

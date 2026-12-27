@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -132,7 +131,7 @@ private const val MAX_ROTATION = 12f
 /** Width over height of a card whose photo has not loaded yet. */
 private const val PLACEHOLDER_ASPECT = 4f / 3f
 
-/** How much wider than its photo the photo area must be before it counts as letterboxed. */
+/** How far the shape of the photo area may be from its photo before it counts as letterboxed. */
 private const val LETTERBOX_TOLERANCE = 1.02f
 
 /** Darkens the blurred copy behind a photo so the photo stands out from it. */
@@ -655,7 +654,8 @@ private data class DeckSwipe(val photoId: String, val offset: Float)
 /**
  * One photo of the deck, with what it is under it when [captioned]. The photo area takes the shape of the photo:
  * the full card width, and the height the photo needs at that width. Only when the deck has less
- * room than that is the photo letterboxed, over a blurred copy of itself. Until the photo has
+ * room than that, or the photo is so wide that the labels over it would not fit
+ * ([AppSize.deckPhotoMinSide]), is it letterboxed over a blurred copy of itself. Until the photo has
  * loaded the area has the shape of [PLACEHOLDER_ASPECT] and shows a spinner; when the photo does
  * not load, the area says so and [onLoadFailed] is called; when it does, [onLoaded] is.
  * [showSwipeHint] puts the line that explains the swipe over the photo.
@@ -686,8 +686,15 @@ private fun DigCard(
     AppCard(
         modifier = modifier
             // With its caption the card is as wide as the deck. Without one it is the photo, as
-            // large as the deck lets it be.
-            .then(if (captioned) Modifier.fillMaxWidth() else Modifier.aspectRatio(aspectRatio))
+            // large as the deck lets it be, but wide enough for the hint while that is up.
+            .then(
+                if (captioned) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    val minWidth = if (showSwipeHint) AppSize.deckHintMinWidth else AppSize.deckPhotoMinSide
+                    Modifier.photoFit(aspectRatio, minWidth = minWidth)
+                },
+            )
             .thresholdRing(
                 shape = MaterialTheme.shapes.large,
                 width = AppSize.cardStateOutline,
@@ -699,17 +706,16 @@ private fun DigCard(
     ) {
         // A photo with labels over it: a permanently dark region, see DESIGN_SYSTEM.md › Color.
         MarsRoverPhotosTheme(darkTheme = true) {
-            // True when the deck is too short for the photo at the card width, so bars show beside it.
-            var letterboxed by remember { mutableStateOf(false) }
+            // True when the photo area does not have the shape of the photo, so bars show around it.
+            var areaRatio by remember { mutableFloatStateOf(0f) }
+            val letterboxed = areaRatio > 0f &&
+                maxOf(areaRatio / aspectRatio, aspectRatio / areaRatio) > LETTERBOX_TOLERANCE
             Box(
                 modifier = Modifier
                     .then(
                         if (captioned) Modifier.weight(1f, fill = false).photoHeight(aspectRatio) else Modifier.fillMaxSize(),
                     )
-                    .onSizeChanged {
-                        letterboxed = it.height > 0 &&
-                            it.width.toFloat() / it.height > aspectRatio * LETTERBOX_TOLERANCE
-                    }
+                    .onSizeChanged { areaRatio = if (it.height > 0) it.width.toFloat() / it.height else 0f }
                     .clip(MaterialTheme.shapes.large)
                     .background(MaterialTheme.colorScheme.background),
             ) {
@@ -718,7 +724,7 @@ private fun DigCard(
                 // The key the photo grids write too, so the viewer opens on this bitmap.
                 val cacheKey = "photo_${photo.id}"
                 if (letterboxed && load is ImageLoadState.Loaded) {
-                    // Fills the bars beside the photo; reads the photo's own bitmap as its placeholder.
+                    // Fills the bars around the photo; reads the photo's own bitmap as its placeholder.
                     NetworkImage(
                         modifier = Modifier.fillMaxSize().blur(AppSize.photoBackdropBlur),
                         contentScale = ContentScale.Crop,
@@ -833,11 +839,26 @@ private fun DigCardCaption(card: DigUiState.Card, modifier: Modifier = Modifier)
 
 /**
  * Takes the full width, and the height a photo of [aspectRatio] (width over height) needs at that
- * width, or all the height there is when that is less.
+ * width: at least [AppSize.deckPhotoMinSide], and never more than there is.
  */
 private fun Modifier.photoHeight(aspectRatio: Float): Modifier = layout { measurable, constraints ->
     val width = constraints.maxWidth
-    val height = (width / aspectRatio).roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)
+    val height = (width / aspectRatio).roundToInt()
+        .coerceAtLeast(AppSize.deckPhotoMinSide.roundToPx())
+        .coerceIn(constraints.minHeight, constraints.maxHeight)
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { placeable.place(0, 0) }
+}
+
+/**
+ * The largest size of a photo of [aspectRatio] (width over height) that fits the room there is,
+ * at least [minWidth] wide and [AppSize.deckPhotoMinSide] tall while there is room for that.
+ */
+private fun Modifier.photoFit(aspectRatio: Float, minWidth: Dp): Modifier = layout { measurable, constraints ->
+    val minHeight = AppSize.deckPhotoMinSide.roundToPx()
+    val fitWidth = minOf(constraints.maxWidth.toFloat(), constraints.maxHeight * aspectRatio)
+    val width = fitWidth.roundToInt().coerceAtLeast(minWidth.roundToPx()).coerceAtMost(constraints.maxWidth)
+    val height = (fitWidth / aspectRatio).roundToInt().coerceAtLeast(minHeight).coerceAtMost(constraints.maxHeight)
     val placeable = measurable.measure(Constraints.fixed(width, height))
     layout(width, height) { placeable.place(0, 0) }
 }
