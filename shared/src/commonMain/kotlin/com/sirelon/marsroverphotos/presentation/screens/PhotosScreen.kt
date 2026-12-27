@@ -85,6 +85,7 @@ import com.sirelon.marsroverphotos.presentation.ui.LikeHeartOverlay
 import com.sirelon.marsroverphotos.presentation.ui.MarsImageFavoriteToggle
 import com.sirelon.marsroverphotos.presentation.ui.rememberLikeHeartState
 import com.sirelon.marsroverphotos.presentation.ui.NetworkImage
+import com.sirelon.marsroverphotos.presentation.ui.missionPhoto
 import com.sirelon.marsroverphotos.presentation.ui.photoContentDescription
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosUiState
 import com.sirelon.marsroverphotos.presentation.viewmodels.PhotosViewModel
@@ -216,8 +217,8 @@ fun PhotosScreen(
 
     // Download the photos the user is about to scroll to, so they are already in Coil's disk cache.
     val context = LocalPlatformContext.current
-    LaunchedEffect(gridState) {
-        val prefetcher = PhotoPrefetcher(scope = this) { url -> prefetchToDisk(context, url) }
+    LaunchedEffect(gridState, roverId) {
+        val prefetcher = PhotoPrefetcher(scope = this) { url -> prefetchToDisk(context, url, roverId) }
         snapshotFlow { prefetchWindow(gridState, currentPagingItems.value) }
             .collect { window -> prefetcher.update(window.visible, window.upcoming) }
     }
@@ -636,6 +637,7 @@ private fun PhotoCard(
                         .sharedPhoto(image.id),
                     imageUrl = smallFallbackChain.first(),
                     fallbackUrls = smallFallbackChain.drop(1),
+                    roverId = image.roverId,
                     contentDescription = image.photoContentDescription(),
                     // Writer: cache the thumbnail under the shared key the viewer reads instantly.
                     cacheKey = "photo_${image.id}",
@@ -781,12 +783,13 @@ private fun LazyPagingItems<GridItem>.thumbnailUrlAt(index: Int): String? {
  * be full resolution and push the grid's own thumbnails out of the memory cache.
  */
 @OptIn(ExperimentalCoilApi::class)
-private suspend fun prefetchToDisk(context: PlatformContext, url: String) {
+private suspend fun prefetchToDisk(context: PlatformContext, url: String, roverId: Long) {
     SingletonImageLoader.get(context).execute(
         ImageRequest.Builder(context)
             .data(url)
             .memoryCachePolicy(CachePolicy.DISABLED)
             .decoderFactory(BlackholeDecoder.Factory())
+            .missionPhoto(roverId, isLastUrl = false)
             .build()
     )
 }

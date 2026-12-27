@@ -66,6 +66,29 @@ class FirebaseTracker(private val analytics: FirebaseAnalytics) : Tracker {
         )
     }
 
+    override fun trackPhotoLoadFailed(
+        roverId: Long,
+        host: String,
+        errorType: String,
+        reason: String,
+        photosFailed: Int,
+        photosLoaded: Int,
+    ) {
+        analytics.logEvent(
+            "photo_load_failed",
+            mapOf(
+                // A string, like the rover_id every other event carries.
+                "rover_id" to roverId.toString(),
+                "host" to host,
+                "error_type" to errorType,
+                // GA4 truncates string params at 100 chars.
+                "reason" to reason.take(100),
+                "photos_failed" to photosFailed,
+                "photos_loaded" to photosLoaded,
+            ),
+        )
+    }
+
     override fun trackAdImpression(
         adSource: String,
         adFormat: String,

@@ -245,6 +245,27 @@ def main():
         MAX(failed) top_user_failed
       FROM u GROUP BY 1, 2 ORDER BY 1, 2"""
 
+    # Photos that did not load (`photo_load_failed`, from the release after 5.8.0), per mission, host,
+    # error type and OS version. The app sends it at the first failed photo and at the fifth, so
+    # `many_users` had five or more fail and `blank_users` had five or more fail and none load.
+    q["photo_failures"] = f"""
+      WITH e AS (
+        SELECT {win} w, platform, user_pseudo_id u, app_info.version v,
+          SPLIT(device.operating_system_version, '.')[SAFE_OFFSET(0)] os,
+          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='rover_id') r,
+          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='host') host,
+          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='error_type') error_type,
+          (SELECT value.string_value FROM UNNEST(event_params) WHERE key='reason') reason,
+          (SELECT value.int_value FROM UNNEST(event_params) WHERE key='photos_failed') failed,
+          (SELECT value.int_value FROM UNNEST(event_params) WHERE key='photos_loaded') loaded
+        FROM {GA} WHERE {ga_range} AND event_name='photo_load_failed')
+      SELECT w, platform, os, {rover_name} rover, host, error_type,
+        COUNT(DISTINCT u) users,
+        COUNT(DISTINCT IF(failed >= 5, u, NULL)) many_users,
+        COUNT(DISTINCT IF(failed >= 5 AND loaded = 0, u, NULL)) blank_users,
+        STRING_AGG(DISTINCT v, ', ') versions, ANY_VALUE(reason) reason
+      FROM e GROUP BY 1, 2, 3, 4, 5, 6 ORDER BY w, blank_users DESC, users DESC"""
+
     # Crashes, per platform whose Crashlytics export table exists.
     crash_tables = bq("SELECT table_name FROM `mars-rover-photos.firebase_crashlytics.INFORMATION_SCHEMA.TABLES`")
     exported = {r["table_name"].rsplit("_", 1)[-1] for r in crash_tables}

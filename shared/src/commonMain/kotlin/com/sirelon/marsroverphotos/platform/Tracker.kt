@@ -39,6 +39,22 @@ interface Tracker {
     fun trackFeedLoaded(rover: String, loadMs: Long)
 
     /**
+     * Photos of a mission that did not load. [errorType] is a fixed value such as `tls` or
+     * `http_403`; [photosFailed] and [photosLoaded] count this app process's photos of that mission
+     * from [host] (loaded = downloaded, not read from a cache), so many failures with none loaded is a mission gone blank.
+     *
+     * The caller limits how often this is sent, see `presentation/ui/PhotoLoadReporter.kt`.
+     */
+    fun trackPhotoLoadFailed(
+        roverId: Long,
+        host: String,
+        errorType: String,
+        reason: String,
+        photosFailed: Int,
+        photosLoaded: Int,
+    )
+
+    /**
      * What a single ad impression was worth, from the AdMob paid-event callback.
      *
      * Typed rather than a [trackEvent] call because the money has to travel as a number: GA4 only
