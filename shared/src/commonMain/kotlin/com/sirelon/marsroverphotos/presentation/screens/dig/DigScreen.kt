@@ -725,6 +725,7 @@ private fun DigCard(
                         showPlaceholder = false,
                         imageUrl = chain.first(),
                         fallbackUrls = chain.drop(1),
+                        roverId = null,
                         placeholderCacheKey = cacheKey,
                     )
                     Box(
@@ -740,6 +741,7 @@ private fun DigCard(
                     showPlaceholder = false,
                     imageUrl = chain.first(),
                     fallbackUrls = chain.drop(1),
+                    roverId = photo.roverId,
                     contentDescription = photo.photoContentDescription(),
                     cacheKey = cacheKey,
                     onLoadState = {

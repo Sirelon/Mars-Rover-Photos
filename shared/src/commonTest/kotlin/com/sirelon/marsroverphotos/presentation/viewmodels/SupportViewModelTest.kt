@@ -73,6 +73,14 @@ private class EventRecordingTracker : Tracker {
     override fun trackFeedError(screen: String, error: Throwable, params: Map<String, String>) = Unit
     override fun trackFeedEmpty(screen: String, params: Map<String, String>) = Unit
     override fun trackFeedLoaded(rover: String, loadMs: Long) = Unit
+    override fun trackPhotoLoadFailed(
+        roverId: Long,
+        host: String,
+        errorType: String,
+        reason: String,
+        photosFailed: Int,
+        photosLoaded: Int,
+    ) = Unit
     override fun trackAdImpression(
         adSource: String,
         adFormat: String,

@@ -38,10 +38,12 @@ import com.sirelon.marsroverphotos.presentation.navigation.AppNavigation
 import com.sirelon.marsroverphotos.presentation.navigation.DeepLink
 import com.sirelon.marsroverphotos.presentation.navigation.LocalAboutCallbacks
 import com.sirelon.marsroverphotos.platform.PushNotifications
+import com.sirelon.marsroverphotos.platform.Tracker
 import com.sirelon.marsroverphotos.data.network.createAppHttpClient
 import com.sirelon.marsroverphotos.presentation.theme.AppSpacing
 import com.sirelon.marsroverphotos.presentation.theme.MarsRoverPhotosTheme
 import com.sirelon.marsroverphotos.presentation.theme.supportsDynamicColor
+import com.sirelon.marsroverphotos.presentation.ui.PhotoLoadReporter
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import com.sirelon.marsroverphotos.presentation.screens.ForceUpdateScreen
@@ -76,8 +78,10 @@ fun App(
     // normal Nav3 push — needed for the shared-element morph), so on return they recompose and
     // reload their images; with the thumbnails still cached this is instant (no placeholder flash).
     // Coil's default is ~25% of app memory.
+    val tracker: Tracker = koinInject()
     setSingletonImageLoaderFactory { context ->
         ImageLoader.Builder(context)
+            .eventListener(PhotoLoadReporter(tracker))
             .memoryCache {
                 MemoryCache.Builder()
                     .maxSizePercent(context, 0.40)

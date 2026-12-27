@@ -59,3 +59,9 @@ The network client runs `MAX_REQUESTS_PER_HOST` requests per host at a time and 
 
 - `PhotoPrefetcher` downloads the 10 grid items ahead in the scroll direction into the disk cache. It asks for each photo once while the photo stays near the viewport, cancels it when it leaves, and runs two at a time, so the other slots stay free for photos on screen. It must request the exact URL the grid cell requests (`thumbnailUrlAt` in `PhotosScreen.kt`), or the download is wasted.
 - The image loader in `App.kt` uses Coil's `DeDupeConcurrentRequestStrategy`: when a cell asks for a photo that is already downloading, it waits for that download.
+
+## Photos that do not load
+
+`shared/src/commonMain/kotlin/com/sirelon/marsroverphotos/presentation/ui/PhotoLoadReporter.kt` listens to the image loader and sends `photo_load_failed` when a photo on screen fails with its last URL. Parameters: `rover_id`, `host`, `error_type` (`tls`, `dns`, `timeout`, `connection`, `http_<code>`, `other`), `reason`, `photos_failed`, `photos_loaded`. It goes out at the first and at the fifth failed photo per mission, host and error type in one app run, so a dead host costs two events, `photos_loaded` counts downloads only, not cached photos, and 0 on the second one means the whole mission is blank.
+
+Three things are not failures and send nothing: a request cancelled by scrolling, a NASA Image Library size variant that is missing while the chain has more to try, and a device with no connection. A new place that shows a mission photo passes `roverId` to `NetworkImage`, or marks its own request with `missionPhoto`; otherwise its failures stay invisible. The Android widget loads its picture in the background with its own image loader and is not covered.

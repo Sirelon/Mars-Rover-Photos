@@ -22,6 +22,14 @@ private class RecordingTracker : Tracker {
         feedLoadedCalls += FeedLoaded(rover, loadMs)
     }
 
+    override fun trackPhotoLoadFailed(
+        roverId: Long,
+        host: String,
+        errorType: String,
+        reason: String,
+        photosFailed: Int,
+        photosLoaded: Int,
+    ) = Unit
     override fun trackAdImpression(
         adSource: String,
         adFormat: String,

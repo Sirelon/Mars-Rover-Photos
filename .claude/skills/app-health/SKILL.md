@@ -66,6 +66,8 @@ Write `<store>/reports/<end-date>.md` with these sections, in order:
      (keeps ÷ swipes), users back on 2+ days. State how many rows you dropped and why. When a
      later release adds a feature, add its event to `collect.py` the way Dig is done.
 5. **Reliability** — crash issues (new in `cur`, gone since `prev`), feed_error / feed_loaded,
+   photos that did not load (`photo_failures`: name every mission with `blank_users` > 0, with its
+   host, error type and OS versions),
    ad fill per user from `ads` (filled ÷ requested, never_filled users, impressions), network
    hosts with failed share > 5 %. Event-based failure rates mislead: the banner refreshes every
    ~60 s and logs each failure, so name the device when `top_user_failed` is most of
@@ -107,6 +109,11 @@ Artifact page built from the snapshot.
   (`utils/NasaImageUrl.kt`) logs misses before it loads. A 2026-11-06 probe of 60 items: grid
   chain 8 % misses, viewer chain 44 %, every item loadable. Flag the host only when its failed
   share rises well above ~40 %, or when `feed_error` / blank-tile reports point at it.
+- `photo_load_failed` is sent at the first and the fifth failed photo per mission, host and error
+  type in one app run, so count users, never events. One user with `many_users` = 0 is a single
+  broken file. `blank_users` on one OS version or one host is an outage: `tls` on old Android only
+  means a missing root certificate (docs/PHOTO_FEED.md). A device with no connection sends nothing.
+  Empty `photo_failures` proves nothing until users run a build that has the event.
 - Crashlytics installs and GA4 users are different ids; crash-free rate is an approximation.
 - `app_remove` / `app_clear_data` exist on Android only.
 - Revenue truth is RevenueCat. In GA4, `support_purchase` is the purchase *attempt* funnel

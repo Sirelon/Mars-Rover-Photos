@@ -127,6 +127,9 @@ fun NetworkImage(
     contentScale: ContentScale = ContentScale.Crop,
     showPlaceholder: Boolean = true,
     imageUrl: String,
+    // The mission the photo belongs to; a photo that does not load is reported under it. Null for a
+    // second layer of a photo that is already on screen, so its failure is not reported.
+    roverId: Long?,
     // Screen-reader label, e.g. MarsImage.photoContentDescription(). Null for a purely decorative
     // load — a placeholder layer behind the real image, or a caller whose parent already carries
     // a merged accessibility label — so TalkBack/VoiceOver don't announce the same photo twice.
@@ -166,11 +169,13 @@ fun NetworkImage(
     // cacheKey/placeholderCacheKey stay fixed across attempts regardless of currentUrl, so a
     // bitmap that only loaded via a fallback variant is still stored under the same shared key
     // the grid/viewer placeholders read.
-    val request = remember(currentUrl, cacheKey, placeholderCacheKey) {
+    val isLastUrl = attempt >= chain.lastIndex
+    val request = remember(currentUrl, isLastUrl, roverId, cacheKey, placeholderCacheKey) {
         ImageRequest.Builder(context)
             .data(data = currentUrl)
             .apply {
                 crossfade(true)
+                if (roverId != null) missionPhoto(roverId, isLastUrl)
                 if (cacheKey != null) memoryCacheKey(cacheKey)
                 if (placeholderCacheKey != null) placeholderMemoryCacheKey(MemoryCache.Key(placeholderCacheKey))
             }

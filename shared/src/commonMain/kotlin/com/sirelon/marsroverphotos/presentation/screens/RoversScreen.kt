@@ -83,6 +83,7 @@ import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbol
 import com.sirelon.marsroverphotos.presentation.ui.MaterialSymbolIcon
 import com.sirelon.marsroverphotos.presentation.ui.StatusBadge
 import com.sirelon.marsroverphotos.presentation.ui.blurb
+import com.sirelon.marsroverphotos.presentation.ui.missionPhoto
 import com.sirelon.marsroverphotos.presentation.ui.painter
 import com.sirelon.marsroverphotos.presentation.viewmodels.RemoveAdsCardViewModel
 import com.sirelon.marsroverphotos.presentation.viewmodels.RoversViewModel
@@ -508,11 +509,12 @@ private fun RoverThumbnail(
             // shows the artwork for a frame or two and then crossfades to the photo again. Twice
             // the width covers the portrait box, so a cropped landscape frame stays sharp.
             val sizePx = with(LocalDensity.current) { AppSize.roverThumbWidth.roundToPx() }
-            val request = remember(chain, attempt, sizePx) {
+            val request = remember(chain, attempt, sizePx, rover.id) {
                 ImageRequest.Builder(context)
                     .data(chain[attempt])
                     .size(width = sizePx, height = sizePx * 2)
                     .crossfade(true)
+                    .missionPhoto(rover.id, isLastUrl = attempt == chain.lastIndex)
                     .build()
             }
             AsyncImage(

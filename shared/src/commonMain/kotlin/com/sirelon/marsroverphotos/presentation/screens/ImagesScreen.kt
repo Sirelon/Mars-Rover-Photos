@@ -776,6 +776,7 @@ private fun ImagesPager(
                 contentScale = ContentScale.Fit,
                 imageUrl = if (zoomedIn) origUrl else largeFallbackChain.first(),
                 fallbackUrls = if (zoomedIn) emptyList() else largeFallbackChain.drop(1),
+                roverId = marsImage.roverId,
                 contentDescription = marsImage.photoContentDescription(),
                 showPlaceholder = false,
                 cacheKey = if (zoomedIn) null else "photo_large_${marsImage.id}",

@@ -74,6 +74,7 @@ internal fun TodayOnMarsCard(
             ) {
                 NetworkImage(
                     imageUrl = today.cover.imageUrl,
+                    roverId = today.rover.id,
                     modifier = Modifier.matchParentSize(),
                 )
                 Box(modifier = Modifier.matchParentSize().background(scrim))

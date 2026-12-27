@@ -86,6 +86,7 @@ fun AppPhotoTile(
                 .sharedPhoto(photo.id),
             imageUrl = imageChain.first(),
             fallbackUrls = imageChain.drop(1),
+            roverId = photo.roverId,
             contentDescription = contentDescription,
             // Writer: cache the tile under the shared key the viewer reads instantly.
             cacheKey = "photo_${photo.id}",
