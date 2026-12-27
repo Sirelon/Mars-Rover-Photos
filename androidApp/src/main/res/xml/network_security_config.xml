@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    planetarydata.jpl.nasa.gov (Viking and Phoenix photos) has a certificate issued under Sectigo's
+    root R46. Android 13 and older do not ship that root, so without it here every photo from that
+    host fails the TLS handshake.
+
+    usesCleartextTraffic in the manifest is ignored once this file exists, so it is set here.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/sectigo_root_r46" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
