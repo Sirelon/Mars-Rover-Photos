@@ -25,8 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.memory.MemoryCache
+import coil3.network.DeDupeConcurrentRequestStrategy
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import com.sirelon.marsroverphotos.domain.settings.AppSettings
 import com.sirelon.marsroverphotos.domain.settings.Theme
@@ -50,7 +52,7 @@ import kotlin.time.Clock
  * Main app composable.
  * Root of the Compose UI hierarchy.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalCoilApi::class)
 @Composable
 fun App(
     deepLink: DeepLink? = null,
@@ -82,7 +84,16 @@ fun App(
                     .build()
             }
             // Images go through the app's own client, so its per-host cap and retry apply to them.
-            .components { add(KtorNetworkFetcherFactory(httpClient = { createAppHttpClient() })) }
+            // A photo the grid prefetches and then shows is downloaded once: the second request waits
+            // for the first and reads the disk cache.
+            .components {
+                add(
+                    KtorNetworkFetcherFactory(
+                        httpClient = { createAppHttpClient() },
+                        concurrentRequestStrategy = { DeDupeConcurrentRequestStrategy() },
+                    )
+                )
+            }
             .build()
     }
 

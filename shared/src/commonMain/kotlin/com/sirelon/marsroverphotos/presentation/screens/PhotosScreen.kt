@@ -102,13 +102,16 @@ import androidx.compose.material3.SnackbarHostState
 import com.sirelon.marsroverphotos.shared.resources.page_of_fmt
 import com.sirelon.marsroverphotos.shared.resources.tap_to_retry
 import com.sirelon.marsroverphotos.utils.formatDisplayDate
+import com.sirelon.marsroverphotos.utils.nasaImageChainWorkingFirst
 import com.sirelon.marsroverphotos.utils.nasaImageSmallFallbackUrls
+import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.LocalPlatformContext
+import coil3.decode.BlackholeDecoder
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
@@ -211,32 +214,12 @@ fun PhotosScreen(
         }
     }
 
-    // Prefetch images for items just beyond the visible grid window so they are
-    // already in Coil's cache by the time the user scrolls to them.
+    // Download the photos the user is about to scroll to, so they are already in Coil's disk cache.
     val context = LocalPlatformContext.current
     LaunchedEffect(gridState) {
-        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .distinctUntilChanged()
-            .collect { lastVisible ->
-                val items = currentPagingItems.value
-                repeat(PREFETCH_ITEM_COUNT) { offset ->
-                    val index = lastVisible + 1 + offset
-                    if (index >= items.itemCount) return@repeat
-                    val item = items.peek(index) ?: return@repeat
-                    if (item is GridItem.PhotoItem) {
-                        SingletonImageLoader.get(context).enqueue(
-                            ImageRequest.Builder(context)
-                                .data(item.image.imageUrl)
-                                // Only warm the disk cache — do NOT write to memory cache.
-                                // Without a size constraint the cached bitmap would be at
-                                // original resolution, which evicts correctly-sized entries
-                                // that AsyncImage has loaded and causes the placeholder loop.
-                                .memoryCachePolicy(CachePolicy.DISABLED)
-                                .build()
-                        )
-                    }
-                }
-            }
+        val prefetcher = PhotoPrefetcher(scope = this) { url -> prefetchToDisk(context, url) }
+        snapshotFlow { prefetchWindow(gridState, currentPagingItems.value) }
+            .collect { window -> prefetcher.update(window.visible, window.upcoming) }
     }
 
     // On return from the fullscreen viewer, jump the grid to the photo the user was last viewing
@@ -766,6 +749,47 @@ private fun CameraFilterChip(cameras: Set<String>, onClear: () -> Unit) {
 
 // 10 items = 5 rows ahead for a 2-column grid.
 private const val PREFETCH_ITEM_COUNT = 10
+
+/** Thumbnail URLs on screen and the ones that come next in the scroll direction, nearest first. */
+private data class PrefetchWindow(val visible: List<String>, val upcoming: List<String>)
+
+private fun prefetchWindow(gridState: LazyGridState, items: LazyPagingItems<GridItem>): PrefetchWindow {
+    val visible = gridState.layoutInfo.visibleItemsInfo
+    if (visible.isEmpty()) return PrefetchWindow(emptyList(), emptyList())
+    val first = visible.first().index
+    val last = visible.last().index
+    val upcoming = if (gridState.lastScrolledBackward) {
+        first - 1 downTo first - PREFETCH_ITEM_COUNT
+    } else {
+        last + 1..last + PREFETCH_ITEM_COUNT
+    }
+    return PrefetchWindow(
+        visible = (first..last).mapNotNull { items.thumbnailUrlAt(it) },
+        upcoming = upcoming.mapNotNull { items.thumbnailUrlAt(it) },
+    )
+}
+
+/** The URL [PhotoCard] requests first for the photo at [index]; null when there is no photo there. */
+private fun LazyPagingItems<GridItem>.thumbnailUrlAt(index: Int): String? {
+    if (index !in 0 until itemCount) return null
+    val photo = peek(index) as? GridItem.PhotoItem ?: return null
+    return nasaImageChainWorkingFirst(nasaImageSmallFallbackUrls(photo.image.imageUrl)).first()
+}
+
+/**
+ * Downloads [url] into Coil's disk cache only. Nothing is decoded: without a size the bitmap would
+ * be full resolution and push the grid's own thumbnails out of the memory cache.
+ */
+@OptIn(ExperimentalCoilApi::class)
+private suspend fun prefetchToDisk(context: PlatformContext, url: String) {
+    SingletonImageLoader.get(context).execute(
+        ImageRequest.Builder(context)
+            .data(url)
+            .memoryCachePolicy(CachePolicy.DISABLED)
+            .decoderFactory(BlackholeDecoder.Factory())
+            .build()
+    )
+}
 
 private val GridItem.gridKey: String
     get() = when (this) {
