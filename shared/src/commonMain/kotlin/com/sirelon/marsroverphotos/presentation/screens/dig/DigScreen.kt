@@ -686,8 +686,15 @@ private fun DigCard(
     AppCard(
         modifier = modifier
             // With its caption the card is as wide as the deck. Without one it is the photo, as
-            // large as the deck lets it be.
-            .then(if (captioned) Modifier.fillMaxWidth() else Modifier.photoFit(aspectRatio))
+            // large as the deck lets it be, but wide enough for the hint while that is up.
+            .then(
+                if (captioned) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    val minWidth = if (showSwipeHint) AppSize.deckHintMinWidth else AppSize.deckPhotoMinSide
+                    Modifier.photoFit(aspectRatio, minWidth = minWidth)
+                },
+            )
             .thresholdRing(
                 shape = MaterialTheme.shapes.large,
                 width = AppSize.cardStateOutline,
@@ -843,13 +850,13 @@ private fun Modifier.photoHeight(aspectRatio: Float): Modifier = layout { measur
 
 /**
  * The largest size of a photo of [aspectRatio] (width over height) that fits the room there is,
- * with neither side shorter than [AppSize.deckPhotoMinSide] while there is room for that.
+ * at least [minWidth] wide and [AppSize.deckPhotoMinSide] tall while there is room for that.
  */
-private fun Modifier.photoFit(aspectRatio: Float): Modifier = layout { measurable, constraints ->
-    val minSide = AppSize.deckPhotoMinSide.roundToPx()
+private fun Modifier.photoFit(aspectRatio: Float, minWidth: Dp): Modifier = layout { measurable, constraints ->
+    val minHeight = AppSize.deckPhotoMinSide.roundToPx()
     val fitWidth = minOf(constraints.maxWidth.toFloat(), constraints.maxHeight * aspectRatio)
-    val width = fitWidth.roundToInt().coerceAtLeast(minSide).coerceAtMost(constraints.maxWidth)
-    val height = (fitWidth / aspectRatio).roundToInt().coerceAtLeast(minSide).coerceAtMost(constraints.maxHeight)
+    val width = fitWidth.roundToInt().coerceAtLeast(minWidth.roundToPx()).coerceAtMost(constraints.maxWidth)
+    val height = (fitWidth / aspectRatio).roundToInt().coerceAtLeast(minHeight).coerceAtMost(constraints.maxHeight)
     val placeable = measurable.measure(Constraints.fixed(width, height))
     layout(width, height) { placeable.place(0, 0) }
 }

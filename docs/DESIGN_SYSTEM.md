@@ -368,7 +368,8 @@ photos from Room.
 - **Actions row:** Undo, Skip, Keep. Skip and Keep sit side by side on the sides their swipes go to.
 - **Short window.** When the window height class is compact (below `HEIGHT_DP_MEDIUM_LOWER_BOUND`,
   480dp — a phone in landscape), the deck is laid out side by side: the card on the left, with no
-  caption and sized to its photo within the half it has (`aspectRatio`), and the caption of the top
+  caption and sized to its photo within the half it has (`photoFit`; at least
+  `AppSize.deckHintMinWidth` wide while the swipe hint is up), and the caption of the top
   card with the Undo / Skip / Keep row on the right.
 - **A photo that did not load.** The photo area shows `AppEmptyState` with "This photo did not
   load." (the card learns it from `ImageLoadState.Failed`). Such a card cannot be kept: the Keep

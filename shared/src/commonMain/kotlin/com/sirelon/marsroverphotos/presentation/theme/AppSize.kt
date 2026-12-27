@@ -110,6 +110,9 @@ object AppSize {
     /** 120dp — shortest side of a deck card's photo area, so the labels over the photo fit on it. */
     val deckPhotoMinSide: Dp = 120.dp
 
+    /** 240dp — narrowest deck card that carries the swipe hint, so its line wraps to two at most. */
+    val deckHintMinWidth: Dp = 240.dp
+
     /** 32dp — blur radius of a photo's own copy filling the space around it when shown uncropped. */
     val photoBackdropBlur: Dp = 32.dp
 
