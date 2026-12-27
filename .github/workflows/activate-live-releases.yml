@@ -6,6 +6,9 @@ name: Activate live releases
 on:
   schedule:
     - cron: "17 */3 * * *"
+    # Extra runs around the release push window (PUSH_WINDOW in the script). GitHub delays and drops
+    # scheduled runs, so the three-hour schedule alone can miss the window for a whole day.
+    - cron: "7,37 14-19 * * *"
   workflow_dispatch:
 
 concurrency:

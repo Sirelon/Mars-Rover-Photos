@@ -38,7 +38,7 @@ Each store has its own flag. An Android build shows a release when `activeAndroi
 iOS build when `activeIos` is true. A document without that flag falls back to `active`, which
 desktop and builds up to 5.5.0 read (`ReleaseDto.isActiveOn`). A new release starts with
 `active: false` and no store flags. The `Activate live releases` workflow
-(`.github/workflows/activate-live-releases.yml`, every three hours) runs
+(`.github/workflows/activate-live-releases.yml`, every three hours, more often around the push window) runs
 `scripts/activate-live-releases.mjs`. In Firestore it sets `activeAndroid` once Play production
 serves the version, `activeIos` once the App Store does, and `active` once both do. When Apple has
 approved a version that nobody released (`PENDING_DEVELOPER_RELEASE`), the run still sets the flags,
@@ -49,7 +49,7 @@ script keeps any of these flags it finds true in Firestore, so the JSON may stil
 contents of `fastlane/AuthKey_G5TTXS7GV3.p8`) and `FIRESTORE_KEY_JSON` (a service account key with
 the `roles/datastore.user` and `roles/firebasecloudmessaging.admin` roles on `mars-rover-photos`;
 it is `release-activator@mars-rover-photos.iam.gserviceaccount.com`). The same run sends a release's
-push once both stores serve it ([PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md) § Release push). If a secret is missing, the run fails and
+push once both stores serve it, between 17:00 and 22:00 Kyiv time ([PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md) § Release push). If a secret is missing, the run fails and
 GitHub sends the owner an email.
 
 ### Forcing an update
