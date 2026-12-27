@@ -16,8 +16,9 @@
 // finds true in Firestore, and `pushSentAt`, so the two scripts never undo each other.
 //
 // A release with a `push` map ({ title, body, link }) is announced once: when `active` is on (both
-// stores serve it) and `pushSentAt` is not set, the run sends it to the FCM topic `mars-updates`, then
-// stamps `pushSentAt`. A send that fails is retried by the next run. See docs/PUSH_NOTIFICATIONS.md.
+// stores serve it), `pushSentAt` is not set and the time is inside PUSH_WINDOW, the run sends it to the
+// FCM topic `mars-updates`, then stamps `pushSentAt`. Outside the window the push waits for a later run;
+// the flags do not wait. A send that fails is retried by the next run. See docs/PUSH_NOTIFICATIONS.md.
 //
 // Credentials come from the environment in CI and from the gitignored fastlane/ files locally:
 //   GOOGLE_PLAY_KEY_JSON   Play service account JSON (default: fastlane/google-play-key.json)
@@ -37,6 +38,9 @@ const ASC_KEY_ID = 'G5TTXS7GV3' // also in fastlane/Fastfile
 const ASC_ISSUER_ID = '8873b38c-775e-4a3e-baf5-4e2bada765a8'
 const COLLECTION = 'release-notes'
 const PUSH_TOPIC = 'mars-updates' // the app subscribes here on opt-in (PushNotifications)
+// Evening in Kyiv, morning to early afternoon in the US. `to` is exclusive. The workflow's second cron
+// covers these hours in UTC, in summer and in winter; change both together.
+const PUSH_WINDOW = { timeZone: 'Europe/Kyiv', from: 17, to: 22 }
 
 // Each flag and the store version that must reach a release before the flag turns on. The app reads
 // its own store's flag (ReleaseDto.isActiveOn); `active` is for builds without store flags, and
@@ -67,6 +71,13 @@ function compareVersions(a, b) {
     if (d !== 0) return Math.sign(d)
   }
   return 0
+}
+
+/** Whether a release push may go out at `date` (see PUSH_WINDOW). */
+function inPushWindow(date) {
+  const { timeZone, from, to } = PUSH_WINDOW
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(date))
+  return hour >= from && hour < to
 }
 
 const newest = (versions) => versions.reduce((max, v) => (max && compareVersions(max, v) >= 0 ? max : v), null)
@@ -227,7 +238,12 @@ for (const r of releases.filter((r) => r.push && !(r.push.title && r.push.body))
   console.log(`::error::${r.version}: push needs a title and a body; it will not be sent.`)
   process.exitCode = 1
 }
-const sendable = duePushes.filter((r) => r.push.title && r.push.body)
+const complete = duePushes.filter((r) => r.push.title && r.push.body)
+const sendable = inPushWindow(new Date()) ? complete : []
+if (sendable.length < complete.length) {
+  const { timeZone, from, to } = PUSH_WINDOW
+  console.log(`Push for ${complete.map((r) => r.version).join(', ')} waits for ${from}:00-${to}:00 ${timeZone}.`)
+}
 
 if (updates.size === 0 && sendable.length === 0) {
   console.log('Nothing to activate.')

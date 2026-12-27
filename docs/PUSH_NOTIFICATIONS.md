@@ -76,15 +76,18 @@ A release in `scripts/release-notes.json` may carry a `push` map, published with
 }
 ```
 
-`scripts/activate-live-releases.mjs` sends it to `mars-updates` in the first run where the release's
-`active` flag is on, which means Play production and the App Store both serve the version. It then
-stamps `pushSentAt` on the Firestore document, and a release with that stamp is never pushed again.
-The workflow runs every three hours, so the push lands up to three hours after the second store goes
-live. A failed send fails the run and is retried by the next one. `--dry-run` prints the pushes it
-would send.
+`scripts/activate-live-releases.mjs` sends it to `mars-updates` in the first run between 17:00 and
+22:00 Kyiv time (`PUSH_WINDOW` in the script; 10:00–15:00 in New York) where the release's `active`
+flag is on, which means Play production and the App Store both serve the version. It then stamps
+`pushSentAt` on the Firestore document, and a release with that stamp is never pushed again. The
+flags do not wait for the window: What's New turns on in the first run after the store goes live.
+The workflow runs every three hours, plus every 30 minutes around the window, because GitHub delays
+and drops scheduled runs. If no run lands in the window, the push waits for the next day's. A failed
+send fails the run and is retried by the next one inside the window. `--dry-run` prints the pushes
+it would send, or that a push is waiting.
 
 The check is `active` plus no `pushSentAt`, so a `push` added to a release that is already live goes
-out at the next run. Link to `whatsnew/{version}`: the notes come from Firestore, so the link opens
+out at the next run inside the window. Link to `whatsnew/{version}`: the notes come from Firestore, so the link opens
 on builds that do not have the new feature yet.
 
 ### Firebase console

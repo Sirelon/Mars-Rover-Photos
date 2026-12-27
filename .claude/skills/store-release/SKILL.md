@@ -220,13 +220,16 @@ recommending it: nothing to update to shows nothing.
 
 ### Marking a release available
 
-The `Activate live releases` GitHub Actions workflow does this step. Every three hours it runs
+The `Activate live releases` GitHub Actions workflow does this step. At least every three hours it runs
 `scripts/activate-live-releases.mjs`. On this version's Firestore document it sets `activeAndroid`
 once Play production serves it, `activeIos` once the App Store does, and `active` once both do. Each
 app reads its own store's flag, so Android users see the release as soon as Play has it.
 `scripts/release-notes.json` keeps `active: false` for it. That is expected:
 `publish-release-notes.mjs` keeps any flag it finds true in Firestore, so a later publish does not
 switch the release back off.
+
+The release's push goes out from the same workflow, but only between 17:00 and 22:00 Kyiv time. A run
+outside those hours, started by hand or not, turns the flags on and leaves the push for a later run.
 
 Check what it would do, or activate at once instead of waiting for the schedule:
 
