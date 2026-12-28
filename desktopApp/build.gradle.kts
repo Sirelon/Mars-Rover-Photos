@@ -109,3 +109,18 @@ dependencies {
 configurations
     .matching { it.isCanBeResolved && it.name.endsWith("untimeClasspath") }
     .configureEach { attributes.attribute(savedStateStripped, true) }
+
+// An agent starts the desktop app on the Mac the owner works on. In quiet mode the app has no Dock entry,
+// and Main.kt reads the same property to open a window that cannot take focus and stays RESUMED without
+// it, so nothing has to bring it to the front. Quiet mode is on with `-Pquiet` and in every Claude Code
+// session; `-Pquiet=false` turns it off. Only the run tasks get the flag:
+// `compose.desktop.application.jvmArgs` would also ship it in a packaged app.
+val quiet = providers.gradleProperty("quiet").map { it != "false" }
+    .orElse(providers.environmentVariable("CLAUDECODE").map { true })
+    .getOrElse(false)
+if (quiet) {
+    // An argument provider and not `jvmArgs`, because the Compose plugin replaces the `jvmArgs` of `run` later.
+    tasks.withType<JavaExec>().configureEach {
+        jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dapple.awt.UIElement=true") })
+    }
+}
