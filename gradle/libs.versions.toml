@@ -84,7 +84,7 @@ firebaseCrashlyticsVersion = "21.1.0"
 firebaseFirestoreVersion = "27.2.0"
 # Matches firebase-bom 35.2.0. The GitLive Android artifact depends on firebase-messaging with no
 # version of its own, so the shared module has to supply one.
-firebaseMessagingVersion = "26.0.2"
+firebaseMessagingVersion = "26.0.3"
 # Matches firebase-bom 35.2.0 (Remote Config, pulled in by the GitLive config artifact).
 firebaseConfigVersion = "24.0.1"
 # Matches firebase-bom 35.2.0; shared androidMain needs it versioned (no BOM there).
