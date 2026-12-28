@@ -88,7 +88,7 @@ firebaseMessagingVersion = "26.0.2"
 # Matches firebase-bom 35.2.0 (Remote Config, pulled in by the GitLive config artifact).
 firebaseConfigVersion = "24.0.1"
 # Matches firebase-bom 35.2.0; shared androidMain needs it versioned (no BOM there).
-firebasePerfVersion = "23.0.1"
+firebasePerfVersion = "23.0.2"
 
 # Testing
 
